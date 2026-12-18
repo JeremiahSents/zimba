@@ -1,0 +1,13 @@
+import type { MobileWorkspace } from "@workspace/api/schemas"
+import { createContext, useContext } from "react"
+
+export const WorkspaceContext = createContext<{
+  data: MobileWorkspace
+  switchWorkspace: () => void
+  refresh: () => void
+} | null>(null)
+export function useWorkspace() {
+  const value = useContext(WorkspaceContext)
+  if (!value) throw new Error("Workspace required")
+  return value
+}

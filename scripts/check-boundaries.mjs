@@ -41,9 +41,11 @@ for (const file of apiFiles) {
 }
 
 // Apps consume @workspace/api only. Database access lives behind the use cases.
-for (const app of ["web", "admin"]) {
+for (const app of ["web", "admin", "mobile"]) {
   for (const file of await walk(join(root, "apps", app))) {
     const source = await readFile(file, "utf8")
+    if (app === "mobile" && /from ["']@workspace\/api["']/.test(source))
+      add(file, "mobile must not bundle server use cases")
     if (/from ["']@workspace\/db(?:["'/])/.test(source))
       add(file, `apps/${app} must not import @workspace/db; call a use case`)
     if (/from ["']drizzle-orm/.test(source))

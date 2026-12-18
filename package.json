@@ -6,6 +6,7 @@
     "build": "turbo build",
     "dev": "turbo dev",
     "web": "pnpm --filter web dev",
+    "mobile": "pnpm --filter mobile start",
     "admin": "pnpm --filter admin dev",
     "generate": "pnpm --filter @workspace/db db:generate",
     "migrate": "pnpm --filter @workspace/db db:migrate",

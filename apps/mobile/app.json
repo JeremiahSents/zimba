@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Zimba",
+    "slug": "zimba",
+    "version": "1.0.0",
+    "ios": { "bundleIdentifier": "com.sentsafrica.zimba", "buildNumber": "1" },
+    "android": {
+      "package": "com.sentsafrica.zimba",
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "scheme": "zimba",
+    "icon": "./assets/icon.png",
+    "plugins": [
+      "expo-router",
+      ["expo-secure-store", { "faceIDPermission": false }]
+    ],
+    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android"],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "73b4ba6a-2915-4c7d-bd90-85f42db9e5fd"
+      }
+    },
+    "owner": "sentszeus"
+  }
+}

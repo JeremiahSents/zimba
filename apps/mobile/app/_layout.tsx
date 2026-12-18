@@ -1,0 +1,33 @@
+import { Stack } from "expo-router"
+import { StatusBar } from "expo-status-bar"
+import { SessionGate } from "@/components/auth/session-gate"
+import { colors } from "@/components/shared/ui"
+
+export const unstable_settings = { initialRouteName: "(tabs)" }
+
+export default function Layout() {
+  return (
+    <>
+      <StatusBar style="dark" />
+      <SessionGate>
+        <Stack
+          screenOptions={{
+            headerTintColor: colors.green,
+            headerTitleStyle: { color: colors.ink },
+            headerShadowVisible: false,
+            contentStyle: { backgroundColor: "white" },
+          }}
+        >
+          <Stack.Screen
+            name="(tabs)"
+            options={{ headerShown: false, title: "Zimba" }}
+          />
+          <Stack.Screen name="projects/[id]" options={{ title: "Project" }} />
+          <Stack.Screen name="suppliers/[id]" options={{ title: "Supplier" }} />
+          <Stack.Screen name="expenses/index" options={{ title: "Expenses" }} />
+          <Stack.Screen name="expenses/[id]" options={{ title: "Expense" }} />
+        </Stack>
+      </SessionGate>
+    </>
+  )
+}

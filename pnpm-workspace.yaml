@@ -2,6 +2,10 @@ packages:
   - "apps/*"
   - "packages/*"
 
+# Boneyard is used only by web and admin, which run a different React version.
+overrides:
+  "boneyard-js>react-native": "-"
+
 allowBuilds:
   sharp: true
   unrs-resolver: true
