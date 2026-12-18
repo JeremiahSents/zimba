@@ -1,0 +1,96 @@
+import { expect, it, vi } from "vitest"
+import { readMobileWorkspaceUseCase } from "../../src/mobile/read-workspace"
+import { mobileWorkspaceSchema } from "../../src/mobile/schemas"
+
+const mocks = vi.hoisted(() => ({
+  ledger: vi.fn(),
+  projects: vi.fn(),
+  suppliers: vi.fn(),
+  team: vi.fn(),
+}))
+vi.mock("../../src/receipts/financial-expenses", () => ({
+  readExpenseLedger: mocks.ledger,
+}))
+vi.mock("../../src/projects/read-projects", () => ({
+  listProjectSummariesUseCase: mocks.projects,
+}))
+vi.mock("../../src/suppliers", () => ({
+  listSupplierSummariesUseCase: mocks.suppliers,
+}))
+vi.mock("../../src/team/read-team", () => ({ listTeamUseCase: mocks.team }))
+
+it("groups lines once per receipt, keeps payment history separate and omits private fields", async () => {
+  const ctx = {
+    userId: "user",
+    organizationId: "org",
+    role: "viewer" as const,
+    organizationName: "Site",
+    slug: "site",
+  }
+  const date = new Date("2026-06-10")
+  const line = {
+    receiptId: "a",
+    source: "expense",
+    date,
+    supplierId: "s",
+    amountCents: 1500,
+    paidCents: 500,
+  }
+  const rows = [
+    line,
+    { ...line, amountCents: 2500 },
+    { ...line, source: "payable", receiptId: "b", paidCents: 0 },
+  ]
+  mocks.ledger.mockResolvedValue({
+    rows,
+    paymentsByExpenseId: new Map([
+      [
+        "a",
+        [
+          {
+            id: "paid",
+            amountCents: 1000,
+            createdAt: date,
+            currency: "UGX",
+            reference: "secret",
+          },
+        ],
+      ],
+    ]),
+    paymentsByPayableId: new Map(),
+  })
+  mocks.projects.mockResolvedValue([])
+  mocks.suppliers.mockResolvedValue([
+    {
+      id: "s",
+      name: "Supplier",
+      receiptCount: "1",
+      incurredCents: "4000",
+      phone: "secret",
+    },
+  ])
+  mocks.team.mockResolvedValue({
+    members: [{ id: "m", role: "owner", name: "Owner", email: "secret" }],
+    invitations: ["secret"],
+  })
+  const payload = await readMobileWorkspaceUseCase(ctx)
+  expect(mocks.projects).toHaveBeenCalledWith(ctx, rows)
+  for (const fn of [mocks.ledger, mocks.suppliers, mocks.team])
+    expect(fn).toHaveBeenCalledWith(ctx)
+  expect(mobileWorkspaceSchema.parse(payload)).toEqual(payload)
+  expect(payload.expenses).toMatchObject([
+    {
+      id: "a",
+      amount: 40,
+      paid: 10,
+      status: "partial",
+      payments: [{ amount: 10 }],
+    },
+    { id: "b", amount: 15, payments: [] },
+  ])
+  expect(payload.suppliers[0]).toMatchObject({
+    expenseCount: 1,
+    totalSpent: 40,
+  })
+  expect(JSON.stringify(payload)).not.toContain("secret")
+})

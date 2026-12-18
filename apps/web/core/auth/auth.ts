@@ -1,12 +1,12 @@
 import "server-only"
 
+import { claimApprovedApplicationUseCase } from "@workspace/api"
 import {
   createWorkspaceAuth,
   parseTrustedOrigins,
   readAuthCookieDomain,
   readGoogleOAuthCredentials,
 } from "@workspace/auth"
-import { claimApprovedApplicationUseCase } from "@workspace/api"
 import {
   sendEmailVerificationEmail,
   sendMagicLinkEmail,
@@ -14,6 +14,7 @@ import {
 } from "@workspace/transactional"
 import { magicLink } from "better-auth/plugins"
 import { env } from "../shared/env"
+import { mobileBearer } from "./mobile-bearer"
 
 export const auth = createWorkspaceAuth({
   google: readGoogleOAuthCredentials(),
@@ -32,6 +33,7 @@ export const auth = createWorkspaceAuth({
     })
   },
   plugins: [
+    mobileBearer,
     magicLink({
       sendMagicLink: async ({ email, url }) => {
         await sendMagicLinkEmail({

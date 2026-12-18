@@ -26,6 +26,7 @@ export type FinancialExpenseRow = {
   supplierName?: string | null
   itemDescription: string
   amountCents: number
+  currency?: string
   paidCents: number
   paymentStatus?: string
   categoryState: "assigned" | "uncategorized"
@@ -35,6 +36,13 @@ export async function listFinancialExpenseRowsUseCase(
   ctx: Pick<WorkspaceContext, "organizationId">,
   projectId?: string
 ): Promise<FinancialExpenseRow[]> {
+  return (await readExpenseLedger(ctx, projectId)).rows
+}
+
+export async function readExpenseLedger(
+  ctx: Pick<WorkspaceContext, "organizationId">,
+  projectId?: string
+) {
   const rows = await listExpensesForOrganization(
     db,
     ctx.organizationId,
@@ -156,15 +164,18 @@ export async function listFinancialExpenseRowsUseCase(
         supplierName,
         itemDescription: payable.description || payable.title,
         amountCents: payable.amountCents,
+        currency: payable.currency,
         paidCents,
         paymentStatus: payable.status,
         categoryState: "uncategorized" as const,
       }
     })
 
-  return [...expenseRows.flat(), ...payableRows].sort(
-    (a, b) => b.date.getTime() - a.date.getTime()
-  )
+  const sorted: FinancialExpenseRow[] = [
+    ...expenseRows.flat(),
+    ...payableRows,
+  ].sort((a, b) => b.date.getTime() - a.date.getTime())
+  return { rows: sorted, paymentsByExpenseId, paymentsByPayableId }
 }
 
 export function getExpenseDetailUseCase(

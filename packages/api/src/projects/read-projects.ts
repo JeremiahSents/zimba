@@ -1,7 +1,15 @@
 import { db } from "@workspace/db"
 
-import { findActiveProjectForOrganization, listAllocationsForProject, listArchivedProjectsForOrganization, listProjectsForOrganization } from "@workspace/db/projects"
-import { listFinancialExpenseRowsUseCase } from "../receipts/financial-expenses"
+import {
+  findActiveProjectForOrganization,
+  listAllocationsForProject,
+  listArchivedProjectsForOrganization,
+  listProjectsForOrganization,
+} from "@workspace/db/projects"
+import {
+  type FinancialExpenseRow,
+  listFinancialExpenseRowsUseCase,
+} from "../receipts/financial-expenses"
 import type { WorkspaceContext } from "../shared/workspace-context"
 
 type ProjectRow = Awaited<
@@ -15,11 +23,13 @@ export type ProjectFinancialSummary = ProjectRow & {
 }
 
 export async function listProjectSummariesUseCase(
-  ctx: Pick<WorkspaceContext, "organizationId">
+  ctx: Pick<WorkspaceContext, "organizationId">,
+  expenseRows?: FinancialExpenseRow[]
 ): Promise<ProjectFinancialSummary[]> {
   return withProjectFinancials(
     await listProjectsForOrganization(db, ctx.organizationId),
-    ctx
+    ctx,
+    expenseRows
   )
 }
 
@@ -48,9 +58,11 @@ export async function getProjectSummaryUseCase(
 
 async function withProjectFinancials(
   rows: ProjectRow[],
-  ctx: Pick<WorkspaceContext, "organizationId">
+  ctx: Pick<WorkspaceContext, "organizationId">,
+  existingRows?: FinancialExpenseRow[]
 ) {
-  const expenseRows = await listFinancialExpenseRowsUseCase(ctx)
+  const expenseRows =
+    existingRows ?? (await listFinancialExpenseRowsUseCase(ctx))
   return Promise.all(
     rows.map(async (row) => {
       const allocations = await listAllocationsForProject(
