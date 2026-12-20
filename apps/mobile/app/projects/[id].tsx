@@ -1,34 +1,180 @@
-import { useLocalSearchParams } from "expo-router"
-import { Text, View } from "react-native"
+import Arrow from "@hugeicons/core-free-icons/ArrowLeft01Icon"
+import { HugeiconsIcon } from "@hugeicons/react-native"
+import { router, useLocalSearchParams } from "expo-router"
+import { useState } from "react"
+import { Pressable, Text, View } from "react-native"
 import { ExpenseList } from "@/components/expenses/expense-list"
-import { Budget } from "@/components/projects/project"
-import { Badge, Missing, Page, Section, s } from "@/components/shared/ui"
+import { LineSheet } from "@/components/projects/line-sheet"
+import {
+  compact,
+  Dashboard,
+  health,
+  Meter,
+  Pills,
+  p,
+} from "@/components/projects/project"
+import { a } from "@/components/shared/controls"
+import { colors as c, Missing } from "@/components/shared/ui"
+import { saveProject } from "@/core/auth/client"
 import { useWorkspace } from "@/core/workspace/context"
-import { day, money } from "@/lib/format"
-export default function Project() {
+import { day, label, money } from "@/lib/format"
+
+export default function ProjectDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { data } = useWorkspace()
-  const project = data.projects.find((p) => p.id === id)
-  if (!project) return <Missing />
+  const { data, afterSave } = useWorkspace()
+  const q = data.projects.find((item) => item.id === id)
+  const [tab, set] = useState("Budget")
+  const [adding, show] = useState(false)
+  if (!q) return <Missing />
   const records = data.expenses.filter((e) => e.projectId === id)
+  const canEdit = q.status === "active" && data.canManageProjects
+  const left = q.budget - q.spent
+  const outstanding = records.filter((e) => e.paid < e.amount)
+  const unassigned = q.spent - q.lines.reduce((s, l) => s + l.spent, 0)
   return (
-    <Page title={project.name}>
-      <View style={s.row}>
-        <Text style={s.body}>{project.location}</Text>
-        <Badge status={project.status} />
-      </View>
-      <Text style={s.note}>
-        {project.startDate ? day(project.startDate) : "Start not set"} –{" "}
-        {project.endDate ? day(project.endDate) : "End not set"}
-      </Text>
-      <View style={s.card}>
-        <Text style={s.heading}>
-          {money(project.budget - project.spent, project.currency)} remaining
-        </Text>
-        <Budget {...project} />
-      </View>
-      <Section title="Recent expenses" />
-      <ExpenseList items={records} />
-    </Page>
+    <Dashboard
+      header={
+        <>
+          <View style={p.between}>
+            <Pressable
+              style={p.circle}
+              accessibilityLabel="Back"
+              onPress={() =>
+                router.canGoBack() ? router.back() : router.replace("/projects")
+              }
+            >
+              <HugeiconsIcon icon={Arrow} size={22} color={c.ink} />
+            </Pressable>
+            {canEdit && (
+              <Text
+                style={p.link}
+                onPress={() =>
+                  router.push({
+                    pathname: "/projects/new",
+                    params: { edit: id },
+                  })
+                }
+              >
+                Edit
+              </Text>
+            )}
+          </View>
+          <View style={{ gap: 5 }}>
+            <View style={p.row}>
+              <Text style={[a.title, { flexShrink: 1 }]}>{q.name}</Text>
+              <Text
+                style={[
+                  p.small,
+                  {
+                    color: c.green,
+                    backgroundColor: c.mint,
+                    borderRadius: 14,
+                    paddingHorizontal: 9,
+                    paddingVertical: 4,
+                  },
+                ]}
+              >
+                {label(q.status)}
+              </Text>
+            </View>
+            <Text style={p.small}>
+              {[
+                q.location,
+                q.buildingType,
+                q.landSize,
+                q.clientName && `Client: ${q.clientName}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+            {(q.startDate || q.endDate) && (
+              <Text style={p.small}>
+                {q.startDate ? day(q.startDate) : "Start not set"} –{" "}
+                {q.endDate ? day(q.endDate) : "End not set"}
+              </Text>
+            )}
+          </View>
+          <View style={{ gap: 5 }}>
+            <Text style={p.small}>Spent on this project</Text>
+            <Text style={p.num}>
+              {compact(q.spent)}{" "}
+              <Text style={a.copy}>
+                of {compact(q.budget)} {q.currency}
+              </Text>
+            </Text>
+            <View style={[p.row, { flexWrap: "wrap" }]}>
+              <Text
+                style={[p.small, { color: left < 0 ? "#ac241c" : c.green }]}
+              >
+                {money(Math.abs(left), q.currency)} {left < 0 ? "over" : "left"}
+              </Text>
+              {outstanding.length > 0 && (
+                <Text style={[p.small, { color: "#a04f09" }]}>
+                  {outstanding.length} unpaid receipts
+                </Text>
+              )}
+            </View>
+          </View>
+        </>
+      }
+    >
+      <Pills items={["Budget", "Expenses"]} value={tab} change={set} />
+      {tab === "Budget" ? (
+        <>
+          <View style={p.between}>
+            <Text style={[a.label, { fontSize: 16 }]}>
+              Budget lines · {q.lines.length}
+            </Text>
+            {canEdit && (
+              <Text role="button" style={p.link} onPress={() => show(true)}>
+                Add line
+              </Text>
+            )}
+          </View>
+          {[...q.lines]
+            .sort((x, y) => health(y).pct - health(x).pct)
+            .map((l) => (
+              <View style={{ gap: 9, paddingVertical: 7 }} key={l.id}>
+                <View style={p.between}>
+                  <Text style={[a.label, { flex: 1 }]}>{l.name}</Text>
+                  <Text
+                    style={p.small}
+                    accessibilityLabel={
+                      money(l.spent, q.currency) +
+                      " of " +
+                      money(l.budget, q.currency)
+                    }
+                  >
+                    {compact(l.spent)} / {compact(l.budget)}
+                  </Text>
+                </View>
+                <Meter item={l} />
+              </View>
+            ))}
+          {Math.abs(unassigned) >= 0.01 && (
+            <Text style={a.copy}>
+              Outside budget lines · {money(unassigned, q.currency)}
+            </Text>
+          )}
+        </>
+      ) : (
+        <ExpenseList items={records} />
+      )}
+      {adding && (
+        <LineSheet
+          currency={q.currency}
+          total={q.budget}
+          close={() => show(false)}
+          save={async (line) => {
+            await saveProject(data.slug, {
+              action: "addLine",
+              projectId: id,
+              line,
+            })
+            await afterSave()
+          }}
+        />
+      )}
+    </Dashboard>
   )
 }

@@ -1,5 +1,6 @@
 import {
   ApplicationError,
+  changeMobileProjectUseCase,
   isAccountDeactivatedUseCase,
   listUserWorkspacesUseCase,
   type MobileWorkspaces,
@@ -16,6 +17,12 @@ function reply(body: unknown, status = 200) {
 }
 
 export async function GET(request: Request) {
+  return workspaceRequest(request, false)
+}
+export async function POST(request: Request) {
+  return workspaceRequest(request, true)
+}
+async function workspaceRequest(request: Request, write: boolean) {
   const authorization = request.headers.get("authorization")
   if (!authorization?.startsWith("Bearer ")) return reply(null, 401)
   try {
@@ -27,6 +34,7 @@ export async function GET(request: Request) {
       return reply(null, 401)
     const slug = new URL(request.url).searchParams.get("slug")
     if (slug === null) {
+      if (write) return reply(null, 400)
       const { workspaces } = await listUserWorkspacesUseCase(session.user.id)
       return reply({
         email: session.user.email,
@@ -41,8 +49,15 @@ export async function GET(request: Request) {
       } satisfies MobileWorkspaces)
     }
     const ctx = await resolveWorkspace(session.user.id, slug)
+    if (write) {
+      const input = await request.json().catch(() => null)
+      const projectId = await changeMobileProjectUseCase(ctx, input)
+      return reply({ projectId })
+    }
     return reply(await readMobileWorkspaceUseCase(ctx))
   } catch (error) {
+    if (error instanceof ApplicationError && error.code === "VALIDATION_FAILED")
+      return reply({ error: error.message }, 400)
     if (
       error instanceof ApplicationError &&
       ["NOT_FOUND", "FORBIDDEN"].includes(error.code)

@@ -1,29 +1,24 @@
+import { Geist_400Regular } from "@expo-google-fonts/geist/400Regular"
+import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold"
+import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold"
 import type { MobileWorkspace, MobileWorkspaces } from "@workspace/api/schemas"
+import { useFonts } from "expo-font"
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
-import {
-  ActivityIndicator,
-  AppState,
-  Image,
-  KeyboardAvoidingView,
-  Linking,
-  Platform,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from "react-native"
-import { colors, Page, s } from "@/components/shared/ui"
+import { ActivityIndicator, AppState, View } from "react-native"
+import { colors } from "@/components/shared/ui"
 import {
   AccessError,
   listWorkspaces,
   loadWorkspace,
-  origin,
+  preferredWorkspace,
+  rememberWorkspace,
   SessionError,
   signIn,
   signOut,
 } from "@/core/auth/client"
 import { WorkspaceContext } from "@/core/workspace/context"
-import { label } from "@/lib/format"
+import { Login } from "./login"
+import { WorkspacePicker } from "./workspace-picker"
 
 type Screen =
   | { kind: "loading" }
@@ -34,27 +29,43 @@ type Screen =
 
 export function SessionGate({ children }: { children: ReactNode }) {
   const [screen, setScreen] = useState<Screen>({ kind: "loading" })
+  const [loaded, fontError] = useFonts({
+    Geist_400Regular,
+    Geist_600SemiBold,
+    Geist_700Bold,
+  })
+  const last = useRef<string | undefined>(undefined)
   const busy = useRef(false)
-  const run = useCallback(async (action: () => Promise<Screen>) => {
-    if (busy.current) return
-    busy.current = true
-    setScreen({ kind: "loading" })
-    try {
-      setScreen(await action())
-    } catch (error) {
-      if (error instanceof SessionError)
-        setScreen({ kind: "login", message: error.message })
-      else
-        setScreen({
-          kind: "error",
-          message:
-            error instanceof AccessError
-              ? error.message
-              : "Couldn’t load Zimba. Check your connection and try again.",
-        })
-    } finally {
-      busy.current = false
-    }
+  const run = useCallback(
+    async (action: () => Promise<Screen>, keepScreen = false) => {
+      if (busy.current) return
+      busy.current = true
+      if (!keepScreen) setScreen({ kind: "loading" })
+      try {
+        setScreen(await action())
+      } catch (error) {
+        if (error instanceof SessionError)
+          setScreen({ kind: "login", message: error.message })
+        else
+          setScreen({
+            kind: "error",
+            message:
+              error instanceof AccessError
+                ? error.message
+                : "Couldn’t load Zimba. Check your connection and try again.",
+          })
+      } finally {
+        busy.current = false
+      }
+    },
+    []
+  )
+  const resume = useCallback(async (): Promise<Screen> => {
+    const account = await listWorkspaces()
+    last.current = await preferredWorkspace(account)
+    if (last.current)
+      return { kind: "ready", data: await loadWorkspace(last.current) }
+    return { kind: "picker", account }
   }, [])
   const choose = useCallback(
     () =>
@@ -80,8 +91,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
       }
     })
   useEffect(() => {
-    void choose()
-  }, [choose])
+    void run(resume)
+  }, [run, resume])
   useEffect(() => {
     if (screen.kind !== "ready") return
     const { slug, grantExpiresAt } = screen.data
@@ -110,13 +121,22 @@ export function SessionGate({ children }: { children: ReactNode }) {
         value={{
           data: screen.data,
           switchWorkspace: choose,
+          logout,
+          afterSave: () =>
+            run(
+              async () => ({
+                kind: "ready",
+                data: await loadWorkspace(screen.data.slug),
+              }),
+              true
+            ),
           refresh: () => open(screen.data.slug),
         }}
       >
         {children}
       </WorkspaceContext.Provider>
     )
-  if (screen.kind === "loading")
+  if (screen.kind === "loading" || (!loaded && !fontError))
     return (
       <View
         style={{ flex: 1, justifyContent: "center", backgroundColor: "white" }}
@@ -134,132 +154,27 @@ export function SessionGate({ children }: { children: ReactNode }) {
         submit={(email, password) =>
           run(async () => {
             await signIn(email, password)
-            return { kind: "picker", account: await listWorkspaces() }
+            return resume()
           })
         }
       />
     )
   return (
-    <Page title="Workspaces" standalone>
-      {screen.kind === "error" ? (
-        <Text style={s.note}>{screen.message}</Text>
-      ) : (
-        <>
-          <Text style={s.note}>Signed in as {screen.account.email}</Text>
-          {screen.account.workspaces.length === 0 && (
-            <Text style={s.body}>
-              No active workspaces. If you requested access, check again after
-              approval.
-            </Text>
-          )}
-          {screen.account.workspaces.map((item) => (
-            <Pressable
-              accessibilityRole="button"
-              key={item.slug}
-              onPress={() => open(item.slug)}
-              style={s.card}
-            >
-              <Text style={s.heading}>{item.organizationName}</Text>
-              <Text style={s.note}>
-                {label(item.role)}
-                {item.viaGrant ? " · Temporary access" : ""}
-              </Text>
-            </Pressable>
-          ))}
-        </>
-      )}
-      <Text accessibilityRole="button" style={s.link} onPress={choose}>
-        Refresh workspaces
-      </Text>
-      <Text accessibilityRole="button" style={s.link} onPress={logout}>
-        Sign out
-      </Text>
-    </Page>
-  )
-}
-
-function Login({
-  submit,
-  message,
-}: {
-  submit: (email: string, password: string) => void
-  message: string
-}) {
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const disabled = !email.trim() || !password
-  return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ flex: 1 }}
-    >
-      <Page standalone>
-        <Image
-          source={require("../../assets/icon.png")}
-          style={{ width: 60, height: 60, marginTop: 36 }}
-        />
-        <Text style={s.title}>Sign in to Zimba</Text>
-        <Text style={s.note}>Use your workspace email and password.</Text>
-        {message && (
-          <Text accessibilityRole="alert" style={{ color: "#983621" }}>
-            {message}
-          </Text>
-        )}
-        <TextInput
-          style={s.search}
-          placeholderTextColor={colors.muted}
-          placeholder="Email"
-          accessibilityLabel="Email"
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={setEmail}
-        />
-        <TextInput
-          style={s.search}
-          placeholderTextColor={colors.muted}
-          placeholder="Password"
-          accessibilityLabel="Password"
-          autoComplete="current-password"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-          onSubmitEditing={() => {
-            if (!disabled) submit(email, password)
-          }}
-        />
-        <Pressable
-          accessibilityRole="button"
-          disabled={disabled}
-          onPress={() => submit(email, password)}
-          style={{
-            padding: 16,
-            borderRadius: 12,
-            backgroundColor: colors.green,
-            opacity: disabled ? 0.55 : 1,
-          }}
-        >
-          <Text style={[s.body, { textAlign: "center", color: "white" }]}>
-            Sign in
-          </Text>
-        </Pressable>
-        <Text
-          accessibilityRole="link"
-          style={s.link}
-          onPress={() => Linking.openURL(`${origin}/forgot-password`)}
-        >
-          Forgot password?
-        </Text>
-        <Text
-          accessibilityRole="link"
-          style={s.link}
-          onPress={() => Linking.openURL("https://zimba.digital/privacy")}
-        >
-          Privacy policy
-        </Text>
-      </Page>
-    </KeyboardAvoidingView>
+    <WorkspacePicker
+      account={screen.kind === "picker" ? screen.account : undefined}
+      initial={last.current}
+      error={screen.kind === "error" ? screen.message : undefined}
+      refresh={choose}
+      logout={logout}
+      open={(slug) => {
+        if (screen.kind !== "picker") return
+        void run(async () => {
+          const data = await loadWorkspace(slug)
+          last.current = slug
+          await rememberWorkspace(screen.account.email, slug)
+          return { kind: "ready", data }
+        })
+      }}
+    />
   )
 }

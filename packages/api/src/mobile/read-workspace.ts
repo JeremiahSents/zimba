@@ -1,5 +1,9 @@
-import { listProjectSummariesUseCase } from "../projects/read-projects"
+import {
+  listArchivedProjectSummariesUseCase,
+  listProjectSummariesUseCase,
+} from "../projects/read-projects"
 import { readExpenseLedger } from "../receipts/financial-expenses"
+import { canManageWorkspace } from "../shared/authorization"
 import type { ResolvedWorkspaceContext } from "../shared/organization-types"
 import { listSupplierSummariesUseCase } from "../suppliers"
 import { listTeamUseCase } from "../team/read-team"
@@ -13,17 +17,39 @@ export async function readMobileWorkspaceUseCase(
     listTeamUseCase(ctx),
     readExpenseLedger(ctx),
   ])
-  const projects = await listProjectSummariesUseCase(ctx, ledger.rows)
+  const [active, archived] = await Promise.all([
+    listProjectSummariesUseCase(ctx, ledger.rows),
+    listArchivedProjectSummariesUseCase(ctx, ledger.rows),
+  ])
+  const spent = new Map<string, number>()
+  for (const row of ledger.rows)
+    if (row.allocationId)
+      spent.set(
+        row.allocationId,
+        (spent.get(row.allocationId) ?? 0) + row.amountCents
+      )
   return {
+    userName: team.members.find((m) => m.userId === ctx.userId)?.name ?? "",
+    role: ctx.role,
+    canManageProjects: canManageWorkspace(ctx.role),
     slug: ctx.slug,
     name: ctx.organizationName,
     viaGrant: Boolean(ctx.viaGrantId),
     grantExpiresAt: ctx.grantExpiresAt?.toISOString() ?? null,
-    projects: projects.map((p) => ({
+    projects: [...active, ...archived].map((p) => ({
       id: p.id,
       name: p.name,
       location: p.location,
-      status: p.status,
+      status: p.archivedAt ? "archived" : p.status,
+      clientName: p.clientName,
+      buildingType: p.buildingType,
+      landSize: p.landSize,
+      lines: p.allocations.map((line) => ({
+        id: line.id,
+        name: line.name,
+        budget: line.budgetCents / 100,
+        spent: (spent.get(line.id) ?? 0) / 100,
+      })),
       currency: p.currency,
       budget: p.budgetCents / 100,
       spent: p.spentCents / 100,

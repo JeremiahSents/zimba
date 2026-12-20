@@ -13,6 +13,7 @@ vi.mock("../../src/receipts/financial-expenses", () => ({
 }))
 vi.mock("../../src/projects/read-projects", () => ({
   listProjectSummariesUseCase: mocks.projects,
+  listArchivedProjectSummariesUseCase: async () => [],
 }))
 vi.mock("../../src/suppliers", () => ({
   listSupplierSummariesUseCase: mocks.suppliers,
@@ -30,6 +31,7 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
   const date = new Date("2026-06-10")
   const line = {
     receiptId: "a",
+    allocationId: "line",
     source: "expense",
     date,
     supplierId: "s",
@@ -59,7 +61,21 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
     ]),
     paymentsByPayableId: new Map(),
   })
-  mocks.projects.mockResolvedValue([])
+  mocks.projects.mockResolvedValue([
+    {
+      id: "p",
+      name: "Office",
+      location: "Town",
+      status: "active",
+      currency: "UGX",
+      clientName: null,
+      buildingType: null,
+      landSize: null,
+      budgetCents: 9000,
+      spentCents: 5500,
+      allocations: [{ id: "line", name: "Roof", budgetCents: 9000 }],
+    },
+  ])
   mocks.suppliers.mockResolvedValue([
     {
       id: "s",
@@ -78,6 +94,8 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
   for (const fn of [mocks.ledger, mocks.suppliers, mocks.team])
     expect(fn).toHaveBeenCalledWith(ctx)
   expect(mobileWorkspaceSchema.parse(payload)).toEqual(payload)
+  expect(payload.projects[0]?.lines[0]).toMatchObject({ budget: 90, spent: 55 })
+  expect(payload.canManageProjects).toBe(false)
   expect(payload.expenses).toMatchObject([
     {
       id: "a",

@@ -15,11 +15,13 @@
     "format:check": "biome format ."
   },
   "dependencies": {
+    "@expo-google-fonts/geist": "^0.4.2",
     "@hugeicons/core-free-icons": "^4.2.2",
     "@hugeicons/react-native": "^1.0.18",
     "@workspace/api": "workspace:*",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
+    "expo-font": "~58.0.12",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.1.1",
     "expo-secure-store": "~58.0.4",

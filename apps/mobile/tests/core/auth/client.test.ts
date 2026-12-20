@@ -3,6 +3,9 @@ import {
   AccessError,
   listWorkspaces,
   loadWorkspace,
+  preferredWorkspace,
+  rememberWorkspace,
+  requestAccess,
   SessionError,
   signIn,
   signOut,
@@ -12,7 +15,7 @@ const store = vi.hoisted(() => new Map<string, string>())
 vi.mock("expo-secure-store", () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 1,
   getItemAsync: (k: string) => store.get(k),
-  setItemAsync: (k: string, v: string) => store.set(k, v),
+  setItemAsync: async (k: string, v: string) => store.set(k, v),
   deleteItemAsync: (k: string) => store.delete(k),
 }))
 afterEach(() => {
@@ -56,6 +59,9 @@ it("never accepts a payload for a different workspace", async () => {
   fetch.mockResolvedValueOnce(
     Response.json({
       name: "Other",
+      role: "owner",
+      userName: "Alex",
+      canManageProjects: true,
       slug: "other",
       viaGrant: false,
       grantExpiresAt: null,
@@ -66,4 +72,47 @@ it("never accepts a payload for a different workspace", async () => {
     })
   )
   await expect(loadWorkspace("site")).rejects.toThrow(AccessError)
+})
+
+it("only restores accessible workspaces for the same account", async () => {
+  const email = "one@example.com"
+  const workspaces = ["site", "yard"].map((slug) => ({
+    slug,
+    organizationName: slug,
+    role: "owner" as const,
+    viaGrant: false,
+  }))
+  await rememberWorkspace(email, "yard")
+  expect(await preferredWorkspace({ email, workspaces })).toBe("yard")
+  expect(
+    await preferredWorkspace({ email: "two@example.com", workspaces })
+  ).toBeUndefined()
+  expect(await preferredWorkspace({ email, workspaces: [] })).toBeUndefined()
+  expect(
+    await preferredWorkspace({ email, workspaces: workspaces.slice(0, 1) })
+  ).toBe("site")
+  await rememberWorkspace(email, "removed")
+  expect(await preferredWorkspace({ email, workspaces })).toBeUndefined()
+})
+it("only shows pending approval after creation", async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 201 }))
+    .mockResolvedValueOnce(
+      Response.json({ error: "Already pending" }, { status: 409 })
+    )
+  vi.stubGlobal("fetch", fetch)
+  const values = {
+    email: "one@example.com",
+    companyName: "Site",
+    fullName: "Test User",
+  }
+  await requestAccess(values)
+  expect(fetch.mock.calls[0][1]).toMatchObject({
+    method: "POST",
+    body: JSON.stringify(values),
+    credentials: "omit",
+  })
+  await expect(requestAccess(values)).rejects.toThrow("Already pending")
+  expect(store.size).toBe(0)
 })

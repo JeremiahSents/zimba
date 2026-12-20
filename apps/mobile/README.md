@@ -7,14 +7,17 @@ Run `pnpm install` and `pnpm mobile` from the workspace root. Use Expo Go for SD
 | Screen | Available | Later |
 | --- | --- | --- |
 | Sign in | Email and password, verification guidance and web password recovery | Google and magic links |
-| Workspaces | Memberships, temporary grants, refresh, sign out | Onboarding |
-| Home | Budget per currency, active projects, outstanding receipts and recent expenses | Reports and analytics |
-| Projects | Search name or location, filter status, inspect budget and expenses | Edit, allocations, tasks and files |
+| Request access | Contact and company details, review, submission confirmation | Live approval tracking |
+| Workspaces | Memberships, temporary grants, remembered selection, refresh, sign out | Native invite acceptance |
+| Home | Monthly spending per currency, project selector, recent receipts and outstanding balances | Reports and analytics |
+| Projects | Search, filters, create and edit projects, add budget lines, inspect spending and receipts | Tasks and files |
 | Expenses | Filter receipts and inspect supplier, project and payments | Capture, approve and pay |
 | Suppliers | Search name or category, inspect amounts and receipts | Add and edit |
 | Team | Search names and roles | Invitations and permissions |
 
-Tap the workspace name on any tab to switch workspace or sign out. Refresh loads a fresh snapshot. The same check runs on foregrounding. A failed request clears the visible workspace. No sample data or offline financial records are stored.
+Use More to switch workspace or sign out. On launch, the app checks current access before opening a sole workspace or the last selection for that email. Refresh loads a fresh snapshot. The same check runs on foregrounding. A failed refresh clears the visible workspace. No offline financial records are stored.
+
+Access requests use `POST /api/mobile/applications` on the web app. Deploy that route before distributing the mobile client. A successful submission shows the review steps. Approval instructions arrive by email.
 
 ## Architecture
 

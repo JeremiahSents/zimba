@@ -1,4 +1,6 @@
 import {
+  type MobileProjectChange,
+  type MobileWorkspaces,
   mobileWorkspaceSchema,
   mobileWorkspacesSchema,
 } from "@workspace/api/schemas"
@@ -8,9 +10,51 @@ export const origin = (
   process.env.EXPO_PUBLIC_API_URL ?? "https://app.zimba.digital"
 ).replace(/\/$/, "")
 const key = `zimba.session.${origin.replace(/[^a-zA-Z0-9]/g, "_")}`
+const preferenceKey = `${key}.workspace`
+export async function rememberWorkspace(email: string, slug: string) {
+  await SecureStore.setItemAsync(
+    preferenceKey,
+    JSON.stringify({ email, slug }),
+    {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    }
+  ).catch(() => undefined)
+}
+export async function preferredWorkspace({
+  email,
+  workspaces,
+}: MobileWorkspaces) {
+  if (workspaces.length <= 1) return workspaces[0]?.slug
+  try {
+    const saved = JSON.parse(
+      (await SecureStore.getItemAsync(preferenceKey)) ?? "null"
+    )
+    return workspaces.find(
+      (w) => saved?.email === email && w.slug === saved.slug
+    )?.slug
+  } catch {
+    return undefined
+  }
+}
 
 export class SessionError extends Error {}
 export class AccessError extends Error {}
+
+export async function requestAccess(values: Record<string, string>) {
+  const response = await request("/api/mobile/applications", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(values),
+  })
+  if (response.status !== 201) {
+    const result = await response.json().catch(() => null)
+    throw new Error(
+      [400, 409].includes(response.status) && typeof result?.error === "string"
+        ? result.error
+        : "Couldn’t send your request. Please try again."
+    )
+  }
+}
 
 async function request(path: string, init: RequestInit) {
   if (!origin.startsWith("https://") && !__DEV__)
@@ -69,11 +113,16 @@ export async function signOut() {
   }
 }
 
-async function read(path: string) {
+async function workspaceRequest(path: string, change?: MobileProjectChange) {
   const token = await SecureStore.getItemAsync(key)
   if (!token) throw new SessionError("")
   const response = await request(`/api/mobile/workspaces${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
+    method: change ? "POST" : "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(change ? { "Content-Type": "application/json" } : {}),
+    },
+    body: change ? JSON.stringify(change) : undefined,
   })
   if (response.status === 401) {
     await SecureStore.deleteItemAsync(key)
@@ -81,16 +130,27 @@ async function read(path: string) {
   }
   if (response.status === 403)
     throw new AccessError("You no longer have access to this workspace.")
-  if (!response.ok) throw new Error()
+  if (response.status === 400)
+    throw new Error("Check the project details and budget amounts.")
+  if (!response.ok) throw new Error("Couldn’t reach Zimba. Please try again.")
   return response.json()
 }
 export async function listWorkspaces() {
-  return mobileWorkspacesSchema.parse(await read(""))
+  return mobileWorkspacesSchema.parse(await workspaceRequest(""))
 }
 export async function loadWorkspace(slug: string) {
   const result = mobileWorkspaceSchema.parse(
-    await read(`?slug=${encodeURIComponent(slug)}`)
+    await workspaceRequest(`?slug=${encodeURIComponent(slug)}`)
   )
   if (result.slug !== slug) throw new AccessError("Workspace unavailable.")
   return result
+}
+export async function saveProject(slug: string, change: MobileProjectChange) {
+  const result = await workspaceRequest(
+    `?slug=${encodeURIComponent(slug)}`,
+    change
+  )
+  if (typeof result?.projectId !== "string")
+    throw new Error("Could not confirm the save.")
+  return result.projectId as string
 }

@@ -1,70 +1,226 @@
-import DashboardSquare02Icon from "@hugeicons/core-free-icons/DashboardSquare02Icon"
-import FolderKanbanIcon from "@hugeicons/core-free-icons/FolderKanbanIcon"
-import MoneyBag02Icon from "@hugeicons/core-free-icons/MoneyBag02Icon"
-import UserGroupIcon from "@hugeicons/core-free-icons/UserGroupIcon"
+import Add from "@hugeicons/core-free-icons/Add01Icon"
+import Folder from "@hugeicons/core-free-icons/Folder01Icon"
+import Home from "@hugeicons/core-free-icons/Home01Icon"
+import Invoice from "@hugeicons/core-free-icons/Invoice01Icon"
+import Menu from "@hugeicons/core-free-icons/Menu01Icon"
+import Shop from "@hugeicons/core-free-icons/Store01Icon"
+import People from "@hugeicons/core-free-icons/UserGroupIcon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
-import { Tabs } from "expo-router"
-import { View } from "react-native"
+import { router, Tabs } from "expo-router"
+import { useState } from "react"
+import { Pressable, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { colors } from "@/components/shared/ui"
+import { p, Sheet } from "@/components/projects/project"
+import { a } from "@/components/shared/controls"
+import { colors as c } from "@/components/shared/ui"
+import { useWorkspace } from "@/core/workspace/context"
+import { label } from "@/lib/format"
 
 const tabs = [
-  ["index", "Home", DashboardSquare02Icon],
-  ["projects", "Projects", FolderKanbanIcon],
-  ["suppliers", "Suppliers", MoneyBag02Icon],
-  ["team", "Team", UserGroupIcon],
+  ["index", "Home", Home],
+  ["projects", "Projects", Folder],
+  ["team", "Team", People],
+  ["suppliers", "More", Menu],
 ] as const
-
+const sections = [
+  ["Suppliers", "/suppliers", Shop],
+  ["Expenses", "/expenses", Invoice],
+  ["Unpaid bills", "/expenses?status=outstanding", Invoice],
+  ["Members", "/team", People],
+] as const
 export default function Navigation() {
   const { bottom } = useSafeAreaInsets()
+  const { data, logout, switchWorkspace } = useWorkspace()
+  const [menu, show] = useState(false)
   return (
     <Tabs
-      safeAreaInsets={{ bottom: 0 }}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: "white" },
-        tabBarHideOnKeyboard: true,
-        tabBarActiveTintColor: colors.green,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarActiveBackgroundColor: colors.mint,
-        tabBarStyle: {
-          marginHorizontal: 10,
-          marginBottom: Math.max(bottom, 10),
-          padding: 7,
-          height: 72,
-          borderRadius: 22,
-          borderColor: colors.line,
-          borderWidth: 1,
-          backgroundColor: "white",
-          boxShadow: "0 4px 18px #12282012",
-        },
-        tabBarItemStyle: { borderRadius: 15, paddingBottom: 5 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
       }}
-    >
-      {tabs.map(([name, title, icon]) => (
-        <Tabs.Screen
-          key={name}
-          name={name}
-          options={{
-            title,
-            tabBarIcon: ({ focused, color }) => (
-              <View
-                style={{
-                  padding: 5,
-                  borderRadius: 16,
-                  backgroundColor: focused ? colors.green : "transparent",
+      tabBar={({ state }) => (
+        <View
+          style={[
+            p.row,
+            {
+              paddingHorizontal: 16,
+              backgroundColor: "white",
+              paddingTop: 6,
+              paddingBottom: Math.max(bottom, 10),
+              gap: 12,
+            },
+          ]}
+        >
+          <View
+            style={[
+              p.row,
+              {
+                gap: 0,
+                padding: 5,
+                flex: 1,
+                borderRadius: 36,
+                borderColor: c.line,
+                borderWidth: 1,
+                backgroundColor: "white",
+                boxShadow: "0 4px 18px #12282012",
+              },
+            ]}
+          >
+            {tabs.map(([key, title, icon]) => {
+              const active = state.routes[state.index].name === key
+              return (
+                <Pressable
+                  accessibilityLabel={title}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  key={key}
+                  onPress={() =>
+                    key === "suppliers"
+                      ? show(true)
+                      : router.navigate(key === "index" ? "/" : `/${key}`)
+                  }
+                  style={[
+                    p.row,
+                    {
+                      flex: active ? 2 : 1,
+                      justifyContent: "center",
+                      borderRadius: 29,
+                      height: 52,
+                      backgroundColor: active ? c.soft : "white",
+                      gap: 5,
+                    },
+                  ]}
+                >
+                  <HugeiconsIcon
+                    icon={icon}
+                    size={21}
+                    color={active ? c.ink : c.muted}
+                  />
+                  {active && (
+                    <Text
+                      style={[a.label, { flexShrink: 1 }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {title}
+                    </Text>
+                  )}
+                </Pressable>
+              )
+            })}
+          </View>
+          {data.canManageProjects && (
+            <Pressable
+              accessibilityLabel="New project"
+              onPress={() => router.push("/projects/new")}
+              style={[
+                p.circle,
+                {
+                  width: 52,
+                  height: 52,
+                  borderRadius: 26,
+                  backgroundColor: c.ink,
+                },
+              ]}
+            >
+              <HugeiconsIcon icon={Add} size={24} color="white" />
+            </Pressable>
+          )}
+          {menu && (
+            <Sheet title="All sections" close={() => show(false)}>
+              <Pressable
+                style={[
+                  p.row,
+                  { backgroundColor: c.soft, borderRadius: 12, padding: 14 },
+                ]}
+                onPress={() => {
+                  show(false)
+                  switchWorkspace()
                 }}
               >
-                <HugeiconsIcon
-                  icon={icon}
-                  size={18}
-                  color={focused ? "white" : color}
-                />
+                <View
+                  style={[
+                    p.circle,
+                    { borderRadius: 8, backgroundColor: c.green },
+                  ]}
+                >
+                  <Text style={[a.label, { color: "white" }]}>
+                    {data.name
+                      .split(" ")
+                      .slice(0, 2)
+                      .map((n) => n[0])
+                      .join("")}
+                  </Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={a.label}>{data.name}</Text>
+                  <Text style={p.small}>
+                    {data.projects.filter((q) => q.status === "active").length}{" "}
+                    active projects · {label(data.role)}
+                  </Text>
+                </View>
+                <Text style={p.link}>Switch</Text>
+              </Pressable>
+              <Text style={[p.small, { letterSpacing: 1, marginTop: 8 }]}>
+                SITE WORK
+              </Text>
+              <View style={p.between}>
+                {sections.map(([name, url, icon]) => (
+                  <Pressable
+                    key={name}
+                    style={{ alignItems: "center", gap: 8, flex: 1 }}
+                    onPress={() => {
+                      show(false)
+                      router.push(url)
+                    }}
+                  >
+                    <View
+                      style={[
+                        p.circle,
+                        { width: 54, height: 54, borderRadius: 16 },
+                      ]}
+                    >
+                      <HugeiconsIcon icon={icon} size={22} color={c.ink} />
+                    </View>
+                    <Text
+                      style={[p.small, { textAlign: "center", color: c.ink }]}
+                    >
+                      {name}
+                    </Text>
+                  </Pressable>
+                ))}
               </View>
-            ),
-          }}
-        />
+              <View
+                style={[
+                  p.between,
+                  {
+                    marginTop: 20,
+                    paddingTop: 16,
+                    borderTopWidth: 1,
+                    borderColor: c.line,
+                  },
+                ]}
+              >
+                <Text style={[a.label, { flex: 1 }]}>
+                  {data.userName || label(data.role)}
+                </Text>
+                <Text
+                  style={[p.link, { color: "#ac241c" }]}
+                  onPress={() => {
+                    show(false)
+                    logout()
+                  }}
+                >
+                  Sign out
+                </Text>
+              </View>
+            </Sheet>
+          )}
+        </View>
+      )}
+    >
+      {tabs.map(([name, title]) => (
+        <Tabs.Screen key={name} name={name} options={{ title }} />
       ))}
     </Tabs>
   )

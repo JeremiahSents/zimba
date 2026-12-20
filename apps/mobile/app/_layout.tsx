@@ -3,7 +3,7 @@ import { StatusBar } from "expo-status-bar"
 import { SessionGate } from "@/components/auth/session-gate"
 import { colors } from "@/components/shared/ui"
 
-export const unstable_settings = { initialRouteName: "(tabs)" }
+export const unstable_settings = { anchor: "(tabs)" }
 
 export default function Layout() {
   return (
@@ -22,7 +22,8 @@ export default function Layout() {
             name="(tabs)"
             options={{ headerShown: false, title: "Zimba" }}
           />
-          <Stack.Screen name="projects/[id]" options={{ title: "Project" }} />
+          <Stack.Screen name="projects/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="projects/new" options={{ headerShown: false }} />
           <Stack.Screen name="suppliers/[id]" options={{ title: "Supplier" }} />
           <Stack.Screen name="expenses/index" options={{ title: "Expenses" }} />
           <Stack.Screen name="expenses/[id]" options={{ title: "Expense" }} />

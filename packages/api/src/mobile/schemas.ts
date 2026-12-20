@@ -1,4 +1,46 @@
 import { z } from "zod"
+import { boundedNameSchema, idSchema, maxMoneyCents } from "../shared/schemas"
+
+export const budgetLineSchema = z.object({
+  name: boundedNameSchema,
+  budget: z
+    .number()
+    .min(0.01)
+    .max(maxMoneyCents / 100)
+    .multipleOf(0.01),
+})
+export const projectDetailsSchema = z
+  .object({
+    name: boundedNameSchema,
+    location: z.string().trim().min(1).max(240),
+    buildingType: z.string().trim().min(1).max(120),
+    landSize: z.string().trim().min(1).max(240),
+    clientName: z.string().trim().max(240).nullable(),
+    startDate: z.iso.date().nullable(),
+    targetEndDate: z.iso.date().nullable(),
+  })
+  .refine(
+    (v) => !v.startDate || !v.targetEndDate || v.startDate <= v.targetEndDate,
+    { message: "The target end date must be on or after the start date." }
+  )
+export const mobileProjectChangeSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("create"),
+    details: projectDetailsSchema,
+    allocations: z.array(budgetLineSchema).min(1).max(200),
+  }),
+  z.object({
+    action: z.literal("edit"),
+    projectId: idSchema,
+    details: projectDetailsSchema,
+  }),
+  z.object({
+    action: z.literal("addLine"),
+    projectId: idSchema,
+    line: budgetLineSchema,
+  }),
+])
+export type MobileProjectChange = z.infer<typeof mobileProjectChangeSchema>
 
 export const mobileWorkspacesSchema = z.object({
   email: z.string(),
@@ -12,6 +54,9 @@ export const mobileWorkspacesSchema = z.object({
   ),
 })
 export const mobileWorkspaceSchema = z.object({
+  userName: z.string(),
+  role: z.string(),
+  canManageProjects: z.boolean(),
   slug: z.string(),
   name: z.string(),
   viaGrant: z.boolean(),
@@ -21,6 +66,17 @@ export const mobileWorkspaceSchema = z.object({
       id: z.string(),
       name: z.string(),
       location: z.string(),
+      buildingType: z.string().nullable(),
+      landSize: z.string().nullable(),
+      clientName: z.string().nullable(),
+      lines: z.array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          budget: z.number(),
+          spent: z.number(),
+        })
+      ),
       status: z.string(),
       currency: z.string(),
       budget: z.number(),

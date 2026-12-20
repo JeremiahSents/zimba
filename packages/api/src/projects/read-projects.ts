@@ -17,6 +17,7 @@ type ProjectRow = Awaited<
 >[number]
 
 export type ProjectFinancialSummary = ProjectRow & {
+  allocations: Awaited<ReturnType<typeof listAllocationsForProject>>
   budgetCents: number
   spentCents: number
   remainingCents: number
@@ -34,11 +35,13 @@ export async function listProjectSummariesUseCase(
 }
 
 export async function listArchivedProjectSummariesUseCase(
-  ctx: Pick<WorkspaceContext, "organizationId">
+  ctx: Pick<WorkspaceContext, "organizationId">,
+  expenseRows?: FinancialExpenseRow[]
 ): Promise<ProjectFinancialSummary[]> {
   return withProjectFinancials(
     await listArchivedProjectsForOrganization(db, ctx.organizationId),
-    ctx
+    ctx,
+    expenseRows
   )
 }
 
@@ -79,6 +82,7 @@ async function withProjectFinancials(
         .reduce((sum, expense) => sum + expense.amountCents, 0)
       return {
         ...row,
+        allocations,
         budgetCents,
         spentCents,
         remainingCents: budgetCents - spentCents,

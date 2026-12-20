@@ -5,6 +5,8 @@ export const WorkspaceContext = createContext<{
   data: MobileWorkspace
   switchWorkspace: () => void
   refresh: () => void
+  afterSave: () => Promise<void>
+  logout: () => void
 } | null>(null)
 export function useWorkspace() {
   const value = useContext(WorkspaceContext)
