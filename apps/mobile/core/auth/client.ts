@@ -7,6 +7,7 @@ import {
   mobileWorkspacesSchema,
 } from "@workspace/api/schemas"
 import * as SecureStore from "expo-secure-store"
+import type { SocialIdentity } from "./social"
 
 export const origin = (
   process.env.EXPO_PUBLIC_API_URL ?? "https://app.zimba.digital"
@@ -74,6 +75,15 @@ async function request(path: string, init: RequestInit) {
   }
 }
 
+async function storeSessionToken(response: Response) {
+  const token = response.headers.get("set-auth-token")
+  if (!token)
+    throw new SessionError("This server does not support mobile sign-in yet.")
+  await SecureStore.setItemAsync(key, token, {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  })
+}
+
 export async function signIn(email: string, password: string) {
   const response = await request("/api/auth/sign-in/email", {
     method: "POST",
@@ -91,12 +101,48 @@ export async function signIn(email: string, password: string) {
     if (response.status >= 500) throw new Error()
     throw new SessionError("Check your email and password and try again.")
   }
-  const token = response.headers.get("set-auth-token")
-  if (!token)
-    throw new SessionError("This server does not support mobile sign-in yet.")
-  await SecureStore.setItemAsync(key, token, {
-    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  await storeSessionToken(response)
+}
+
+export async function signInWithSocial(identity: SocialIdentity) {
+  const user =
+    identity.provider === "apple" &&
+    (identity.firstName || identity.lastName || identity.email)
+      ? {
+          ...(identity.firstName || identity.lastName
+            ? {
+                name: {
+                  ...(identity.firstName
+                    ? { firstName: identity.firstName }
+                    : {}),
+                  ...(identity.lastName ? { lastName: identity.lastName } : {}),
+                },
+              }
+            : {}),
+          ...(identity.email ? { email: identity.email } : {}),
+        }
+      : undefined
+  const response = await request("/api/auth/sign-in/social", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-zimba-client": "mobile" },
+    body: JSON.stringify({
+      provider: identity.provider,
+      idToken: {
+        token: identity.idToken,
+        ...(user ? { user } : {}),
+      },
+    }),
   })
+  if (!response.ok) {
+    if (response.status === 429)
+      throw new SessionError("Too many attempts. Please try again later.")
+    if (response.status >= 500) throw new Error()
+    const label = identity.provider === "apple" ? "Apple" : "Google"
+    throw new SessionError(
+      `${label} sign-in could not be completed. Try again or sign in with email.`
+    )
+  }
+  await storeSessionToken(response)
 }
 
 export async function signOut() {

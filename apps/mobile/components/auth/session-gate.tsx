@@ -14,8 +14,15 @@ import {
   rememberWorkspace,
   SessionError,
   signIn,
+  signInWithSocial,
   signOut,
 } from "@/core/auth/client"
+import {
+  type SocialIdentity,
+  type SocialProvider,
+  signInWithApple,
+  signInWithGoogle,
+} from "@/core/auth/social"
 import { WorkspaceContext } from "@/core/workspace/context"
 import { Login } from "./login"
 import { WorkspacePicker } from "./workspace-picker"
@@ -80,6 +87,33 @@ export function SessionGate({ children }: { children: ReactNode }) {
         true
       ),
     [run]
+  )
+  const social = useCallback(
+    async (provider: SocialProvider) => {
+      if (busy.current) return
+      let identity: SocialIdentity | null
+      try {
+        identity =
+          provider === "google"
+            ? await signInWithGoogle()
+            : await signInWithApple()
+      } catch (error) {
+        setScreen({
+          kind: "login",
+          message:
+            error instanceof Error && error.message
+              ? error.message
+              : "Could not start sign-in. Please try again.",
+        })
+        return
+      }
+      if (!identity) return
+      await run(async () => {
+        await signInWithSocial(identity)
+        return resume()
+      })
+    },
+    [run, resume]
   )
   const logout = () =>
     run(async () => {
@@ -157,6 +191,9 @@ export function SessionGate({ children }: { children: ReactNode }) {
     return (
       <Login
         message={screen.message}
+        social={(provider) => {
+          void social(provider)
+        }}
         submit={(email, password) =>
           run(async () => {
             await signIn(email, password)

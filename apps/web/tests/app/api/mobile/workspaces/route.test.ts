@@ -117,4 +117,17 @@ describe("mobile workspace API", () => {
     expect(logout.ok).toBe(true)
     expect((await request(token)).status).toBe(401)
   })
+  it("emits bearer tokens for mobile social sign-in only when x-zimba-client is mobile", () => {
+    const [afterHook] = mobileBearer.hooks.after
+    if (!afterHook) throw new Error("Missing bearer after hook")
+    const makeCtx = (path: string, client?: string) =>
+      ({
+        path,
+        headers: new Headers(client ? { "x-zimba-client": client } : {}),
+      }) as Parameters<typeof afterHook.matcher>[0]
+    expect(afterHook.matcher(makeCtx("/sign-in/social", "mobile"))).toBe(true)
+    expect(afterHook.matcher(makeCtx("/sign-in/email", "mobile"))).toBe(true)
+    expect(afterHook.matcher(makeCtx("/sign-in/social"))).toBe(false)
+    expect(afterHook.matcher(makeCtx("/get-session", "mobile"))).toBe(false)
+  })
 })

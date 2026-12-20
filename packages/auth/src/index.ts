@@ -7,8 +7,15 @@ import { betterAuth } from "better-auth"
 import { nextCookies } from "better-auth/next-js"
 
 export type GoogleOAuthCredentials = {
-  clientId: string
+  clientId: string | string[]
   clientSecret: string
+}
+
+export type AppleOAuthCredentials = {
+  clientId: string | string[]
+  clientSecret?: string
+  appBundleIdentifier?: string
+  audience?: string[]
 }
 
 /**
@@ -36,6 +43,7 @@ export type SendVerificationEmail = (input: {
 
 export type WorkspaceAuthOptions = {
   google: GoogleOAuthCredentials
+  apple?: AppleOAuthCredentials
   /**
    * Injected per app, like the magic-link sender, so this package never depends
    * on the email transport.
@@ -73,6 +81,22 @@ export function createWorkspaceAuth(options: WorkspaceAuthOptions) {
         clientSecret: options.google.clientSecret,
         prompt: "select_account",
       },
+      ...(options.apple
+        ? {
+            apple: {
+              clientId: options.apple.clientId,
+              ...(options.apple.clientSecret
+                ? { clientSecret: options.apple.clientSecret }
+                : {}),
+              ...(options.apple.appBundleIdentifier
+                ? { appBundleIdentifier: options.apple.appBundleIdentifier }
+                : {}),
+              ...(options.apple.audience?.length
+                ? { audience: options.apple.audience }
+                : {}),
+            },
+          }
+        : {}),
     },
     account: {
       /**
@@ -95,11 +119,11 @@ export function createWorkspaceAuth(options: WorkspaceAuthOptions) {
        */
       accountLinking: {
         enabled: true,
-        trustedProviders: ["google"],
+        trustedProviders: options.apple ? ["google", "apple"] : ["google"],
         requireLocalEmailVerified: true,
       },
     },
-    plugins: [nextCookies(), ...(options.plugins ?? [])],
+    plugins: [...(options.plugins ?? []), nextCookies()],
     emailAndPassword: {
       enabled: true,
       ...(options.sendVerificationEmail
@@ -198,14 +222,52 @@ export function readGoogleOAuthCredentials(options?: {
   requireCredentials?: boolean
   placeholder?: GoogleOAuthCredentials
 }): GoogleOAuthCredentials {
-  const clientId = process.env.GOOGLE_CLIENT_ID
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim()
   const clientSecret =
     process.env.GOOGLE_CLIENT_SECRET ?? process.env.GOOGLE_SECRET
 
-  if (clientId && clientSecret) return { clientId, clientSecret }
+  if (clientId && clientSecret) {
+    const extraIds = [
+      process.env.GOOGLE_IOS_CLIENT_ID,
+      process.env.GOOGLE_ANDROID_CLIENT_ID,
+    ]
+      .flatMap((value) => (value ? value.split(",") : []))
+      .map((id) => id.trim())
+      .filter((id) => id.length > 0 && id !== clientId)
+
+    return {
+      clientId: extraIds.length > 0 ? [clientId, ...extraIds] : clientId,
+      clientSecret,
+    }
+  }
   if (options?.placeholder) return options.placeholder
   if (options?.requireCredentials === false)
     return { clientId: "placeholder", clientSecret: "placeholder" }
 
   throw new Error("Google OAuth credentials are required.")
+}
+
+export function readAppleOAuthCredentials(options?: {
+  defaultBundleId?: string
+}): AppleOAuthCredentials | undefined {
+  const clientIds = [
+    process.env.APPLE_CLIENT_ID,
+    process.env.APPLE_BUNDLE_ID ?? options?.defaultBundleId,
+  ]
+    .flatMap((value) => (value ? value.split(",") : []))
+    .map((id) => id.trim())
+    .filter(Boolean)
+  const uniqueIds = [...new Set(clientIds)]
+  if (uniqueIds.length === 0) return undefined
+
+  const appBundleIdentifier =
+    process.env.APPLE_BUNDLE_ID?.trim() || options?.defaultBundleId
+  const clientSecret = process.env.APPLE_CLIENT_SECRET?.trim() || undefined
+
+  return {
+    clientId: uniqueIds.length === 1 ? uniqueIds[0]! : uniqueIds,
+    clientSecret,
+    appBundleIdentifier,
+    audience: uniqueIds,
+  }
 }

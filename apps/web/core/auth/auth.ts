@@ -4,6 +4,7 @@ import { claimApprovedApplicationUseCase } from "@workspace/api"
 import {
   createWorkspaceAuth,
   parseTrustedOrigins,
+  readAppleOAuthCredentials,
   readAuthCookieDomain,
   readGoogleOAuthCredentials,
 } from "@workspace/auth"
@@ -18,6 +19,9 @@ import { mobileBearer } from "./mobile-bearer"
 
 export const auth = createWorkspaceAuth({
   google: readGoogleOAuthCredentials(),
+  apple: readAppleOAuthCredentials({
+    defaultBundleId: "com.sentsafrica.zimba",
+  }),
   sendResetPassword: async ({ user, url }) => {
     await sendResetPasswordEmail({
       to: user.email,

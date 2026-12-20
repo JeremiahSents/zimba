@@ -3,14 +3,18 @@ import { Linking, Text, View } from "react-native"
 import { Action, a, Field, Screen } from "@/components/shared/controls"
 import { colors as c } from "@/components/shared/ui"
 import { origin } from "@/core/auth/client"
+import type { SocialProvider } from "@/core/auth/social"
 import { RequestAccess } from "./request-access"
+import { SocialButtons } from "./social-buttons"
 import { Welcome } from "./welcome"
 
 export function Login({
   submit,
+  social,
   message,
 }: {
   submit: (email: string, password: string) => void
+  social: (provider: SocialProvider) => void
   message: string
 }) {
   const [page, show] = useState<"welcome" | "login" | "request">(
@@ -21,7 +25,12 @@ export function Login({
   const disabled = !email.trim() || !password
   if (page === "welcome")
     return (
-      <Welcome login={() => show("login")} request={() => show("request")} />
+      <Welcome
+        login={() => show("login")}
+        request={() => show("request")}
+        social={social}
+        message={message}
+      />
     )
   if (page === "request") return <RequestAccess close={() => show("welcome")} />
   return (
@@ -77,6 +86,7 @@ export function Login({
           disabled={disabled}
           onPress={() => submit(email, password)}
         />
+        <SocialButtons onSelect={social} />
         <Action
           quiet
           label="Privacy policy"

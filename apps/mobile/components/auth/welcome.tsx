@@ -13,6 +13,8 @@ import Animated, {
 import Svg, { G, Path, Rect, Text as SvgText } from "react-native-svg"
 import { Action, a, Logo, Screen } from "@/components/shared/controls"
 import { colors as c } from "@/components/shared/ui"
+import type { SocialProvider } from "@/core/auth/social"
+import { SocialButtons } from "./social-buttons"
 
 const CraneGroup = Animated.createAnimatedComponent(G<{ matrix?: number[] }>)
 function Construction() {
@@ -125,9 +127,13 @@ function Construction() {
 export function Welcome({
   login,
   request,
+  social,
+  message = "",
 }: {
   login: () => void
   request: () => void
+  social: (provider: SocialProvider) => void
+  message?: string
 }) {
   return (
     <Screen>
@@ -169,7 +175,18 @@ export function Welcome({
           Every shilling on site, accounted for.
         </Text>
       </View>
-      <Action label="Continue with email" onPress={login} />
+      <View style={{ gap: 10 }}>
+        {message && (
+          <Text
+            accessibilityRole="alert"
+            style={[a.error, { textAlign: "center" }]}
+          >
+            {message}
+          </Text>
+        )}
+        <SocialButtons onSelect={social} />
+        <Action label="Continue with email" onPress={login} />
+      </View>
       <Text
         style={[
           a.copy,

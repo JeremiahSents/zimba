@@ -8,6 +8,7 @@ import {
   requestAccess,
   SessionError,
   signIn,
+  signInWithSocial,
   signOut,
 } from "@/core/auth/client"
 
@@ -116,4 +117,54 @@ it("only shows pending approval after creation", async () => {
   })
   await expect(requestAccess(values)).rejects.toThrow("Already pending")
   expect(store.size).toBe(0)
+})
+it("signs in with Google and Apple ID tokens and stores the signed bearer token", async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      new Response(null, { headers: { "set-auth-token": "google-signed" } })
+    )
+    .mockResolvedValueOnce(
+      new Response(null, { headers: { "set-auth-token": "apple-signed" } })
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 401 }))
+  vi.stubGlobal("fetch", fetch)
+
+  await signInWithSocial({ provider: "google", idToken: "g-jwt" })
+  expect([...store.values()]).toEqual(["google-signed"])
+  expect(fetch.mock.calls[0]?.[0]).toMatch(/\/api\/auth\/sign-in\/social$/)
+  expect(fetch.mock.calls[0]?.[1]).toMatchObject({
+    method: "POST",
+    credentials: "omit",
+    headers: {
+      "Content-Type": "application/json",
+      "x-zimba-client": "mobile",
+    },
+    body: JSON.stringify({ provider: "google", idToken: { token: "g-jwt" } }),
+  })
+
+  await signInWithSocial({
+    provider: "apple",
+    idToken: "a-jwt",
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "jane@example.com",
+  })
+  expect([...store.values()]).toEqual(["apple-signed"])
+  expect(fetch.mock.calls[1]?.[1]).toMatchObject({
+    body: JSON.stringify({
+      provider: "apple",
+      idToken: {
+        token: "a-jwt",
+        user: {
+          name: { firstName: "Jane", lastName: "Doe" },
+          email: "jane@example.com",
+        },
+      },
+    }),
+  })
+
+  await expect(
+    signInWithSocial({ provider: "google", idToken: "bad" })
+  ).rejects.toThrow(SessionError)
 })
