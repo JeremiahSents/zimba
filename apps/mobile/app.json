@@ -5,8 +5,8 @@
     "version": "1.0.0",
     "ios": {
       "bundleIdentifier": "com.sentsafrica.zimba",
-      "buildNumber": "1",
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
     },
     "android": {
       "package": "com.sentsafrica.zimba",
