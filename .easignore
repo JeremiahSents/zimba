@@ -23,6 +23,7 @@
 !/packages/api/src/**/*-types.ts
 !/packages/api/src/shared/action-contract.ts
 !/packages/api/src/shared/workspace-slug.ts
+!/packages/api/src/receipts/receipt-number.ts
 !/packages/api/src/schemas.ts
 
 .git
