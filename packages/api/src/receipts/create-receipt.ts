@@ -106,6 +106,9 @@ async function createReceiptInTransaction(
     projectId: input.projectId,
     supplierId: input.supplierId,
     receiptFileId: input.receiptFileId,
+    enteredBy: ctx.userId,
+    dueDate: input.dueDate,
+    idempotencyKey: input.idempotencyKey,
     expenseDate: input.expenseDate ?? new Date(),
     status: paymentStatus,
   })

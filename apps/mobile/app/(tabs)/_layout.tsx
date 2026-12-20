@@ -10,6 +10,7 @@ import { router, Tabs } from "expo-router"
 import { useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { QuickAdd } from "@/components/expenses/quick-add"
 import { p, Sheet } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { colors as c } from "@/components/shared/ui"
@@ -32,6 +33,7 @@ export default function Navigation() {
   const { bottom } = useSafeAreaInsets()
   const { data, logout, switchWorkspace } = useWorkspace()
   const [menu, show] = useState(false)
+  const [quick, add] = useState(false)
   return (
     <Tabs
       screenOptions={{
@@ -109,10 +111,11 @@ export default function Navigation() {
               )
             })}
           </View>
-          {data.canManageProjects && (
+          {quick && <QuickAdd close={() => add(false)} />}
+          {data.canRecordExpenses && (
             <Pressable
-              accessibilityLabel="New project"
-              onPress={() => router.push("/projects/new")}
+              accessibilityLabel="Quick add"
+              onPress={() => add(true)}
               style={[
                 p.circle,
                 {

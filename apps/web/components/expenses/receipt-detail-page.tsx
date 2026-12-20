@@ -9,6 +9,7 @@ import {
   Share08Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { formatReceiptNumber } from "@workspace/api/schemas"
 import { Button } from "@workspace/ui/components/button"
 import { Card, CardContent } from "@workspace/ui/components/card"
 import {
@@ -28,7 +29,6 @@ import { useState } from "react"
 import { ReceiptCategoryDialog } from "@/components/expenses/receipt-category-dialog"
 import { ReceiptDocumentActions } from "@/components/expenses/receipt-document-actions"
 import { ReceiptFiles } from "@/components/expenses/receipt-files"
-import { formatReceiptNumber } from "@/components/expenses/receipt-number"
 import { ReceiptPaymentHistory } from "@/components/expenses/receipt-payment-history"
 import { DashboardShell } from "@/components/shared/dashboard-shell"
 import { DatePicker } from "@/components/shared/date-picker"

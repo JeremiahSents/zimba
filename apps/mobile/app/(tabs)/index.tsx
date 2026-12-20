@@ -16,7 +16,7 @@ import { useWorkspace } from "@/core/workspace/context"
 import { day, money } from "@/lib/format"
 
 export default function Home() {
-  const { data, switchWorkspace } = useWorkspace()
+  const { data, switchWorkspace, selectProject } = useWorkspace()
   const [selected, select] = useState("")
   const [menu, show] = useState(false)
   const [filter, set] = useState("All")
@@ -116,8 +116,16 @@ export default function Home() {
           </View>
           <View style={p.row}>
             {[
-              ["Expenses", "/expenses"],
-              ["Unpaid bills", "/expenses?status=outstanding"],
+              data.canRecordExpenses
+                ? [
+                    "Add expense",
+                    `/expenses/new?project=${encodeURIComponent(selected)}`,
+                  ]
+                : ["Expenses", "/expenses"],
+              [
+                data.canRecordExpenses ? "Pay" : "Unpaid bills",
+                "/expenses?status=outstanding",
+              ],
             ].map(([title, url]) => (
               <Pressable
                 key={title}
@@ -206,6 +214,7 @@ export default function Home() {
               ]}
               onPress={() => {
                 select(q.id)
+                selectProject(q.id)
                 show(false)
                 set("All")
               }}

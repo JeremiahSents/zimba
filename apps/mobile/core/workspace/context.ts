@@ -3,6 +3,8 @@ import { createContext, useContext } from "react"
 
 export const WorkspaceContext = createContext<{
   data: MobileWorkspace
+  lastProject: string
+  selectProject: (id: string) => void
   switchWorkspace: () => void
   refresh: () => void
   afterSave: () => Promise<void>

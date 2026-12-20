@@ -2,6 +2,8 @@ import type { DatabaseTransaction } from "@workspace/db/executor"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const repo = vi.hoisted(() => ({
+  lockPaymentTarget: vi.fn(),
+  findRecordedPayment: vi.fn(),
   createLedgerPayment: vi.fn(),
   findExpenseForOrganization: vi.fn(),
   findPayableForOrganization: vi.fn(),
@@ -21,7 +23,10 @@ const dbMock = vi.hoisted(() => ({
 
 vi.mock("@workspace/db", () => ({ db: dbMock }))
 
-import { recordReceiptPaymentUseCase } from "../../src/payments/record-receipt-payment"
+import {
+  recordBalancePayments,
+  recordReceiptPaymentUseCase,
+} from "../../src/payments/record-receipt-payment"
 
 const context = {
   userId: "user-1",
@@ -55,6 +60,57 @@ describe("recordReceiptPaymentUseCase", () => {
     repo.createLedgerPayment.mockResolvedValue({ id: "payment-1" })
   })
 
+  it("locks the target and reuses a confirmed mobile payment on retry", async () => {
+    const saved = {
+      ...validInput,
+      id: "payment-1",
+      expenseId: validInput.receiptId,
+    }
+    repo.findRecordedPayment.mockResolvedValue(saved)
+    await expect(
+      recordReceiptPaymentUseCase(context, {
+        ...validInput,
+        idempotencyKey: "ea27f827-e094-43fd-a605-511d94bafe3b",
+      })
+    ).resolves.toEqual(saved)
+    expect(repo.lockPaymentTarget).toHaveBeenCalledWith(
+      expect.anything(),
+      "org-1",
+      "receipt-1"
+    )
+    expect(repo.createLedgerPayment).not.toHaveBeenCalled()
+  })
+  it("uses one transaction and locks batch targets in a consistent order", async () => {
+    await recordBalancePayments(
+      context,
+      ["receipt-2", "receipt-1"].map((receiptId, i) => ({
+        ...validInput,
+        amountCents: 10000,
+        receiptId,
+        paymentDate: new Date(),
+        idempotencyKey: "ea27f827-e094-43fd-a605-511d94bafe3" + i,
+      }))
+    )
+    expect(dbMock.transaction).toHaveBeenCalledTimes(1)
+    expect(repo.lockPaymentTarget.mock.calls.map((c) => c[2])).toEqual([
+      "receipt-1",
+      "receipt-2",
+    ])
+  })
+
+  it("rejects stale balances during a batch settlement", async () => {
+    await expect(
+      recordBalancePayments(context, [
+        {
+          ...validInput,
+          paymentDate: new Date(),
+          idempotencyKey: "ea27f827-e094-43fd-a605-511d94bafe31",
+        },
+      ])
+    ).rejects.toMatchObject({ code: "VALIDATION_FAILED" })
+    expect(repo.createLedgerPayment).not.toHaveBeenCalled()
+  })
+
   it("records an expense payment and syncs receipt status in the transaction", async () => {
     const result = await recordReceiptPaymentUseCase(context, validInput)
 
@@ -79,6 +135,7 @@ describe("recordReceiptPaymentUseCase", () => {
     repo.findExpenseForOrganization.mockResolvedValue(null)
     repo.findPayableForOrganization.mockResolvedValue({
       payable: {
+        currency: "UGX",
         supplierId: "supplier-1",
         amountCents: 5_000,
       },
@@ -106,6 +163,18 @@ describe("recordReceiptPaymentUseCase", () => {
         ...validInput,
         amountCents: 20_000,
       })
+    ).rejects.toMatchObject({ code: "VALIDATION_FAILED" })
+    expect(repo.createLedgerPayment).not.toHaveBeenCalled()
+  })
+
+  it("does not apply a different currency to a bill", async () => {
+    repo.findExpenseForOrganization.mockResolvedValue(null)
+    repo.findPayableForOrganization.mockResolvedValue({
+      payable: { supplierId: "supplier-1", currency: "USD", amountCents: 5000 },
+      payments: [],
+    })
+    await expect(
+      recordReceiptPaymentUseCase(context, validInput)
     ).rejects.toMatchObject({ code: "VALIDATION_FAILED" })
     expect(repo.createLedgerPayment).not.toHaveBeenCalled()
   })

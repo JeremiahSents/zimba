@@ -2,6 +2,13 @@ import { expect, it, vi } from "vitest"
 import { readMobileWorkspaceUseCase } from "../../src/mobile/read-workspace"
 import { mobileWorkspaceSchema } from "../../src/mobile/schemas"
 
+vi.mock("@workspace/db", () => ({ db: {} }))
+vi.mock("@workspace/db/project_supplier", () => ({
+  listAssignments: async () => [
+    { projectId: "p", budgetItemId: "line", supplierId: "s" },
+  ],
+}))
+
 const mocks = vi.hoisted(() => ({
   ledger: vi.fn(),
   projects: vi.fn(),
@@ -31,6 +38,9 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
   const date = new Date("2026-06-10")
   const line = {
     receiptId: "a",
+    id: "first",
+    itemDescription: "Cement",
+    taskName: "Roof",
     allocationId: "line",
     source: "expense",
     date,
@@ -82,7 +92,11 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
       name: "Supplier",
       receiptCount: "1",
       incurredCents: "4000",
-      phone: "secret",
+      phone: "0700",
+      email: null,
+      contactName: null,
+      status: "active",
+      notes: "secret",
     },
   ])
   mocks.team.mockResolvedValue({
@@ -96,6 +110,10 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
   expect(mobileWorkspaceSchema.parse(payload)).toEqual(payload)
   expect(payload.projects[0]?.lines[0]).toMatchObject({ budget: 90, spent: 55 })
   expect(payload.canManageProjects).toBe(false)
+  expect(payload.expenses[0].items).toHaveLength(2)
+  expect(payload.suppliers[0].assignments).toEqual([
+    { projectId: "p", lineId: "line" },
+  ])
   expect(payload.expenses).toMatchObject([
     {
       id: "a",

@@ -14,6 +14,11 @@ import type { WorkspaceContext } from "../shared/workspace-context"
 export type FinancialExpenseRow = {
   id: string
   receiptId: string
+  dueDate?: Date | null
+  photoUrl?: string | null
+  enteredBy?: string | null
+  quantity?: number
+  unitRateCents?: number
   source: "expense" | "payable"
   organizationId: string
   projectId?: string
@@ -94,52 +99,60 @@ export async function readExpenseLedger(
     paymentsByPayableId.set(payment.payableId, payments)
   }
 
-  const expenseRows = rows.map(({ expense, projectName, supplierName }) => {
-    const lines = linesByExpenseId.get(expense.id) ?? []
-    const payments = paymentsByExpenseId.get(expense.id) ?? []
-    const receiptTotalCents = lines.reduce(
-      (sum, { line }) => sum + line.amountCents,
-      0
-    )
-    const receiptPaidCents = payments.reduce(
-      (sum, payment) => sum + payment.amountCents,
-      0
-    )
+  const expenseRows = rows.map(
+    ({ expense, projectName, supplierName, projectCurrency, photoUrl }) => {
+      const lines = linesByExpenseId.get(expense.id) ?? []
+      const payments = paymentsByExpenseId.get(expense.id) ?? []
+      const receiptTotalCents = lines.reduce(
+        (sum, { line }) => sum + line.amountCents,
+        0
+      )
+      const receiptPaidCents = payments.reduce(
+        (sum, payment) => sum + payment.amountCents,
+        0
+      )
 
-    let distributedPaidCents = 0
-    return lines.map(({ line, allocationName }, index) => {
-      const isLastLine = index === lines.length - 1
-      const paidCents = isLastLine
-        ? receiptPaidCents - distributedPaidCents
-        : receiptTotalCents > 0
-          ? Math.round(
-              (receiptPaidCents * line.amountCents) / receiptTotalCents
-            )
-          : 0
-      distributedPaidCents += paidCents
-      return {
-        id: line.id,
-        receiptId: expense.id,
-        source: "expense" as const,
-        organizationId: expense.organizationId,
-        projectId: expense.projectId ?? undefined,
-        supplierId: expense.supplierId ?? undefined,
-        allocationId: line.budgetItemId,
-        date: expense.expenseDate ?? expense.createdAt,
-        createdAt: expense.createdAt,
-        taskName: allocationName ?? "General",
-        projectName,
-        supplierName,
-        itemDescription: line.itemDescription,
-        amountCents: line.amountCents,
-        paidCents,
-        paymentStatus: expense.status,
-        categoryState: allocationName
-          ? ("assigned" as const)
-          : ("uncategorized" as const),
-      }
-    })
-  })
+      let distributedPaidCents = 0
+      return lines.map(({ line, allocationName }, index) => {
+        const isLastLine = index === lines.length - 1
+        const paidCents = isLastLine
+          ? receiptPaidCents - distributedPaidCents
+          : receiptTotalCents > 0
+            ? Math.round(
+                (receiptPaidCents * line.amountCents) / receiptTotalCents
+              )
+            : 0
+        distributedPaidCents += paidCents
+        return {
+          id: line.id,
+          receiptId: expense.id,
+          photoUrl,
+          enteredBy: expense.enteredBy,
+          dueDate: expense.dueDate,
+          currency: projectCurrency ?? undefined,
+          quantity: line.quantity,
+          unitRateCents: line.unitRateCents,
+          source: "expense" as const,
+          organizationId: expense.organizationId,
+          projectId: expense.projectId ?? undefined,
+          supplierId: expense.supplierId ?? undefined,
+          allocationId: line.budgetItemId,
+          date: expense.expenseDate ?? expense.createdAt,
+          createdAt: expense.createdAt,
+          taskName: allocationName ?? "General",
+          projectName,
+          supplierName,
+          itemDescription: line.itemDescription,
+          amountCents: line.amountCents,
+          paidCents,
+          paymentStatus: expense.status,
+          categoryState: allocationName
+            ? ("assigned" as const)
+            : ("uncategorized" as const),
+        }
+      })
+    }
+  )
 
   const payableRows = payables
     .filter(({ payable }) => !currentExpenseIds.has(payable.id))
@@ -152,6 +165,7 @@ export async function readExpenseLedger(
       return {
         id: payable.id,
         receiptId: payable.id,
+        dueDate: payable.dueDate,
         source: "payable" as const,
         organizationId: payable.organizationId,
         projectId: payable.projectId,

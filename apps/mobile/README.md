@@ -11,13 +11,15 @@ Run `pnpm install` and `pnpm mobile` from the workspace root. Use Expo Go for SD
 | Workspaces | Memberships, temporary grants, remembered selection, refresh, sign out | Native invite acceptance |
 | Home | Monthly spending per currency, project selector, recent receipts and outstanding balances | Reports and analytics |
 | Projects | Search, filters, create and edit projects, add budget lines, inspect spending and receipts | Tasks and files |
-| Expenses | Filter receipts and inspect supplier, project and payments | Capture, approve and pay |
-| Suppliers | Search name or category, inspect amounts and receipts | Add and edit |
+| Expenses | Capture receipts, repeat items, record payments and share PDFs | Approval workflow |
+| Suppliers | Search, create, edit, assign budget lines and review balances | Supplier statements |
 | Team | Search names and roles | Invitations and permissions |
 
 Use More to switch workspace or sign out. On launch, the app checks current access before opening a sole workspace or the last selection for that email. Refresh loads a fresh snapshot. The same check runs on foregrounding. A failed refresh clears the visible workspace. No offline financial records are stored.
 
 Access requests use `POST /api/mobile/applications` on the web app. Deploy that route before distributing the mobile client. A successful submission shows the review steps. Approval instructions arrive by email.
+
+Expense and supplier changes use `POST /api/mobile/expenses?slug=...`. Receipt photos use UploadThing and must be JPEG or PNG up to 4 MB. Payments record money already sent. Review the individual balances in Pay all before confirming. Owners, site managers and accountants can enter expenses. Deploy the updated workspace and expense routes with migration 0023 before releasing the app. Rebuild native clients to include the camera and sharing modules.
 
 ## Architecture
 

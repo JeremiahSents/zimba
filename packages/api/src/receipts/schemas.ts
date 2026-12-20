@@ -38,6 +38,8 @@ export const receiptPaymentInputSchema = z.object({
   reference: z.string().max(160).optional(),
 })
 export const receiptCreateInputSchema = z.object({
+  dueDate: dateSchema.optional(),
+  idempotencyKey: z.uuid().optional(),
   projectId: idSchema,
   supplierId: idSchema,
   expenseDate: dateSchema.optional(),

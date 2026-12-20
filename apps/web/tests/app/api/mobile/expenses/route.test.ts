@@ -1,0 +1,64 @@
+import { beforeEach, expect, it, vi } from "vitest"
+import { GET, POST } from "@/app/api/mobile/expenses/route"
+
+const backend = vi.hoisted(() => ({
+  session: vi.fn(),
+  resolveWorkspace: vi.fn(),
+  changeMobileExpenseUseCase: vi.fn(),
+  mobileDocument: vi.fn(),
+  after: vi.fn(),
+  generateDocumentsInBackground: vi.fn(),
+}))
+vi.mock("@/core/auth/mobile-session", () => ({
+  mobileSession: backend.session,
+}))
+vi.mock("@workspace/api", () => ({
+  ...backend,
+  ApplicationError: class extends Error {},
+}))
+vi.mock("@/core/documents/service", () => backend)
+vi.mock("@/core/shared/env", () => ({ env: {} }))
+vi.mock("next/server", () => ({ after: backend.after }))
+vi.mock("uploadthing/server", () => ({}))
+const url = "https://example.com/api/mobile/expenses?slug=site"
+const ctx = { organizationId: "resolved" }
+beforeEach(() => {
+  vi.resetAllMocks()
+  backend.session.mockResolvedValue({ user: { id: "me" } })
+  backend.resolveWorkspace.mockResolvedValue(ctx)
+})
+it("requires a mobile session for document access", async () => {
+  backend.session.mockResolvedValue(null)
+  expect((await GET(new Request(url))).status).toBe(401)
+  expect(backend.mobileDocument).not.toHaveBeenCalled()
+})
+it("renders a private PDF for the resolved workspace", async () => {
+  backend.mobileDocument.mockResolvedValue(new Uint8Array([1, 2]))
+  const response = await GET(new Request(url + "&type=voucher&id=p"))
+  expect(response.headers.get("cache-control")).toContain("no-store")
+  expect(response.headers.get("content-type")).toBe("application/pdf")
+  expect(backend.mobileDocument).toHaveBeenCalledWith(ctx, "p", true)
+})
+it("schedules documents after a successful payment", async () => {
+  backend.changeMobileExpenseUseCase.mockResolvedValue({
+    id: "p",
+    paymentId: "p",
+    receiptId: "r",
+  })
+  const body = { action: "payment" }
+  const response = await POST(
+    new Request(url, { method: "POST", body: JSON.stringify(body) })
+  )
+  expect(await response.json()).toEqual({ id: "p" })
+  expect(backend.resolveWorkspace).toHaveBeenCalledWith("me", "site")
+  expect(backend.changeMobileExpenseUseCase).toHaveBeenCalledWith(ctx, body)
+  const scheduled = backend.after.mock.calls[0]?.[0]
+  expect(scheduled).toBeTypeOf("function")
+  await scheduled()
+  expect(backend.generateDocumentsInBackground).toHaveBeenCalledWith({
+    ctx,
+    paymentId: "p",
+    receiptId: "r",
+    force: true,
+  })
+})

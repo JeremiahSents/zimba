@@ -6,6 +6,37 @@ import type { DatabaseExecutor } from "../shared/executor"
 import { supplier } from "../suppliers/schema"
 import { expense, expenseLine, payable, payment } from "./schema"
 
+export async function lockPaymentTarget(
+  tx: DatabaseExecutor,
+  org: string,
+  id: string
+) {
+  const [row] = await tx
+    .select({ id: expense.id })
+    .from(expense)
+    .where(and(eq(expense.organizationId, org), eq(expense.id, id)))
+    .for("update")
+  if (!row)
+    await tx
+      .select({ id: payable.id })
+      .from(payable)
+      .where(and(eq(payable.organizationId, org), eq(payable.id, id)))
+      .for("update")
+}
+export async function findRecordedPayment(
+  tx: DatabaseExecutor,
+  org: string,
+  key: string
+) {
+  const [row] = await tx
+    .select()
+    .from(payment)
+    .where(
+      and(eq(payment.organizationId, org), eq(payment.idempotencyKey, key))
+    )
+  return row
+}
+
 export function findReceiptForOrganization(
   executor: DatabaseExecutor,
   organizationId: string,
@@ -43,8 +74,21 @@ export function listExpensesForOrganization(
   projectId?: string
 ) {
   return executor
-    .select({ expense, projectName: project.name, supplierName: supplier.name })
+    .select({
+      expense,
+      projectName: project.name,
+      supplierName: supplier.name,
+      projectCurrency: project.currency,
+      photoUrl: file.url,
+    })
     .from(expense)
+    .leftJoin(
+      file,
+      and(
+        eq(file.id, expense.receiptFileId),
+        eq(file.organizationId, expense.organizationId)
+      )
+    )
     .leftJoin(
       project,
       and(
@@ -145,6 +189,7 @@ export async function findExpenseForOrganization(
   const [row] = await executor
     .select({
       expense,
+      projectCurrency: project.currency,
       projectName: project.name,
       supplierName: supplier.name,
       supplierEmail: supplier.email,

@@ -24,9 +24,14 @@ export default function Layout() {
           />
           <Stack.Screen name="projects/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="projects/new" options={{ headerShown: false }} />
-          <Stack.Screen name="suppliers/[id]" options={{ title: "Supplier" }} />
+          <Stack.Screen
+            name="suppliers/[id]"
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen name="suppliers/new" options={{ headerShown: false }} />
           <Stack.Screen name="expenses/index" options={{ title: "Expenses" }} />
-          <Stack.Screen name="expenses/[id]" options={{ title: "Expense" }} />
+          <Stack.Screen name="expenses/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="expenses/new" options={{ headerShown: false }} />
         </Stack>
       </SessionGate>
     </>

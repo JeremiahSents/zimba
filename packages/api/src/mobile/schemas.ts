@@ -57,6 +57,7 @@ export const mobileWorkspaceSchema = z.object({
   userName: z.string(),
   role: z.string(),
   canManageProjects: z.boolean(),
+  canRecordExpenses: z.boolean(),
   slug: z.string(),
   name: z.string(),
   viaGrant: z.boolean(),
@@ -90,6 +91,13 @@ export const mobileWorkspaceSchema = z.object({
       id: z.string(),
       name: z.string(),
       category: z.string(),
+      contactName: z.string().nullable(),
+      phone: z.string().nullable(),
+      email: z.string().nullable(),
+      status: z.string(),
+      assignments: z.array(
+        z.object({ projectId: z.string(), lineId: z.string() })
+      ),
       totalSpent: z.number(),
       expenseCount: z.number(),
     })
@@ -104,6 +112,21 @@ export const mobileWorkspaceSchema = z.object({
       projectName: z.string(),
       supplierId: z.string().optional(),
       supplier: z.string(),
+      source: z.enum(["expense", "payable"]),
+      dueDate: z.string().nullable(),
+      photoUrl: z.string().nullable(),
+      enteredBy: z.string().nullable(),
+      items: z.array(
+        z.object({
+          description: z.string(),
+          id: z.string(),
+          lineId: z.string().optional(),
+          lineName: z.string(),
+          quantity: z.number(),
+          unitRate: z.number(),
+          amount: z.number(),
+        })
+      ),
       currency: z.string(),
       date: z.string(),
       amount: z.number(),

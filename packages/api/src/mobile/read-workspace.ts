@@ -1,3 +1,5 @@
+import { db } from "@workspace/db"
+import { listAssignments } from "@workspace/db/project_supplier"
 import {
   listArchivedProjectSummariesUseCase,
   listProjectSummariesUseCase,
@@ -12,10 +14,11 @@ import type { MobileWorkspace } from "./schemas"
 export async function readMobileWorkspaceUseCase(
   ctx: ResolvedWorkspaceContext
 ): Promise<MobileWorkspace> {
-  const [suppliers, team, ledger] = await Promise.all([
+  const [suppliers, team, ledger, assignments] = await Promise.all([
     listSupplierSummariesUseCase(ctx),
     listTeamUseCase(ctx),
     readExpenseLedger(ctx),
+    listAssignments(db, ctx.organizationId),
   ])
   const [active, archived] = await Promise.all([
     listProjectSummariesUseCase(ctx, ledger.rows),
@@ -32,6 +35,7 @@ export async function readMobileWorkspaceUseCase(
     userName: team.members.find((m) => m.userId === ctx.userId)?.name ?? "",
     role: ctx.role,
     canManageProjects: canManageWorkspace(ctx.role),
+    canRecordExpenses: ctx.role !== "viewer",
     slug: ctx.slug,
     name: ctx.organizationName,
     viaGrant: Boolean(ctx.viaGrantId),
@@ -60,28 +64,61 @@ export async function readMobileWorkspaceUseCase(
       id: s.id,
       name: s.name,
       category: s.category || "Other",
+      status: s.status,
+      phone: s.phone,
+      contactName: s.contactName,
+      email: s.email,
+      assignments: assignments
+        .filter((link) => link.supplierId === s.id)
+        .map((link) => ({
+          projectId: link.projectId,
+          lineId: link.budgetItemId,
+        })),
       totalSpent: Number(s.incurredCents ?? 0) / 100,
       expenseCount: Number(s.receiptCount ?? 0),
     })),
     members: team.members.map(({ id, name, role }) => ({ id, name, role })),
-    expenses: groupReceipts(ledger),
+    expenses: groupReceipts(
+      ledger,
+      new Map(team.members.map((m) => [m.userId, m.name]))
+    ),
   }
 }
 
 function groupReceipts(
-  ledger: Awaited<ReturnType<typeof readExpenseLedger>>
+  ledger: Awaited<ReturnType<typeof readExpenseLedger>>,
+  names: Map<string, string>
 ): MobileWorkspace["expenses"] {
   const receipts = new Map<
     string,
-    { amount: number; paid: number; row: (typeof ledger.rows)[number] }
+    {
+      amount: number
+      paid: number
+      row: (typeof ledger.rows)[number]
+      items: MobileWorkspace["expenses"][number]["items"]
+    }
   >()
   for (const row of ledger.rows) {
-    const totals = receipts.get(row.receiptId) ?? { amount: 0, paid: 0, row }
+    const totals = receipts.get(row.receiptId) ?? {
+      amount: 0,
+      paid: 0,
+      row,
+      items: [] as MobileWorkspace["expenses"][number]["items"],
+    }
+    totals.items.push({
+      id: row.id,
+      description: row.itemDescription,
+      lineId: row.allocationId,
+      lineName: row.taskName,
+      quantity: row.quantity ?? 1,
+      unitRate: (row.unitRateCents ?? row.amountCents) / 100,
+      amount: row.amountCents / 100,
+    })
     totals.amount += row.amountCents
     totals.paid += row.paidCents
     receipts.set(row.receiptId, totals)
   }
-  return Array.from(receipts, ([id, { amount, paid, row }]) => {
+  return Array.from(receipts, ([id, { amount, paid, row, items }]) => {
     const history =
       row.source === "expense"
         ? ledger.paymentsByExpenseId
@@ -89,6 +126,11 @@ function groupReceipts(
     return {
       id,
       projectId: row.projectId,
+      items,
+      source: row.source,
+      photoUrl: row.photoUrl ?? null,
+      dueDate: row.dueDate?.toISOString() ?? null,
+      enteredBy: row.enteredBy ? (names.get(row.enteredBy) ?? null) : null,
       projectName: row.projectName ?? "No project",
       supplierId: row.supplierId,
       supplier: row.supplierName ?? "No supplier",

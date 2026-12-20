@@ -162,6 +162,13 @@
       "when": 1785873153567,
       "tag": "0022_friendly_randall_flagg",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797766092841,
+      "tag": "0023_curious_senator_kelly",
+      "breakpoints": true
     }
   ]
 }

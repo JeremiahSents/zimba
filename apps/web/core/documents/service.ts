@@ -6,6 +6,7 @@ import {
   storeGeneratedDocumentUseCase,
   type WorkspaceRole,
 } from "@workspace/api"
+import { formatReceiptNumber } from "@workspace/api/schemas"
 import { sendDocumentShareEmail } from "@workspace/transactional"
 import {
   formatMoney,
@@ -17,7 +18,6 @@ import {
   toSafeFilename,
 } from "@workspace/transactional/pdf"
 import { UTApi, UTFile } from "uploadthing/server"
-import { formatReceiptNumber } from "@/components/expenses/receipt-number"
 import { requireSession } from "@/core/auth/service"
 import { env } from "@/core/shared/env"
 import { logApplicationError } from "@/core/shared/error-logger"
@@ -93,7 +93,7 @@ function toReceiptData(
     }),
     issuedAt: new Date().toISOString(),
     expenseDate: detail.expense.expenseDate?.toISOString() ?? null,
-    currency: "UGX",
+    currency: detail.projectCurrency ?? "UGX",
     organization: { name: ctx.organizationName, email: null, phone: null },
     supplier: {
       name: detail.supplierName ?? "Unknown supplier",
@@ -127,11 +127,20 @@ function toReceiptData(
   }
 }
 
+export async function mobileDocument(ctx: Ctx, id: string, voucher: boolean) {
+  if (voucher) {
+    const detail = await getPaymentDetailUseCase(ctx, id)
+    return detail ? renderPaymentVoucherPdf(toVoucherData(ctx, detail)) : null
+  }
+  const detail = await getExpenseDetailUseCase(ctx, id)
+  return detail ? renderReceiptPdf(toReceiptData(ctx, detail)) : null
+}
+
 export async function generateReceiptDocument(
   receiptId: string,
-  options: { force?: boolean } = {}
+  options: { force?: boolean; ctx?: Ctx } = {}
 ) {
-  const ctx = await requireCtx()
+  const ctx = options.ctx ?? (await requireCtx())
   const detail = await getExpenseDetailUseCase(
     { organizationId: ctx.organizationId },
     receiptId
@@ -220,9 +229,9 @@ function toVoucherData(
 
 export async function generatePaymentVoucher(
   paymentId: string,
-  options: { force?: boolean } = {}
+  options: { force?: boolean; ctx?: Ctx } = {}
 ) {
-  const ctx = await requireCtx()
+  const ctx = options.ctx ?? (await requireCtx())
   const detail = await getPaymentDetailUseCase(
     { organizationId: ctx.organizationId },
     paymentId
@@ -260,6 +269,7 @@ export async function generatePaymentVoucher(
  * the UI offers a Generate button for whatever did not make it.
  */
 export async function generateDocumentsInBackground(targets: {
+  ctx?: Ctx
   receiptId?: string | null
   paymentId?: string | null
   force?: boolean
@@ -267,11 +277,17 @@ export async function generateDocumentsInBackground(targets: {
   const work: Promise<unknown>[] = []
   if (targets.receiptId)
     work.push(
-      generateReceiptDocument(targets.receiptId, { force: targets.force })
+      generateReceiptDocument(targets.receiptId, {
+        force: targets.force,
+        ctx: targets.ctx,
+      })
     )
   if (targets.paymentId)
     work.push(
-      generatePaymentVoucher(targets.paymentId, { force: targets.force })
+      generatePaymentVoucher(targets.paymentId, {
+        force: targets.force,
+        ctx: targets.ctx,
+      })
     )
   if (!work.length) return
 

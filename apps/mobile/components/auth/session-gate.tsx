@@ -36,6 +36,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   })
   const last = useRef<string | undefined>(undefined)
   const busy = useRef(false)
+  const [lastProject, selectProject] = useState("")
   const run = useCallback(
     async (action: () => Promise<Screen>, keepScreen = false) => {
       if (busy.current) return
@@ -74,7 +75,10 @@ export function SessionGate({ children }: { children: ReactNode }) {
   )
   const open = useCallback(
     (slug: string) =>
-      run(async () => ({ kind: "ready", data: await loadWorkspace(slug) })),
+      run(
+        async () => ({ kind: "ready", data: await loadWorkspace(slug) }),
+        true
+      ),
     [run]
   )
   const logout = () =>
@@ -120,6 +124,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
         key={screen.data.slug}
         value={{
           data: screen.data,
+          lastProject,
+          selectProject,
           switchWorkspace: choose,
           logout,
           afterSave: () =>

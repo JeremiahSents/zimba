@@ -62,6 +62,7 @@ it("never accepts a payload for a different workspace", async () => {
       role: "owner",
       userName: "Alex",
       canManageProjects: true,
+      canRecordExpenses: true,
       slug: "other",
       viaGrant: false,
       grantExpiresAt: null,

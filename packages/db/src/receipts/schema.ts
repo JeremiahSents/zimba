@@ -10,7 +10,7 @@ import {
   uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core"
-
+import { user } from "../auth/schema"
 import { file } from "../files/schema"
 import { organization } from "../organizations/schema"
 import { budgetItem, project } from "../projects/schema"
@@ -45,6 +45,11 @@ export const expense = pgTable(
       onDelete: "set null",
     }),
     expenseDate: timestamp("expense_date", { mode: "date" }),
+    enteredBy: varchar("entered_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    dueDate: timestamp("due_date", { mode: "date" }),
+    idempotencyKey: varchar("idempotency_key"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -53,6 +58,10 @@ export const expense = pgTable(
   },
   (table) => [
     index("expense_org_project_idx").on(table.organizationId, table.projectId),
+    uniqueIndex("expense_org_idempotency_unique").on(
+      table.organizationId,
+      table.idempotencyKey
+    ),
   ]
 )
 

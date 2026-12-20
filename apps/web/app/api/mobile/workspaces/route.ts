@@ -1,13 +1,12 @@
 import {
   ApplicationError,
   changeMobileProjectUseCase,
-  isAccountDeactivatedUseCase,
   listUserWorkspacesUseCase,
   type MobileWorkspaces,
   readMobileWorkspaceUseCase,
   resolveWorkspace,
 } from "@workspace/api"
-import { auth } from "@/core/auth/auth"
+import { mobileSession } from "@/core/auth/mobile-session"
 
 function reply(body: unknown, status = 200) {
   return Response.json(body, {
@@ -23,15 +22,9 @@ export async function POST(request: Request) {
   return workspaceRequest(request, true)
 }
 async function workspaceRequest(request: Request, write: boolean) {
-  const authorization = request.headers.get("authorization")
-  if (!authorization?.startsWith("Bearer ")) return reply(null, 401)
   try {
-    // Only the explicit mobile session is authoritative, even if a browser cookie is present.
-    const session = await auth.api.getSession({
-      headers: new Headers({ authorization }),
-    })
-    if (!session || (await isAccountDeactivatedUseCase(session.user.id)))
-      return reply(null, 401)
+    const session = await mobileSession(request)
+    if (!session) return reply(null, 401)
     const slug = new URL(request.url).searchParams.get("slug")
     if (slug === null) {
       if (write) return reply(null, 400)

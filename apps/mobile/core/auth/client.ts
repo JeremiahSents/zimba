@@ -1,6 +1,8 @@
 import {
+  type MobileExpenseChange,
   type MobileProjectChange,
   type MobileWorkspaces,
+  mobileExpenseChangeSchema,
   mobileWorkspaceSchema,
   mobileWorkspacesSchema,
 } from "@workspace/api/schemas"
@@ -153,4 +155,60 @@ export async function saveProject(slug: string, change: MobileProjectChange) {
   if (typeof result?.projectId !== "string")
     throw new Error("Could not confirm the save.")
   return result.projectId as string
+}
+
+export async function expenseRequest(
+  slug: string,
+  input: MobileExpenseChange | FormData | { pdf: string; voucher: boolean }
+) {
+  const token = await SecureStore.getItemAsync(key)
+  if (!token) throw new SessionError("Sign in again.")
+  const path = `/api/mobile/expenses?slug=${encodeURIComponent(slug)}`
+  const headers = { Authorization: `Bearer ${token}` }
+  let response: Response
+  if ("pdf" in input) {
+    response = await request(
+      path +
+        "&id=" +
+        encodeURIComponent(input.pdf) +
+        "&type=" +
+        (input.voucher ? "voucher" : "receipt"),
+      { headers }
+    )
+  } else if (input instanceof FormData) {
+    response = await request(path, { headers, method: "POST", body: input })
+  } else {
+    const result = mobileExpenseChangeSchema.safeParse(input)
+    if (!result.success)
+      throw new Error(
+        "Check all amounts and dates. Use YYYY-MM-DD and a due date on or after the expense."
+      )
+    response = await request(path, {
+      headers: { ...headers, "Content-Type": "application/json" },
+      method: "POST",
+      body: JSON.stringify(result.data),
+    })
+  }
+  if (response.status === 401)
+    throw new SessionError("Your session ended. Sign in again.")
+  if (response.status === 403)
+    throw new AccessError("You no longer have access to this record.")
+  if (!response.ok) {
+    const result = await response.json().catch(() => null)
+    throw new Error(
+      response.status === 400 && result?.error
+        ? result.error
+        : "Couldn’t confirm the request. Refresh before trying again."
+    )
+  }
+  return response
+}
+export async function saveExpenseChange(
+  slug: string,
+  input: MobileExpenseChange | FormData
+): Promise<string> {
+  const result = await (await expenseRequest(slug, input)).json()
+  if (typeof result?.id !== "string")
+    throw new Error("Couldn’t confirm the save.")
+  return result.id
 }
