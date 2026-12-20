@@ -13,12 +13,17 @@ export {
   formatSettlementStatus,
   toSafeFilename,
 } from "./format"
-export { renderPaymentVoucherPdf, renderReceiptPdf } from "./render"
+export {
+  renderPaymentVoucherPdf,
+  renderProjectReportPdf,
+  renderReceiptPdf,
+} from "./render"
 export type {
   PaymentVoucherData,
   PdfLine,
   PdfParty,
   PdfPaymentRow,
   PdfSettlementStatus,
+  ProjectReportData,
   ReceiptDocumentData,
 } from "./types"

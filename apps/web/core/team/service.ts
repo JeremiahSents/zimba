@@ -47,26 +47,42 @@ export async function createInvitation(input: {
   role: WorkspaceRole
 }) {
   const { user, organization } = await requireSession()
-  const created = await createInvitationUseCase(
+  return sendInvitation(
     {
       userId: user.id,
       organizationId: organization.organizationId,
+      organizationName: organization.organizationName,
       role: normalizeRole(organization.role),
     },
+    user.name,
     input
   )
+}
+
+/** Creates the invitation and emails it; a failed email takes the invitation back. */
+export async function sendInvitation(
+  ctx: {
+    userId: string
+    organizationId: string
+    organizationName: string
+    role: WorkspaceRole
+  },
+  invitedByName: string,
+  input: unknown
+) {
+  const created = await createInvitationUseCase(ctx, input)
   const inviteUrl = buildInviteUrl(created.token)
   try {
     await sendMemberInviteEmail({
       to: created.email,
-      invitedByName: user.name,
-      organizationName: organization.organizationName,
+      invitedByName,
+      organizationName: ctx.organizationName,
       role: created.role,
       inviteUrl,
     })
   } catch (error) {
     await deleteInvitationUseCase(
-      { organizationId: organization.organizationId },
+      { organizationId: ctx.organizationId },
       created.invitationId
     )
     throw error

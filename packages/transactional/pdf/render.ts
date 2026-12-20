@@ -1,7 +1,11 @@
 import "server-only"
 import { type DocumentProps, renderToBuffer } from "@react-pdf/renderer"
 import { createElement, type ReactElement } from "react"
-import type { PaymentVoucherData, ReceiptDocumentData } from "./types"
+import type {
+  PaymentVoucherData,
+  ProjectReportData,
+  ReceiptDocumentData,
+} from "./types"
 
 /**
  * `renderToBuffer` is typed to take a `<Document>` element directly, so it
@@ -35,5 +39,16 @@ export async function renderPaymentVoucherPdf(
   )
   return renderToBuffer(
     createElement(PaymentVoucherDocument, { data }) as DocumentElement
+  )
+}
+
+export async function renderProjectReportPdf(
+  data: ProjectReportData
+): Promise<Buffer> {
+  const { ProjectReportDocument } = await import(
+    "./documents/project-report-document"
+  )
+  return renderToBuffer(
+    createElement(ProjectReportDocument, { data }) as DocumentElement
   )
 }

@@ -169,6 +169,13 @@
       "when": 1797766092841,
       "tag": "0023_curious_senator_kelly",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797777185914,
+      "tag": "0024_greedy_sharon_ventura",
+      "breakpoints": true
     }
   ]
 }

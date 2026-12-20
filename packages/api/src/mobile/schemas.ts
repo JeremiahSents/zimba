@@ -102,8 +102,12 @@ export const mobileWorkspaceSchema = z.object({
       expenseCount: z.number(),
     })
   ),
+  canInvite: z.boolean(),
   members: z.array(
     z.object({ id: z.string(), name: z.string(), role: z.string() })
+  ),
+  invitations: z.array(
+    z.object({ id: z.string(), email: z.string(), role: z.string() })
   ),
   expenses: z.array(
     z.object({

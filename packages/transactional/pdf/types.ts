@@ -69,3 +69,37 @@ export type PaymentVoucherData = {
   runningPaidCents: number | null
   runningOutstandingCents: number | null
 }
+
+/** Everything a project report shows, in cents. Sections left undefined are omitted. */
+export type ProjectReportData = {
+  organizationName: string
+  projectName: string
+  location: string
+  currency: string
+  periodLabel: string
+  generatedAt: string
+  budgetCents: number
+  spentCents: number
+  paidCents: number
+  lines?: { name: string; budgetCents: number; spentCents: number }[]
+  expenses?: {
+    date: string
+    supplier: string
+    description: string
+    amountCents: number
+    paidCents: number
+  }[]
+  payments?: {
+    date: string
+    payee: string
+    method: string
+    reference: string | null
+    amountCents: number
+  }[]
+  payroll?: {
+    period: string
+    workers: number
+    netCents: number
+    status: string
+  }[]
+}

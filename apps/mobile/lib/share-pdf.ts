@@ -1,0 +1,29 @@
+import { File, Paths } from "expo-file-system"
+import * as Sharing from "expo-sharing"
+import { expenseRequest } from "@/core/auth/client"
+
+/** Writes PDF bytes to a temporary file and opens the system preview and share sheet. */
+export async function sharePdfBytes(name: string, bytes: ArrayBuffer) {
+  if (!(await Sharing.isAvailableAsync()))
+    throw new Error("Sharing is unavailable on this device.")
+  const file = new File(Paths.cache, `${name.replace(/[^\w.-]+/g, "-")}.pdf`)
+  file.create({ overwrite: true })
+  try {
+    file.write(new Uint8Array(bytes))
+    await Sharing.shareAsync(file.uri, {
+      mimeType: "application/pdf",
+      UTI: "com.adobe.pdf",
+    })
+  } finally {
+    if (file.exists) file.delete()
+  }
+}
+
+/** Downloads a receipt or payment voucher PDF and shares it. */
+export async function sharePdf(slug: string, id: string, voucher = false) {
+  const response = await expenseRequest(slug, { pdf: id, voucher })
+  await sharePdfBytes(
+    `${voucher ? "Voucher" : "Receipt"}-${id}`,
+    await response.arrayBuffer()
+  )
+}

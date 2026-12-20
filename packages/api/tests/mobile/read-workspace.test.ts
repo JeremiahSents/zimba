@@ -101,7 +101,15 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
   ])
   mocks.team.mockResolvedValue({
     members: [{ id: "m", role: "owner", name: "Owner", email: "secret" }],
-    invitations: ["secret"],
+    invitations: [
+      {
+        id: "i",
+        email: "new@site.ug",
+        role: "accountant",
+        tokenHash: "secret",
+        invitedBy: "secret",
+      },
+    ],
   })
   const payload = await readMobileWorkspaceUseCase(ctx)
   expect(mocks.projects).toHaveBeenCalledWith(ctx, rows)
@@ -110,6 +118,9 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
   expect(mobileWorkspaceSchema.parse(payload)).toEqual(payload)
   expect(payload.projects[0]?.lines[0]).toMatchObject({ budget: 90, spent: 55 })
   expect(payload.canManageProjects).toBe(false)
+  expect(payload.invitations).toEqual([
+    { id: "i", email: "new@site.ug", role: "accountant" },
+  ])
   expect(payload.expenses[0].items).toHaveLength(2)
   expect(payload.suppliers[0].assignments).toEqual([
     { projectId: "p", lineId: "line" },

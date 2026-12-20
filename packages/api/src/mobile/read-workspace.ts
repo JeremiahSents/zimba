@@ -77,7 +77,13 @@ export async function readMobileWorkspaceUseCase(
       totalSpent: Number(s.incurredCents ?? 0) / 100,
       expenseCount: Number(s.receiptCount ?? 0),
     })),
+    canInvite: ctx.role === "owner" || ctx.role === "site_manager",
     members: team.members.map(({ id, name, role }) => ({ id, name, role })),
+    invitations: team.invitations.map(({ id, email, role }) => ({
+      id,
+      email,
+      role,
+    })),
     expenses: groupReceipts(
       ledger,
       new Map(team.members.map((m) => [m.userId, m.name]))

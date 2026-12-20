@@ -1,7 +1,5 @@
 import { formatReceiptNumber } from "@workspace/api/schemas"
-import { File, Paths } from "expo-file-system"
 import { router, useLocalSearchParams } from "expo-router"
-import * as Sharing from "expo-sharing"
 import { useState } from "react"
 import { Image, Linking, Pressable, Text, View } from "react-native"
 import { Info, useSubmission } from "@/components/expenses/fields"
@@ -9,10 +7,11 @@ import { PaymentSheet } from "@/components/expenses/payment-sheet"
 import { p, Sheet } from "@/components/projects/project"
 import { Action, a, Field, Screen } from "@/components/shared/controls"
 import { colors as c, Missing } from "@/components/shared/ui"
-import { expenseRequest, saveExpenseChange } from "@/core/auth/client"
+import { saveExpenseChange } from "@/core/auth/client"
 import { useWorkspace } from "@/core/workspace/context"
 import { day, label, money } from "@/lib/format"
 import { balance, due } from "@/lib/ledger"
+import { sharePdf } from "@/lib/share-pdf"
 
 export default function Expense() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -32,25 +31,7 @@ export default function Expense() {
     .split("-")
     .pop()
   const share = (pdf: string, voucher = false) =>
-    run(async () => {
-      if (!(await Sharing.isAvailableAsync()))
-        throw new Error("Sharing is unavailable on this device.")
-      const response = await expenseRequest(data.slug, { pdf, voucher })
-      const file = new File(
-        Paths.cache,
-        `${(voucher ? "Voucher-" : "Receipt-") + encodeURIComponent(pdf)}.pdf`
-      )
-      file.create({ overwrite: true })
-      try {
-        file.write(new Uint8Array(await response.arrayBuffer()))
-        await Sharing.shareAsync(file.uri, {
-          mimeType: "application/pdf",
-          UTI: "com.adobe.pdf",
-        })
-      } finally {
-        if (file.exists) file.delete()
-      }
-    })
+    run(() => sharePdf(data.slug, pdf, voucher))
   return (
     <Screen
       title={(receipt ? "Receipt #" : "Bill #") + number}

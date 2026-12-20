@@ -31,6 +31,12 @@ export function QuickAdd({ close }: { close: () => void }) {
     .slice(0, 2)
   const actions = [
     [
+      "Quick expense",
+      "Amount, line and supplier in seconds",
+      Money,
+      `/expenses/quick?project=${id}`,
+    ],
+    [
       "Expense",
       "Materials, transport, hire",
       Invoice,

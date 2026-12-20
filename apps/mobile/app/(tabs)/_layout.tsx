@@ -1,4 +1,7 @@
 import Add from "@hugeicons/core-free-icons/Add01Icon"
+import Calendar from "@hugeicons/core-free-icons/Calendar03Icon"
+import Coins from "@hugeicons/core-free-icons/Coins01Icon"
+import Pdf from "@hugeicons/core-free-icons/File02Icon"
 import Folder from "@hugeicons/core-free-icons/Folder01Icon"
 import Home from "@hugeicons/core-free-icons/Home01Icon"
 import Invoice from "@hugeicons/core-free-icons/Invoice01Icon"
@@ -24,10 +27,13 @@ const tabs = [
   ["suppliers", "More", Menu],
 ] as const
 const sections = [
-  ["Suppliers", "/suppliers", Shop],
+  ["Daily log", "/expenses/daily", Calendar],
   ["Expenses", "/expenses", Invoice],
   ["Unpaid bills", "/expenses?status=outstanding", Invoice],
-  ["Members", "/team", People],
+  ["Suppliers", "/suppliers", Shop],
+  ["Documents", "/documents", Pdf],
+  ["Payroll budget", "/payroll/budget", Coins],
+  ["Invite people", "/payroll/invite", People],
 ] as const
 export default function Navigation() {
   const { bottom } = useSafeAreaInsets()
@@ -167,31 +173,35 @@ export default function Navigation() {
               <Text style={[p.small, { letterSpacing: 1, marginTop: 8 }]}>
                 SITE WORK
               </Text>
-              <View style={p.between}>
-                {sections.map(([name, url, icon]) => (
-                  <Pressable
-                    key={name}
-                    style={{ alignItems: "center", gap: 8, flex: 1 }}
-                    onPress={() => {
-                      show(false)
-                      router.push(url)
-                    }}
-                  >
-                    <View
-                      style={[
-                        p.circle,
-                        { width: 54, height: 54, borderRadius: 16 },
-                      ]}
+              <View style={[p.row, { flexWrap: "wrap", rowGap: 16, gap: 0 }]}>
+                {sections
+                  .filter(
+                    ([, url]) => url !== "/payroll/invite" || data.canInvite
+                  )
+                  .map(([name, url, icon]) => (
+                    <Pressable
+                      key={name}
+                      style={{ alignItems: "center", gap: 8, width: "25%" }}
+                      onPress={() => {
+                        show(false)
+                        router.push(url)
+                      }}
                     >
-                      <HugeiconsIcon icon={icon} size={22} color={c.ink} />
-                    </View>
-                    <Text
-                      style={[p.small, { textAlign: "center", color: c.ink }]}
-                    >
-                      {name}
-                    </Text>
-                  </Pressable>
-                ))}
+                      <View
+                        style={[
+                          p.circle,
+                          { width: 54, height: 54, borderRadius: 16 },
+                        ]}
+                      >
+                        <HugeiconsIcon icon={icon} size={22} color={c.ink} />
+                      </View>
+                      <Text
+                        style={[p.small, { textAlign: "center", color: c.ink }]}
+                      >
+                        {name}
+                      </Text>
+                    </Pressable>
+                  ))}
               </View>
               <View
                 style={[

@@ -1,8 +1,12 @@
 import {
   type MobileExpenseChange,
+  type MobilePayroll,
+  type MobilePayrollChange,
   type MobileProjectChange,
   type MobileWorkspaces,
   mobileExpenseChangeSchema,
+  mobilePayrollChangeSchema,
+  mobilePayrollSchema,
   mobileWorkspaceSchema,
   mobileWorkspacesSchema,
 } from "@workspace/api/schemas"
@@ -257,4 +261,93 @@ export async function saveExpenseChange(
   if (typeof result?.id !== "string")
     throw new Error("Couldn’t confirm the save.")
   return result.id
+}
+
+/** JSON call to a workspace route, mapping the server's errors to messages. */
+async function workspaceJson(path: string, body?: unknown) {
+  const token = await SecureStore.getItemAsync(key)
+  if (!token) throw new SessionError("Sign in again.")
+  const response = await request(path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const result = await response.json().catch(() => null)
+  if (response.status === 401) {
+    await SecureStore.deleteItemAsync(key)
+    throw new SessionError("Your session ended. Sign in again.")
+  }
+  if (response.status === 403)
+    throw new AccessError(
+      typeof result?.error === "string"
+        ? result.error
+        : "You don’t have permission to do that."
+    )
+  if (!response.ok)
+    throw new Error(
+      response.status === 400 && typeof result?.error === "string"
+        ? result.error
+        : "Couldn’t reach Zimba. Please try again."
+    )
+  return result
+}
+
+export async function loadPayroll(slug: string): Promise<MobilePayroll> {
+  return mobilePayrollSchema.parse(
+    await workspaceJson(`/api/mobile/payroll?slug=${encodeURIComponent(slug)}`)
+  )
+}
+
+export async function savePayroll(slug: string, change: MobilePayrollChange) {
+  const parsed = mobilePayrollChangeSchema.safeParse(change)
+  if (!parsed.success) throw new Error("Check the details and amounts.")
+  const result = await workspaceJson(
+    `/api/mobile/payroll?slug=${encodeURIComponent(slug)}`,
+    parsed.data
+  )
+  if (typeof result?.id !== "string")
+    throw new Error("Couldn’t confirm the save.")
+  return result.id as string
+}
+
+export async function inviteMember(
+  slug: string,
+  input: { email: string; role: string }
+) {
+  await workspaceJson(
+    `/api/mobile/team?slug=${encodeURIComponent(slug)}`,
+    input
+  )
+}
+
+export async function downloadReport(
+  slug: string,
+  input: { projectId: string; from: string; to: string; sections: string[] }
+) {
+  const token = await SecureStore.getItemAsync(key)
+  if (!token) throw new SessionError("Sign in again.")
+  const query = new URLSearchParams({
+    slug,
+    project: input.projectId,
+    from: input.from,
+    to: input.to,
+    sections: input.sections.join(","),
+  })
+  const response = await request(`/api/mobile/report?${query}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (response.status === 401)
+    throw new SessionError("Your session ended. Sign in again.")
+  if (!response.ok) {
+    const result = await response.json().catch(() => null)
+    throw new Error(
+      typeof result?.error === "string"
+        ? result.error
+        : "Couldn’t create the report. Please try again."
+    )
+  }
+  return response.arrayBuffer()
 }

@@ -1,0 +1,200 @@
+import type { ReactNode } from "react"
+import { Pressable, Text, View } from "react-native"
+import { p } from "@/components/projects/project"
+import { a } from "@/components/shared/controls"
+import { colors as c } from "@/components/shared/ui"
+import { initials } from "@/lib/payroll"
+
+export const red = "#ac241c"
+export const amber = "#a04f09"
+
+export function Avatar({ name, text }: { name: string; text?: string }) {
+  return (
+    <View
+      style={[p.circle, { width: 44, height: 44, borderRadius: 12 }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    >
+      <Text style={[a.label, { color: c.muted }]}>
+        {text ?? initials(name)}
+      </Text>
+    </View>
+  )
+}
+
+/** A list row: avatar, name and detail on the left, amount and note on the right. */
+export function PersonRow({
+  name,
+  avatar,
+  detail,
+  amount,
+  note,
+  noteColor = c.muted,
+  onPress,
+  last = false,
+}: {
+  name: string
+  avatar?: string
+  detail: string
+  amount?: string
+  note?: string
+  noteColor?: string
+  onPress?: () => void
+  last?: boolean
+}) {
+  return (
+    <Pressable
+      accessibilityRole={onPress ? "button" : undefined}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [
+        p.row,
+        {
+          gap: 12,
+          paddingVertical: 12,
+          borderBottomWidth: last ? 0 : 1,
+          borderColor: c.line,
+          opacity: pressed ? 0.6 : 1,
+        },
+      ]}
+    >
+      <Avatar name={name} text={avatar} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[a.label, { fontSize: 15 }]} numberOfLines={1}>
+          {name}
+        </Text>
+        <Text style={[p.small, { fontSize: 13 }]} numberOfLines={1}>
+          {detail}
+        </Text>
+      </View>
+      {(amount || note) && (
+        <View style={{ alignItems: "flex-end", gap: 2 }}>
+          {amount && (
+            <Text
+              style={[a.label, { fontSize: 15, fontVariant: ["tabular-nums"] }]}
+            >
+              {amount}
+            </Text>
+          )}
+          {note && (
+            <Text
+              style={[
+                p.small,
+                { fontFamily: "Geist_600SemiBold", color: noteColor },
+              ]}
+            >
+              {note}
+            </Text>
+          )}
+        </View>
+      )}
+    </Pressable>
+  )
+}
+
+/** Equal-width options in a soft track, one selected. */
+export function Segmented<T extends string>({
+  items,
+  value,
+  onChange,
+  tone,
+}: {
+  items: { key: T; label: string }[]
+  value: T
+  onChange: (key: T) => void
+  tone?: (key: T) => string
+}) {
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      style={[
+        p.row,
+        { backgroundColor: c.soft, borderRadius: 24, padding: 4, gap: 2 },
+      ]}
+    >
+      {items.map((item) => {
+        const selected = item.key === value
+        const fill = selected ? (tone?.(item.key) ?? "white") : "transparent"
+        const solid = selected && tone !== undefined
+        return (
+          <Pressable
+            key={item.key}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(item.key)}
+            style={{
+              flex: 1,
+              minHeight: 36,
+              borderRadius: 20,
+              alignItems: "center",
+              justifyContent: "center",
+              paddingHorizontal: 10,
+              backgroundColor: fill,
+            }}
+          >
+            <Text
+              style={[
+                a.label,
+                {
+                  fontSize: 13,
+                  color: solid ? "white" : selected ? c.ink : c.muted,
+                },
+              ]}
+            >
+              {item.label}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+export function Callout({
+  tone = "green",
+  title,
+  children,
+}: {
+  tone?: "green" | "red"
+  title: string
+  children?: ReactNode
+}) {
+  const [bg, fg] = tone === "red" ? ["#fcecea", red] : [c.mint, c.ink]
+  return (
+    <View style={{ backgroundColor: bg, borderRadius: 14, padding: 14 }}>
+      <Text style={[a.copy, { color: c.muted }]}>
+        <Text style={[a.label, { color: fg }]}>{title} </Text>
+        {children}
+      </Text>
+    </View>
+  )
+}
+
+export function Big({ value, unit }: { value: string; unit?: string }) {
+  return (
+    <Text style={p.num} accessibilityLabel={unit ? `${value} ${unit}` : value}>
+      {value}
+      {unit && (
+        <Text style={[p.small, { fontSize: 14, letterSpacing: 0 }]}>
+          {" "}
+          {unit}
+        </Text>
+      )}
+    </Text>
+  )
+}
+
+export function Bar({ pct, color }: { pct: number; color: string }) {
+  return (
+    <View style={{ height: 7, backgroundColor: c.soft, borderRadius: 8 }}>
+      <View
+        style={{
+          height: 7,
+          borderRadius: 8,
+          backgroundColor: color,
+          width: `${Math.max(0, Math.min(100, pct))}%` as `${number}%`,
+        }}
+      />
+    </View>
+  )
+}

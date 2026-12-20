@@ -68,7 +68,9 @@ it("never accepts a payload for a different workspace", async () => {
       viaGrant: false,
       grantExpiresAt: null,
       projects: [],
+      canInvite: false,
       members: [],
+      invitations: [],
       expenses: [],
       suppliers: [],
     })
