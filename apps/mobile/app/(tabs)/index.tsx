@@ -80,7 +80,7 @@ export default function Home() {
                         .filter((e) => e.currency === cur)
                         .reduce((s, e) => s + e.amount, 0)
                     )}{" "}
-                    <Text style={p.small}>{cur}</Text>
+                    <Text style={p.unit}>{cur}</Text>
                   </Text>
                 ))
               ) : (

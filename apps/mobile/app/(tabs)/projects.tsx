@@ -97,7 +97,7 @@ export default function Projects() {
                 return (
                   <Text key={currency} style={p.num}>
                     {compact(list.reduce((s, q) => s + q.spent, 0))}
-                    <Text style={a.copy}>
+                    <Text style={p.unitCopy}>
                       {" "}
                       of {compact(list.reduce((s, q) => s + q.budget, 0))}{" "}
                       {currency}

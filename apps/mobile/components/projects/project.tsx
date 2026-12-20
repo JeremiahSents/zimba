@@ -35,6 +35,9 @@ export const p = StyleSheet.create({
     lineHeight: 17,
     color: c.muted,
   },
+  // Inline beside a large figure: no lineHeight, which Android would apply to the whole line.
+  unit: { fontFamily: "Geist_400Regular", fontSize: 12, color: c.muted },
+  unitCopy: { fontFamily: "Geist_400Regular", fontSize: 15, color: c.muted },
   title: {
     fontFamily: "Geist_600SemiBold",
     fontSize: 22,

@@ -98,7 +98,7 @@ export default function ProjectDetail() {
             <Text style={p.small}>Spent on this project</Text>
             <Text style={p.num}>
               {compact(q.spent)}{" "}
-              <Text style={a.copy}>
+              <Text style={p.unitCopy}>
                 of {compact(q.budget)} {q.currency}
               </Text>
             </Text>

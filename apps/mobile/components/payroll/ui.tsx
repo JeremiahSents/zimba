@@ -128,11 +128,12 @@ export function Segmented<T extends string>({
               borderRadius: 20,
               alignItems: "center",
               justifyContent: "center",
-              paddingHorizontal: 10,
+              paddingHorizontal: 6,
               backgroundColor: fill,
             }}
           >
             <Text
+              numberOfLines={1}
               style={[
                 a.label,
                 {
@@ -175,7 +176,7 @@ export function Big({ value, unit }: { value: string; unit?: string }) {
     <Text style={p.num} accessibilityLabel={unit ? `${value} ${unit}` : value}>
       {value}
       {unit && (
-        <Text style={[p.small, { fontSize: 14, letterSpacing: 0 }]}>
+        <Text style={[p.unit, { fontSize: 14, letterSpacing: 0 }]}>
           {" "}
           {unit}
         </Text>

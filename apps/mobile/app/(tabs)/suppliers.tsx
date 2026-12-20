@@ -90,7 +90,7 @@ export default function Suppliers() {
             {!amounts.length && <Text style={p.num}>0</Text>}
             {amounts.map((t) => (
               <Text style={p.num} key={t.currency}>
-                {compact(t.amount)} <Text style={a.copy}>{t.currency}</Text>
+                {compact(t.amount)} <Text style={p.unitCopy}>{t.currency}</Text>
               </Text>
             ))}
             <Text

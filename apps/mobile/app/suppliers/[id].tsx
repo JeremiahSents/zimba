@@ -183,7 +183,7 @@ export default function SupplierDetail() {
               {!amounts.length && <Text style={p.num}>0</Text>}
               {amounts.map((t) => (
                 <Text key={t.currency} style={p.num}>
-                  {compact(t.amount)} <Text style={p.small}>{t.currency}</Text>
+                  {compact(t.amount)} <Text style={p.unit}>{t.currency}</Text>
                 </Text>
               ))}
             </View>

@@ -9,6 +9,7 @@
 /apps/*/*
 !/apps/*/package.json
 !/apps/mobile/*
+/apps/mobile/store
 /packages/*/*
 !/packages/*/package.json
 !/packages/api/src

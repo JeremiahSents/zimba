@@ -164,7 +164,7 @@ export default function CrewDays() {
               </Text>
               <Text style={p.small}>{w.trade}</Text>
             </View>
-            <View style={{ width: 150 }}>
+            <View style={{ width: 176 }}>
               <Segmented
                 items={marks}
                 value={mark(w.id)}
