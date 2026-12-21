@@ -48,6 +48,10 @@
         "projectId": "73b4ba6a-2915-4c7d-bd90-85f42db9e5fd"
       }
     },
-    "owner": "sentszeus"
+    "owner": "sentszeus",
+    "runtimeVersion": { "policy": "appVersion" },
+    "updates": {
+      "url": "https://u.expo.dev/73b4ba6a-2915-4c7d-bd90-85f42db9e5fd"
+    }
   }
 }

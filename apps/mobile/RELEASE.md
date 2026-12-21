@@ -24,6 +24,23 @@ Confirm the correct Apple Developer team and register the bundle ID. In [App Sto
 
 Follow [Expo's iOS submission guide](https://docs.expo.dev/submit/ios/) to upload the selected build to TestFlight. Review the processed build, attach screenshots and reviewer credentials, then submit for App Review separately.
 
+## Over-the-air updates
+
+Builds made from this point on take JavaScript, styling and image changes from [EAS Update](https://expo.dev/accounts/sentszeus/projects/zimba/updates) without a store release. Builds made before `expo-updates` was added cannot receive updates.
+
+- Each build profile has a channel with the same name (`production`, `preview`, `development`, `simulator`), so a production build only gets updates published to `production`.
+- The runtime version follows the app version (`"policy": "appVersion"`). An update reaches only builds whose `version` in `app.json` matches. **When a release changes native code or config (a new native package, an Expo SDK upgrade, a plugin or permission change), bump `version` before building.** Otherwise a later update could reach builds that lack that native code and crash them.
+- Always pass `--environment` so the bundle gets the EAS variables rather than a local `.env` (which may point at a LAN dev server).
+
+Test on a preview build first, then publish the same change to production. Run these from `apps/mobile`:
+
+```
+npx eas-cli@latest update --channel preview --environment preview --message "<what changed>"
+npx eas-cli@latest update --channel production --environment production --message "<what changed>"
+```
+
+A release build downloads a new update in the background and applies it on the next launch. To see it, fully close and reopen the app; it can take up to two cold launches.
+
 ## Store copy draft
 
 **Name** Zimba
