@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm"
 import type { DatabaseExecutor } from "../shared/executor"
-import { session, user } from "./schema"
+import { account, session, user } from "./schema"
 
 export function findUserById(executor: DatabaseExecutor, userId: string) {
   return executor.select().from(user).where(eq(user.id, userId)).limit(1)
@@ -117,4 +117,15 @@ export function deleteSessionsForUser(
   userId: string
 ) {
   return executor.delete(session).where(eq(session.userId, userId))
+}
+
+/** How the person can sign in: "credential", "google", "apple". */
+export function listSignInProviders(
+  executor: DatabaseExecutor,
+  userId: string
+) {
+  return executor
+    .select({ providerId: account.providerId })
+    .from(account)
+    .where(eq(account.userId, userId))
 }

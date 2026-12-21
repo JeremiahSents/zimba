@@ -9,6 +9,8 @@ export const WorkspaceContext = createContext<{
   refresh: () => void
   afterSave: () => Promise<void>
   logout: () => void
+  /** Rejects with the reason when the server refuses; signs out on success. */
+  deleteAccount: () => Promise<void>
 } | null>(null)
 export function useWorkspace() {
   const value = useContext(WorkspaceContext)

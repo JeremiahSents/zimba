@@ -16,7 +16,7 @@ import { useWorkspace } from "@/core/workspace/context"
 import { day, money } from "@/lib/format"
 
 export default function Home() {
-  const { data, switchWorkspace, selectProject } = useWorkspace()
+  const { data, selectProject } = useWorkspace()
   const [selected, select] = useState("")
   const [menu, show] = useState(false)
   const [filter, set] = useState("All")
@@ -60,8 +60,8 @@ export default function Home() {
               <Text style={p.title}>{name ? `${name}!` : data.name}</Text>
             </View>
             <Pressable
-              accessibilityLabel="Switch workspace"
-              onPress={switchWorkspace}
+              accessibilityLabel="Profile"
+              onPress={() => router.push("/profile")}
               style={[p.circle, { backgroundColor: c.mint }]}
             >
               <Text style={[a.label, { color: c.green }]}>

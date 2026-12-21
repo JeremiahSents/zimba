@@ -639,3 +639,26 @@ export async function updateMemberRole(
     .returning()
   return updated ?? null
 }
+
+export async function countOrganizationMembers(
+  executor: DatabaseExecutor,
+  organizationId: string
+) {
+  const [row] = await executor
+    .select({ value: count() })
+    .from(member)
+    .where(eq(member.organizationId, organizationId))
+  return Number(row?.value ?? 0)
+}
+
+/** Every workspace table cascades from `organization`, so this erases it all. */
+export async function deleteOrganization(
+  executor: DatabaseExecutor,
+  organizationId: string
+) {
+  const [deleted] = await executor
+    .delete(organization)
+    .where(eq(organization.id, organizationId))
+    .returning({ id: organization.id })
+  return deleted ?? null
+}

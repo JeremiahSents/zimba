@@ -76,6 +76,7 @@ export default function Layout() {
               name="payroll/budget"
               options={{ headerShown: false }}
             />
+            <Stack.Screen name="profile" options={{ headerShown: false }} />
             <Stack.Screen
               name="payroll/invite"
               options={{ headerShown: false }}

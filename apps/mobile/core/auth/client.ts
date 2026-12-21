@@ -165,6 +165,30 @@ export async function signOut() {
   }
 }
 
+/** Permanently deletes the signed-in account, then forgets it on this device. */
+export async function deleteAccount() {
+  const token = await SecureStore.getItemAsync(key)
+  if (!token) throw new SessionError("Sign in again.")
+  const response = await request("/api/mobile/account", {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (response.status === 401) {
+    await SecureStore.deleteItemAsync(key)
+    throw new SessionError("Your session ended. Sign in again.")
+  }
+  if (!response.ok) {
+    const result = await response.json().catch(() => null)
+    throw new Error(
+      response.status === 409 && typeof result?.error === "string"
+        ? result.error
+        : "Couldn’t delete your account. Please try again."
+    )
+  }
+  await SecureStore.deleteItemAsync(key)
+  await SecureStore.deleteItemAsync(preferenceKey)
+}
+
 async function workspaceRequest(path: string, change?: MobileProjectChange) {
   const token = await SecureStore.getItemAsync(key)
   if (!token) throw new SessionError("")

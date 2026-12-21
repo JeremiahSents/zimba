@@ -1,4 +1,5 @@
 import { db } from "@workspace/db"
+import { listSignInProviders } from "@workspace/db/auth"
 import { listAssignments } from "@workspace/db/project_supplier"
 import {
   listArchivedProjectSummariesUseCase,
@@ -14,12 +15,14 @@ import type { MobileWorkspace } from "./schemas"
 export async function readMobileWorkspaceUseCase(
   ctx: ResolvedWorkspaceContext
 ): Promise<MobileWorkspace> {
-  const [suppliers, team, ledger, assignments] = await Promise.all([
+  const [suppliers, team, ledger, assignments, providers] = await Promise.all([
     listSupplierSummariesUseCase(ctx),
     listTeamUseCase(ctx),
     readExpenseLedger(ctx),
     listAssignments(db, ctx.organizationId),
+    listSignInProviders(db, ctx.userId),
   ])
+  const self = team.members.find((m) => m.userId === ctx.userId)
   const [active, archived] = await Promise.all([
     listProjectSummariesUseCase(ctx, ledger.rows),
     listArchivedProjectSummariesUseCase(ctx, ledger.rows),
@@ -32,7 +35,9 @@ export async function readMobileWorkspaceUseCase(
         (spent.get(row.allocationId) ?? 0) + row.amountCents
       )
   return {
-    userName: team.members.find((m) => m.userId === ctx.userId)?.name ?? "",
+    userName: self?.name ?? "",
+    userEmail: self?.email ?? "",
+    signInMethods: providers.map((p) => p.providerId),
     role: ctx.role,
     canManageProjects: canManageWorkspace(ctx.role),
     canRecordExpenses: ctx.role !== "viewer",

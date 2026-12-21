@@ -40,4 +40,4 @@ Search your team by name or role and switch between workspaces you already have 
 
 **Review notes**
 
-Sign in with the supplied review account, select the review workspace and open Projects. Select a project, open an expense and tap its supplier. Tap the workspace name on a main tab to switch workspaces or sign out.
+See [store/app-review-notes.md](store/app-review-notes.md) for the App Review reply, the reviewer accounts it needs, and the screen recording checklist.

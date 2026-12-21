@@ -3,6 +3,9 @@ import { readMobileWorkspaceUseCase } from "../../src/mobile/read-workspace"
 import { mobileWorkspaceSchema } from "../../src/mobile/schemas"
 
 vi.mock("@workspace/db", () => ({ db: {} }))
+vi.mock("@workspace/db/auth", () => ({
+  listSignInProviders: async () => [{ providerId: "google" }],
+}))
 vi.mock("@workspace/db/project_supplier", () => ({
   listAssignments: async () => [
     { projectId: "p", budgetItemId: "line", supplierId: "s" },
@@ -100,7 +103,16 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
     },
   ])
   mocks.team.mockResolvedValue({
-    members: [{ id: "m", role: "owner", name: "Owner", email: "secret" }],
+    members: [
+      { id: "m", role: "owner", name: "Owner", email: "secret" },
+      {
+        id: "me",
+        userId: "user",
+        role: "viewer",
+        name: "Me",
+        email: "me@site.ug",
+      },
+    ],
     invitations: [
       {
         id: "i",
@@ -116,6 +128,11 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
   for (const fn of [mocks.ledger, mocks.suppliers, mocks.team])
     expect(fn).toHaveBeenCalledWith(ctx)
   expect(mobileWorkspaceSchema.parse(payload)).toEqual(payload)
+  expect(payload).toMatchObject({
+    userName: "Me",
+    userEmail: "me@site.ug",
+    signInMethods: ["google"],
+  })
   expect(payload.projects[0]?.lines[0]).toMatchObject({ budget: 90, spent: 55 })
   expect(payload.canManageProjects).toBe(false)
   expect(payload.invitations).toEqual([

@@ -214,9 +214,19 @@ export default function Navigation() {
                   },
                 ]}
               >
-                <Text style={[a.label, { flex: 1 }]}>
-                  {data.userName || label(data.role)}
-                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  style={{ flex: 1 }}
+                  onPress={() => {
+                    show(false)
+                    router.push("/profile")
+                  }}
+                >
+                  <Text style={a.label}>
+                    {data.userName || label(data.role)}
+                  </Text>
+                  <Text style={p.link}>Profile & account</Text>
+                </Pressable>
                 <Text
                   style={[p.link, { color: "#ac241c" }]}
                   onPress={() => {

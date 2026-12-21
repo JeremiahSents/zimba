@@ -8,6 +8,7 @@ import { ActivityIndicator, AppState, View } from "react-native"
 import { colors } from "@/components/shared/ui"
 import {
   AccessError,
+  deleteAccount,
   listWorkspaces,
   loadWorkspace,
   preferredWorkspace,
@@ -162,6 +163,13 @@ export function SessionGate({ children }: { children: ReactNode }) {
           selectProject,
           switchWorkspace: choose,
           logout,
+          deleteAccount: async () => {
+            await deleteAccount()
+            setScreen({
+              kind: "login",
+              message: "Your account has been deleted.",
+            })
+          },
           afterSave: () =>
             run(
               async () => ({

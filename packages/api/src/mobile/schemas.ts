@@ -55,6 +55,8 @@ export const mobileWorkspacesSchema = z.object({
 })
 export const mobileWorkspaceSchema = z.object({
   userName: z.string(),
+  userEmail: z.string(),
+  signInMethods: z.array(z.string()),
   role: z.string(),
   canManageProjects: z.boolean(),
   canRecordExpenses: z.boolean(),

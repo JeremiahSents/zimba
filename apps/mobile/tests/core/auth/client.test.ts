@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest"
 import {
   AccessError,
+  deleteAccount,
   listWorkspaces,
   loadWorkspace,
   preferredWorkspace,
@@ -62,6 +63,8 @@ it("never accepts a payload for a different workspace", async () => {
       name: "Other",
       role: "owner",
       userName: "Alex",
+      userEmail: "alex@example.com",
+      signInMethods: ["credential"],
       canManageProjects: true,
       canRecordExpenses: true,
       slug: "other",
@@ -169,4 +172,26 @@ it("signs in with Google and Apple ID tokens and stores the signed bearer token"
   await expect(
     signInWithSocial({ provider: "google", idToken: "bad" })
   ).rejects.toThrow(SessionError)
+})
+it("forgets the session after deleting the account, and keeps it when the server refuses", async () => {
+  const fetch = setup()
+  await signIn("member@example.com", "password")
+  await rememberWorkspace("member@example.com", "site")
+  fetch.mockResolvedValueOnce(
+    Response.json(
+      { error: "Team Builders has other members." },
+      { status: 409 }
+    )
+  )
+  await expect(deleteAccount()).rejects.toThrow(
+    "Team Builders has other members."
+  )
+  expect(store.size).toBe(2)
+  fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
+  await deleteAccount()
+  expect(fetch.mock.calls[2]?.[1]).toMatchObject({
+    method: "DELETE",
+    headers: { Authorization: "Bearer signed" },
+  })
+  expect(store.size).toBe(0)
 })
