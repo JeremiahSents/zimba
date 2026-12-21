@@ -482,7 +482,7 @@ export function ProjectExpenseCreatePage({ project, vendors }: Props) {
 
       {error && <ErrorNotice error={error} />}
 
-      <div className="grid items-start gap-5 pb-20 md:pb-0 lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
+      <div className="grid items-start gap-5 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0 lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
         <div
           className={`${mobileStep === "preview" ? "hidden md:grid" : "grid"} gap-5`}
         >
