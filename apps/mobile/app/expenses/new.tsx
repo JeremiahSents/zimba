@@ -1,5 +1,6 @@
 import type { MobileItem } from "@workspace/api/schemas"
 import { randomUUID } from "expo-crypto"
+import { File } from "expo-file-system"
 import * as Picker from "expo-image-picker"
 import { router, useLocalSearchParams } from "expo-router"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -101,11 +102,7 @@ export default function NewExpense() {
     if (!q || !budget) return
     if (photo && !file.current) {
       const form = new FormData()
-      form.append("photo", {
-        uri: photo.uri,
-        type: photo.mimeType ?? "image/jpeg",
-        name: photo.fileName ?? "receipt.jpg",
-      } as unknown as Blob)
+      form.append("photo", new File(photo.uri))
       file.current = await saveExpenseChange(data.slug, form)
     }
     const id = await saveExpenseChange(data.slug, {
