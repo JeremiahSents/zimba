@@ -38,22 +38,24 @@ export default function PayRunScreen() {
   const refreshed = useRef(false)
 
   // Coming back from "Edit days" rebuilds a draft from the latest attendance.
+  // Depends on plain values: every refresh makes a new `run`, which would loop.
+  const { projectId, lineId, periodStart, status } = run ?? {}
   useFocusEffect(
     useCallback(() => {
-      if (!run || run.status === "paid") return
+      if (!projectId || !lineId || !periodStart || status === "paid") return
       if (!refreshed.current) {
         refreshed.current = true
         return
       }
       void savePayroll(data.slug, {
         action: "prepare",
-        projectId: run.projectId,
-        lineId: run.lineId,
-        weekStart: run.periodStart,
+        projectId,
+        lineId,
+        weekStart: periodStart,
       })
         .then(payroll.refresh)
         .catch(() => undefined)
-    }, [run, data.slug, payroll.refresh])
+    }, [projectId, lineId, periodStart, status, data.slug, payroll.refresh])
   )
 
   if (!payroll.data)

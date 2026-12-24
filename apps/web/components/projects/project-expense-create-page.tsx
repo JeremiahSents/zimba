@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
+import { toast } from "@workspace/ui/components/sonner"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -27,7 +28,6 @@ import {
 import { UploadZone } from "@/components/projects/upload-zone"
 import { DashboardShell } from "@/components/shared/dashboard-shell"
 import { DatePicker } from "@/components/shared/date-picker"
-import { ErrorNotice } from "@/components/shared/error-notice"
 import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
 import { useWorkspace } from "@/components/shared/workspace-context"
 import { createPayableExpenseAction } from "@/core/expenses/actions"
@@ -55,6 +55,15 @@ const makeLine = (id: number, allocationId?: string): ReceiptFormLine => ({
 })
 
 const CREATE_CATEGORY_VALUE = "__create_new_category__"
+
+/**
+ * Pinned to the top because the phone layout fixes its buttons to the bottom,
+ * where the default toast position would cover them.
+ */
+function showError(message: string) {
+  toast.error(message, { id: "receipt-form-error", position: "top-center" })
+}
+
 export function ProjectExpenseCreatePage({ project, vendors }: Props) {
   const router = useRouter()
   const workspace = useWorkspace()
@@ -81,7 +90,6 @@ export function ProjectExpenseCreatePage({ project, vendors }: Props) {
   const [paymentReference, setPaymentReference] = useState("")
   const [mobileStep, setMobileStep] = useState<"entry" | "preview">("entry")
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<PublicError | string>("")
   const [categoryOpen, setCategoryOpen] = useState(false)
   const [categoryLineId, setCategoryLineId] = useState<number | null>(null)
   const [categoryName, setCategoryName] = useState("")
@@ -186,8 +194,9 @@ export function ProjectExpenseCreatePage({ project, vendors }: Props) {
           setUploadStatus("uploaded")
       })
       .catch(() => {
-        if (attempt === uploadAttemptRef.current) setUploadStatus("error")
-        setError("The file could not be uploaded. You can try again.")
+        if (attempt !== uploadAttemptRef.current) return
+        setUploadStatus("error")
+        showError("The file could not be uploaded. You can try again.")
       })
       .finally(() => {
         if (attempt === uploadAttemptRef.current)
@@ -209,10 +218,9 @@ export function ProjectExpenseCreatePage({ project, vendors }: Props) {
     if (!file) return
     const validationMessage = validateReceiptFile(file)
     if (validationMessage) {
-      setError(validationMessage)
+      showError(validationMessage)
       return
     }
-    setError("")
     setUploadStatus("idle")
     setFiles([file])
     setUploadedReceiptFileId(undefined)
@@ -314,40 +322,40 @@ export function ProjectExpenseCreatePage({ project, vendors }: Props) {
 
   function validateReceiptDetails() {
     if (!supplierId) {
-      setError("Choose a supplier before continuing.")
+      showError("Choose a supplier before continuing.")
       return false
     }
     if (!purchaseDate) {
-      setError("Choose the purchase date before continuing.")
+      showError("Choose the purchase date before continuing.")
       return false
     }
     if (lines.length === 0) {
-      setError("Add at least one purchased item.")
+      showError("Add at least one purchased item.")
       return false
     }
 
     const invalidLine = lines.find((line) => {
       const itemNumber = lines.indexOf(line) + 1
       if (!line.description.trim()) {
-        setError(`Enter a description for item ${itemNumber}.`)
+        showError(`Enter a description for item ${itemNumber}.`)
         return true
       }
       if (!line.allocationId.trim()) {
-        setError(`Choose a category for item ${itemNumber}.`)
+        showError(`Choose a category for item ${itemNumber}.`)
         return true
       }
       if (
         !Number.isFinite(Number(line.quantity)) ||
         Number(line.quantity) <= 0
       ) {
-        setError(`Enter a quantity greater than zero for item ${itemNumber}.`)
+        showError(`Enter a quantity greater than zero for item ${itemNumber}.`)
         return true
       }
       if (
         !Number.isFinite(Number(line.unitAmount)) ||
         Number(line.unitAmount) < 0
       ) {
-        setError(`Enter a valid rate for item ${itemNumber}.`)
+        showError(`Enter a valid rate for item ${itemNumber}.`)
         return true
       }
       return false
@@ -360,7 +368,6 @@ export function ProjectExpenseCreatePage({ project, vendors }: Props) {
 
   function continueToPreview() {
     if (!validateReceiptDetails()) return
-    setError("")
     setMobileStep("preview")
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
@@ -369,17 +376,16 @@ export function ProjectExpenseCreatePage({ project, vendors }: Props) {
     if (submissionLockRef.current) return
     if (!validateReceiptDetails()) return
     if (paid > total) {
-      setError("Amount paid cannot exceed the receipt total.")
+      showError("Amount paid cannot exceed the receipt total.")
       return
     }
     if (paid > 0 && (!paymentDate || !paymentMethod)) {
-      setError("Add the payment date and method.")
+      showError("Add the payment date and method.")
       return
     }
     submissionLockRef.current = true
 
     setSaving(true)
-    setError("")
     try {
       let receiptFileId = uploadedReceiptFileId
       if (files[0] && !receiptFileId) {
@@ -410,19 +416,17 @@ export function ProjectExpenseCreatePage({ project, vendors }: Props) {
         })),
       })
       if (!result.success) {
-        setError(result.error)
+        showError(result.error.message)
         return
       }
       await deleteReceiptDraft(draftKey)
       router.push(projectHref)
       router.refresh()
     } catch (submissionError) {
-      setError(
+      showError(
         submissionError instanceof ApplicationError
-          ? submissionError.toPublicError()
-          : new ApplicationError("NETWORK_UNAVAILABLE", undefined, {
-              cause: submissionError,
-            }).toPublicError()
+          ? submissionError.message
+          : new ApplicationError("NETWORK_UNAVAILABLE").message
       )
     } finally {
       setSaving(false)
@@ -479,8 +483,6 @@ export function ProjectExpenseCreatePage({ project, vendors }: Props) {
           </Button>
         </div>
       </div>
-
-      {error && <ErrorNotice error={error} />}
 
       <div className="grid items-start gap-5 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0 lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
         <div

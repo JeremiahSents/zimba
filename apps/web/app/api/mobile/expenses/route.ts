@@ -13,6 +13,7 @@ import {
   mobileDocument,
 } from "@/core/documents/service"
 import { env } from "@/core/shared/env"
+import { handleActionError } from "@/core/shared/handle-action-error"
 
 async function handle(request: Request) {
   try {
@@ -66,7 +67,10 @@ async function handle(request: Request) {
           type: jpg ? "image/jpeg" : "image/png",
         })
       )
-      if (!upload.data) return new Response(null, { status: 502 })
+      if (!upload.data) {
+        handleActionError(upload.error, "mobile.expenses.upload")
+        return new Response(null, { status: 502 })
+      }
       const file = await recordUploadedFileUseCase(ctx, {
         key: upload.data.key,
         url: upload.data.ufsUrl,
@@ -75,7 +79,7 @@ async function handle(request: Request) {
         sizeBytes: upload.data.size,
         purpose: "expense_receipt",
       })
-      if (!file) return new Response(null, { status: 500 })
+      if (!file) throw new Error("Uploaded file metadata could not be saved.")
       return Response.json({ id: file.id })
     }
     const saved = await changeMobileExpenseUseCase(
@@ -100,6 +104,7 @@ async function handle(request: Request) {
       if (error.code === "VALIDATION_FAILED" || error.code === "CONFLICT")
         return Response.json({ error: error.message }, { status: 400 })
     }
+    handleActionError(error, "mobile.expenses")
     return new Response(null, { status: 500 })
   }
 }

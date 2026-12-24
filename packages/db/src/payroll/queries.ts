@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm"
 import type { DatabaseExecutor } from "../shared/executor"
 import { attendance, payRun, payRunLine, worker } from "./schema"
 
@@ -106,8 +106,8 @@ export function upsertAttendance(
     .onConflictDoUpdate({
       target: [attendance.workerId, attendance.date],
       set: {
-        halfDays: attendance.halfDays,
-        recordedBy: attendance.recordedBy,
+        halfDays: sql`excluded.half_days`,
+        recordedBy: sql`excluded.recorded_by`,
       },
     })
 }
@@ -125,6 +125,25 @@ export function listPayRunLines(db: DatabaseExecutor, organizationId: string) {
     .select()
     .from(payRunLine)
     .where(eq(payRunLine.organizationId, organizationId))
+}
+
+/** What paid runs on any project already covered for each worker in a week. */
+export function listPaidHalfDays(
+  db: DatabaseExecutor,
+  organizationId: string,
+  periodStart: string
+) {
+  return db
+    .select({ workerId: payRunLine.workerId, halfDays: payRunLine.halfDays })
+    .from(payRunLine)
+    .innerJoin(payRun, eq(payRun.id, payRunLine.payRunId))
+    .where(
+      and(
+        eq(payRun.organizationId, organizationId),
+        eq(payRun.periodStart, periodStart),
+        eq(payRun.status, "paid")
+      )
+    )
 }
 
 /** Locks the run so two people cannot pay it at once. */

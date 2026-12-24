@@ -20,7 +20,7 @@ Zimba is a cost-tracking app for construction companies, starting in Uganda. Own
 
 - Demo account: [reviewer email] / password in the Sign-in Information field. It is the owner of the "[workspace name]" workspace, which contains sample projects, suppliers, expenses, payments and crew.
 - Sign in with email and password, or with Sign in with Apple or Google.
-- After signing in: Home shows this month's spending. Projects → choose a project to see budget lines and expenses. The + button records an expense (you can attach a receipt photo). Team covers crew days and pay runs. More → Documents creates a PDF project report.
+- After signing in: Home shows this month's spending. Projects → choose a project to see budget lines and expenses. The + button records an expense (you can attach a receipt photo). Payroll covers crew days and pay runs. Expenses → the document icon creates a PDF project report.
 - Account deletion: tap the profile picture on Home (or More → Profile & account), then Delete account. A second account, [second reviewer email], is provided so you can test deletion without losing the main demo account.
 - Registration: a new company taps "Request access" on the welcome screen and is approved by our team, usually within [approval time]. Members of an existing company join through an emailed invitation from their company's owner.
 
@@ -58,7 +58,7 @@ Record on a physical iPhone running the latest iOS, starting with the app closed
 1. Launch Zimba and sign in with the demo account.
 2. Home: open a project, then a budget line and an expense.
 3. Tap + and record an expense with a receipt photo, then save it.
-4. Team: mark crew days and open a pay run.
+4. Payroll: mark crew days and open a pay run.
 5. More → Documents: create a report PDF.
 6. Tap the profile picture → Profile, and show Sign out.
 7. Sign out, sign in with the second reviewer account, open Profile → Delete account, confirm, and end on the sign-in screen showing "Your account has been deleted."

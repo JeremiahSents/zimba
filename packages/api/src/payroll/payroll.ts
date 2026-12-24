@@ -9,6 +9,7 @@ import {
   listActiveWorkersForProject,
   listAttendanceBetween,
   listAttendanceSince,
+  listPaidHalfDays,
   listPayRunLines,
   listPayRuns,
   listWorkers,
@@ -40,6 +41,7 @@ import {
   type MobilePayroll,
   mobilePayrollChangeSchema,
   type PayBasis,
+  unpaidHalfDays,
   weeklyGrossCents,
   weekStartOf,
 } from "./schemas"
@@ -268,9 +270,16 @@ export async function changePayrollUseCase(
           weekEnd
         ))
           days.set(a.workerId, (days.get(a.workerId) ?? 0) + a.halfDays)
+        const covered = new Map<string, number>()
+        for (const l of await listPaidHalfDays(tx, org, weekStart))
+          covered.set(l.workerId, (covered.get(l.workerId) ?? 0) + l.halfDays)
         const rows = workers
           .map((w) => {
-            const halfDays = days.get(w.id) ?? 0
+            const halfDays = unpaidHalfDays(
+              w.payBasis as PayBasis,
+              days.get(w.id) ?? 0,
+              covered.get(w.id) ?? 0
+            )
             const grossCents = weeklyGrossCents(
               w.payBasis as PayBasis,
               w.rateCents,

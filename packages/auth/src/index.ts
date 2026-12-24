@@ -5,6 +5,7 @@ import { db } from "@workspace/db"
 import * as schema from "@workspace/db/schema"
 import { betterAuth } from "better-auth"
 import { nextCookies } from "better-auth/next-js"
+import { syncGooglePhoto } from "./google-photo"
 
 export type GoogleOAuthCredentials = {
   clientId: string | string[]
@@ -167,9 +168,15 @@ export function createWorkspaceAuth(options: WorkspaceAuthOptions) {
           },
         }
       : {}),
-    ...(options.onUserCreated
-      ? {
-          databaseHooks: {
+    databaseHooks: {
+      // Runs on every Google sign-in, so the photo also reaches people who
+      // started with a password and follows changes they make at Google.
+      account: {
+        create: { after: syncGooglePhoto },
+        update: { after: syncGooglePhoto },
+      },
+      ...(options.onUserCreated
+        ? {
             user: {
               create: {
                 after: async (user: { id: string; email: string }) => {
@@ -183,9 +190,9 @@ export function createWorkspaceAuth(options: WorkspaceAuthOptions) {
                 },
               },
             },
-          },
-        }
-      : {}),
+          }
+        : {}),
+    },
     trustedOrigins: options.trustedOrigins ?? [],
     ...(options.cookieDomain
       ? {

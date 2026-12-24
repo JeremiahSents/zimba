@@ -9,13 +9,14 @@ Run `pnpm install` and `pnpm mobile` from the workspace root. Use Expo Go for SD
 | Sign in | Email and password, verification guidance and web password recovery | Google and magic links |
 | Request access | Contact and company details, review, submission confirmation | Live approval tracking |
 | Workspaces | Memberships, temporary grants, remembered selection, refresh, sign out | Native invite acceptance |
-| Home | Monthly spending per currency, project selector, recent receipts and outstanding balances | Reports and analytics |
+| Home | Monthly spending per currency, project selector, pay runs and late bills needing attention, recent receipts | Reports and analytics |
 | Projects | Search, filters, create and edit projects, add budget lines, inspect spending and receipts | Tasks and files |
-| Expenses | Capture receipts, repeat items, record payments and share PDFs | Approval workflow |
-| Suppliers | Search, create, edit, assign budget lines and review balances | Supplier statements |
-| Team | Search names and roles | Invitations and permissions |
+| Expenses | All, unpaid, by-day and supplier views; capture receipts, repeat items, record payments and share PDFs | Approval workflow |
+| Suppliers | Search, create, edit, assign budget lines and review balances, from Expenses | Supplier statements |
+| Payroll | Crew, crew days, due, missed and paid pay runs, wages against budget | Payslips |
+| Members | Roles, pending invitations and inviting people, from Profile | Changing roles |
 
-Use More to switch workspace or sign out. On launch, the app checks current access before opening a sole workspace or the last selection for that email. Refresh loads a fresh snapshot. The same check runs on foregrounding. A failed refresh clears the visible workspace. No offline financial records are stored.
+Use Profile to switch workspace or sign out. On launch, the app checks current access before opening a sole workspace or the last selection for that email. Refresh loads a fresh snapshot. The same check runs on foregrounding. A failed refresh clears the visible workspace. No offline financial records are stored.
 
 Access requests use `POST /api/mobile/applications` on the web app. Deploy that route before distributing the mobile client. A successful submission shows the review steps. Approval instructions arrive by email.
 

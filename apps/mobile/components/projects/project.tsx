@@ -88,7 +88,7 @@ export const p = StyleSheet.create({
 export function compact(n: number) {
   const unit = Math.abs(n) >= 1e9 ? 1e9 : Math.abs(n) >= 1e6 ? 1e6 : 1
   return unit === 1
-    ? n.toLocaleString("en-US")
+    ? n.toLocaleString("en-US", { maximumFractionDigits: 0 })
     : (n / unit).toFixed(unit === 1e9 ? 2 : 1) + (unit === 1e9 ? "B" : "M")
 }
 export function health({ budget, spent }: Pick<Project, "budget" | "spent">) {

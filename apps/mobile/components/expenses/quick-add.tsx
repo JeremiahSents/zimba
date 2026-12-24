@@ -1,8 +1,10 @@
+import Calendar from "@hugeicons/core-free-icons/Calendar03Icon"
 import Camera from "@hugeicons/core-free-icons/Camera01Icon"
-import Folder from "@hugeicons/core-free-icons/Folder01Icon"
+import Folder from "@hugeicons/core-free-icons/FolderAddIcon"
 import Invoice from "@hugeicons/core-free-icons/Invoice01Icon"
 import Money from "@hugeicons/core-free-icons/MoneyBag02Icon"
-import Shop from "@hugeicons/core-free-icons/Store01Icon"
+import Shop from "@hugeicons/core-free-icons/StoreAdd01Icon"
+import Worker from "@hugeicons/core-free-icons/UserAdd01Icon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
 import { router } from "expo-router"
 import { useState } from "react"
@@ -46,15 +48,21 @@ export function QuickAdd({ close }: { close: () => void }) {
       "Record a payment",
       "Mark a receipt or bill paid",
       Money,
-      "/expenses?status=outstanding",
+      "/expenses?view=unpaid",
     ],
     [
-      "New supplier",
-      "Hardware shop or service provider",
-      Shop,
-      "/suppliers/new",
+      "Log crew days",
+      "Who worked today, for payroll",
+      Calendar,
+      `/payroll/days?project=${id}`,
     ],
-    ["New project", "Set up a project and budget", Folder, "/projects/new"],
+  ] as const
+  const records = [
+    ["Worker", Worker, "/payroll/worker/edit"],
+    ["Supplier", Shop, "/suppliers/new"],
+    ...(data.canManageProjects
+      ? ([["Project", Folder, "/projects/new"]] as const)
+      : []),
   ] as const
   function go(url: string) {
     close()
@@ -111,29 +119,48 @@ export function QuickAdd({ close }: { close: () => void }) {
             </View>
             <Text style={{ color: "white", fontSize: 20 }}>→</Text>
           </Pressable>
-          {actions.map(([title, sub, icon, url]) =>
-            url === "/projects/new" && !data.canManageProjects ? null : (
+          {actions.map(([title, sub, icon, url]) => (
+            <Pressable
+              key={title}
+              style={[a.row, { paddingVertical: 3 }]}
+              onPress={() => go(url)}
+            >
+              <View
+                style={[p.circle, { borderRadius: 12, width: 44, height: 44 }]}
+              >
+                <HugeiconsIcon icon={icon} size={21} color={c.ink} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={a.label}>{title}</Text>
+                <Text style={p.small}>{sub}</Text>
+              </View>
+              <Text style={a.copy}>›</Text>
+            </Pressable>
+          ))}
+          <Text style={p.small}>ADD NEW</Text>
+          <View style={p.row}>
+            {records.map(([title, icon, url]) => (
               <Pressable
                 key={title}
-                style={[a.row, { paddingVertical: 3 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`New ${title.toLowerCase()}`}
                 onPress={() => go(url)}
+                style={[
+                  p.pill,
+                  {
+                    flex: 1,
+                    minHeight: 44,
+                    borderRadius: 12,
+                    paddingHorizontal: 6,
+                    backgroundColor: c.soft,
+                  },
+                ]}
               >
-                <View
-                  style={[
-                    p.circle,
-                    { borderRadius: 12, width: 44, height: 44 },
-                  ]}
-                >
-                  <HugeiconsIcon icon={icon} size={21} color={c.ink} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={a.label}>{title}</Text>
-                  <Text style={p.small}>{sub}</Text>
-                </View>
-                <Text style={a.copy}>›</Text>
+                <HugeiconsIcon icon={icon} size={18} color={c.ink} />
+                <Text style={a.label}>{title}</Text>
               </Pressable>
-            )
-          )}
+            ))}
+          </View>
           {!!recent.length && (
             <>
               <Text style={p.small}>REPEAT A RECENT ENTRY</Text>

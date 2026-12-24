@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react-native"
 import { router } from "expo-router"
 import { useState } from "react"
 import { Pressable, Text, View } from "react-native"
+import { Attention } from "@/components/projects/attention"
 import {
   compact,
   Dashboard,
@@ -11,6 +12,7 @@ import {
   Sheet,
 } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
+import { Photo } from "@/components/shared/photo"
 import { colors as c } from "@/components/shared/ui"
 import { useWorkspace } from "@/core/workspace/context"
 import { day, money } from "@/lib/format"
@@ -62,11 +64,15 @@ export default function Home() {
             <Pressable
               accessibilityLabel="Profile"
               onPress={() => router.push("/profile")}
-              style={[p.circle, { backgroundColor: c.mint }]}
+              style={[
+                p.circle,
+                { backgroundColor: c.mint, overflow: "hidden" },
+              ]}
             >
               <Text style={[a.label, { color: c.green }]}>
                 {(name || data.name).slice(0, 1).toUpperCase()}
               </Text>
+              <Photo uri={data.userImage} />
             </Pressable>
           </View>
           <View style={p.between}>
@@ -114,38 +120,16 @@ export default function Home() {
               <Text>⌄</Text>
             </Pressable>
           </View>
-          <View style={p.row}>
-            {[
-              data.canRecordExpenses
-                ? [
-                    "Add expense",
-                    `/expenses/new?project=${encodeURIComponent(selected)}`,
-                  ]
-                : ["Expenses", "/expenses"],
-              [
-                data.canRecordExpenses ? "Pay" : "Unpaid bills",
-                "/expenses?status=outstanding",
-              ],
-            ].map(([title, url]) => (
-              <Pressable
-                key={title}
-                style={[p.pill, { flex: 1, minHeight: 48 }]}
-                onPress={() => router.push(url)}
-              >
-                <HugeiconsIcon icon={Invoice} size={17} color={c.ink} />
-                <Text style={a.label}>{title}</Text>
-              </Pressable>
-            ))}
-          </View>
         </>
       }
     >
+      <Attention projectId={selected} />
       <View style={p.between}>
-        <Text style={[a.label, { fontSize: 16 }]}>Recent activity</Text>
+        <Text style={[a.label, { fontSize: 17 }]}>Recent activity</Text>
         <Text
           style={p.link}
           onPress={() =>
-            router.push(project ? `/projects/${project.id}` : "/expenses")
+            router.navigate(project ? `/projects/${project.id}` : "/expenses")
           }
         >
           {project ? "View project" : "See all"}

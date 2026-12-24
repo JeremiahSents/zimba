@@ -6,6 +6,8 @@ import {
   findAllocationForProject,
 } from "@workspace/db/projects"
 import {
+  findExpenseForOrganization,
+  findReceiptIdByIdempotencyKey,
   insertReceipt,
   insertReceiptLine,
   insertReceiptPayment,
@@ -14,8 +16,16 @@ import {
 import { findSupplierForOrganization } from "@workspace/db/suppliers"
 import type { ReceiptCreateOutputDto } from "../schemas"
 import { receiptCreateInputSchema } from "../schemas"
-import { notFoundError, validationError } from "../shared/application-error"
+import {
+  conflictError,
+  notFoundError,
+  validationError,
+} from "../shared/application-error"
 import type { WorkspaceContext } from "../shared/workspace-context"
+
+const DEFAULT_PAYMENT_METHOD = "cash"
+
+type ReceiptCreateInput = ReturnType<typeof receiptCreateInputSchema.parse>
 
 export async function createReceipt(
   ctx: WorkspaceContext,
@@ -30,7 +40,7 @@ export async function createReceipt(
 async function createReceiptInTransaction(
   ctx: WorkspaceContext,
   executor: DatabaseExecutor,
-  input: ReturnType<typeof receiptCreateInputSchema.parse>
+  input: ReceiptCreateInput
 ): Promise<ReceiptCreateOutputDto> {
   const organizationId = ctx.organizationId
 
@@ -100,7 +110,7 @@ async function createReceiptInTransaction(
         ? "partial"
         : "unpaid"
 
-  await insertReceipt(executor, {
+  const created = await insertReceipt(executor, {
     id: expenseId,
     organizationId,
     projectId: input.projectId,
@@ -112,6 +122,7 @@ async function createReceiptInTransaction(
     expenseDate: input.expenseDate ?? new Date(),
     status: paymentStatus,
   })
+  if (!created) return replaySavedReceipt(ctx, executor, input)
 
   for (const line of input.lines) {
     await insertReceiptLine(executor, {
@@ -140,7 +151,7 @@ async function createReceiptInTransaction(
       amountCents: paidCents,
       currency: input.payment.currency,
       paymentDate: input.payment.paymentDate ?? new Date(),
-      method: input.payment.method ?? "cash",
+      method: input.payment.method ?? DEFAULT_PAYMENT_METHOD,
       reference: input.payment.reference,
     })
     await updateReceiptPaymentStatus(
@@ -158,4 +169,71 @@ async function createReceiptInTransaction(
     totalCents,
     paidCents,
   }
+}
+
+/**
+ * A phone that never heard back sends the same save again. Answer with the
+ * receipt already on record, unless the form was edited in between: those edits
+ * were not saved, so reporting success would lose them silently.
+ */
+async function replaySavedReceipt(
+  ctx: WorkspaceContext,
+  executor: DatabaseExecutor,
+  input: ReceiptCreateInput
+): Promise<ReceiptCreateOutputDto> {
+  const id =
+    input.idempotencyKey &&
+    (await findReceiptIdByIdempotencyKey(
+      executor,
+      ctx.organizationId,
+      input.idempotencyKey
+    ))
+  const saved =
+    id && (await findExpenseForOrganization(executor, ctx.organizationId, id))
+  if (!saved) throw new Error("Receipt insert failed")
+
+  const { expense, payments } = saved
+  const savedLines = saved.lines.map(({ line }) => ({
+    ...line,
+    allocationId: line.budgetItemId,
+  }))
+  const payment = payments[0]
+  const unchanged =
+    expense.projectId === input.projectId &&
+    expense.supplierId === input.supplierId &&
+    expense.receiptFileId === (input.receiptFileId ?? null) &&
+    expense.dueDate?.getTime() === input.dueDate?.getTime() &&
+    (!input.expenseDate ||
+      expense.expenseDate?.getTime() === input.expenseDate.getTime()) &&
+    describeLines(savedLines) === describeLines(input.lines) &&
+    payment?.amountCents === input.payment?.amountCents &&
+    (!input.payment ||
+      payment?.method === (input.payment.method ?? DEFAULT_PAYMENT_METHOD))
+  if (!unchanged)
+    conflictError(
+      "This expense was already saved. Open it from Expenses to change it."
+    )
+
+  return {
+    id: expense.id,
+    paymentId: payment?.id ?? null,
+    paymentStatus: expense.status,
+    totalCents: savedLines.reduce((sum, line) => sum + line.amountCents, 0),
+    paidCents: payments.reduce((sum, row) => sum + row.amountCents, 0),
+  }
+}
+
+/** Order-independent, because saved lines come back in no particular order. */
+function describeLines(lines: ReceiptCreateInput["lines"]) {
+  return JSON.stringify(
+    lines
+      .map((line) => [
+        line.allocationId,
+        line.itemDescription,
+        line.quantity,
+        line.unitRateCents,
+      ])
+      .map((line) => JSON.stringify(line))
+      .sort()
+  )
 }

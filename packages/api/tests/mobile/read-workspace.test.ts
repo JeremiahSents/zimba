@@ -104,13 +104,20 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
   ])
   mocks.team.mockResolvedValue({
     members: [
-      { id: "m", role: "owner", name: "Owner", email: "secret" },
+      {
+        id: "m",
+        role: "owner",
+        name: "Owner",
+        email: "secret",
+        image: null,
+      },
       {
         id: "me",
         userId: "user",
         role: "viewer",
         name: "Me",
         email: "me@site.ug",
+        image: "https://photos.example/me",
       },
     ],
     invitations: [
@@ -131,10 +138,15 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
   expect(payload).toMatchObject({
     userName: "Me",
     userEmail: "me@site.ug",
+    userImage: "https://photos.example/me",
     signInMethods: ["google"],
   })
   expect(payload.projects[0]?.lines[0]).toMatchObject({ budget: 90, spent: 55 })
   expect(payload.canManageProjects).toBe(false)
+  expect(payload.members.map((m) => m.image)).toEqual([
+    null,
+    "https://photos.example/me",
+  ])
   expect(payload.invitations).toEqual([
     { id: "i", email: "new@site.ug", role: "accountant" },
   ])

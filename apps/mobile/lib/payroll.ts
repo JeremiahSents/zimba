@@ -3,6 +3,7 @@ import {
   type MobilePayroll,
   type MobileWorkspace,
   type PayBasis,
+  unpaidHalfDays,
   weeklyGrossCents,
   weekStartOf,
 } from "@workspace/api/schemas"
@@ -10,7 +11,7 @@ import { today } from "@/lib/ledger"
 
 export type Worker = MobilePayroll["workers"][number]
 export type PayRun = MobilePayroll["payRuns"][number]
-export { addDays, weekStartOf }
+export { addDays, type MobilePayroll, weekStartOf }
 
 export const bases: { key: PayBasis; label: string; unit: string }[] = [
   { key: "day", label: "Per day", unit: "day" },
@@ -78,6 +79,101 @@ export function owed(payroll: MobilePayroll, worker: Worker, start: string) {
 
 export const net = (run: PayRun) =>
   run.lines.reduce((sum, l) => sum + l.gross - l.advance, 0)
+
+export type PayWeek = {
+  projectId: string
+  start: string
+  status: "due" | "missed" | "paid"
+  amount: number
+  workers: number
+  run?: PayRun
+}
+
+/** The server sends attendance for this week and the eight before it. */
+const weeksLoaded = 9
+
+/**
+ * Every project week with wages, newest first. This week is due, an earlier
+ * week with no paid run is missed. Unpaid amounts match what the server puts on
+ * the pay run: days logged, less advances and days another run already paid.
+ */
+export function payWeeks(
+  payroll: MobilePayroll,
+  projects: { id: string; status: string }[],
+  week = thisWeek()
+): PayWeek[] {
+  const key = (id: string, start: string) => `${id}:${start}`
+  const logged = new Map<string, number>()
+  for (const { workerId, date, halfDays } of payroll.attendance) {
+    const k = key(workerId, weekStartOf(date))
+    logged.set(k, (logged.get(k) ?? 0) + halfDays)
+  }
+  const runs = new Map(
+    payroll.payRuns.map((run) => [key(run.projectId, run.periodStart), run])
+  )
+  const paid = payroll.payRuns.filter((run) => run.status === "paid")
+  const covered = new Map<string, number>()
+  for (const run of paid)
+    for (const line of run.lines) {
+      const k = key(line.workerId, run.periodStart)
+      covered.set(k, (covered.get(k) ?? 0) + line.halfDays)
+    }
+
+  const unpaid = projects
+    .filter((project) => project.status === "active")
+    .flatMap((project) =>
+      Array.from({ length: weeksLoaded }, (_, i): PayWeek => {
+        const start = addDays(week, -7 * i)
+        const run = runs.get(key(project.id, start))
+        const wages = payroll.workers
+          .filter((w) => !w.archived && w.projectId === project.id)
+          .map((w) => {
+            const k = key(w.id, start)
+            const gross =
+              weeklyGrossCents(
+                w.payBasis,
+                Math.round(w.rate * 100),
+                unpaidHalfDays(
+                  w.payBasis,
+                  logged.get(k) ?? 0,
+                  covered.get(k) ?? 0
+                )
+              ) / 100
+            const advance =
+              run?.lines.find((l) => l.workerId === w.id)?.advance ?? 0
+            return { gross, net: gross - Math.min(advance, gross) }
+          })
+          .filter(({ gross }) => gross > 0)
+        return {
+          projectId: project.id,
+          start,
+          status: start === week ? "due" : "missed",
+          amount: wages.reduce((sum, w) => sum + w.net, 0),
+          workers: wages.length,
+          run,
+        }
+      })
+    )
+    .filter(({ run, workers }) => run?.status !== "paid" && workers > 0)
+
+  return [
+    ...unpaid,
+    ...paid.map(
+      (run): PayWeek => ({
+        projectId: run.projectId,
+        start: run.periodStart,
+        status: "paid",
+        amount: net(run),
+        workers: run.lines.length,
+        run,
+      })
+    ),
+  ].sort((x, y) => y.start.localeCompare(x.start) || y.amount - x.amount)
+}
+
+/** Weeks close on Sunday. */
+export const dueToday = () => today() === addDays(thisWeek(), 6)
+export const dueText = () => (dueToday() ? "Due today" : "Due Sunday")
 
 /** The budget line wages are charged to: one named for labour or payroll, if any. */
 export function labourLine(project: MobileWorkspace["projects"][number]) {

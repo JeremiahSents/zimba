@@ -1,4 +1,5 @@
-import { beforeEach, expect, it, vi } from "vitest"
+import { ApplicationError } from "@workspace/api"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { GET, POST } from "@/app/api/mobile/expenses/route"
 
 const backend = vi.hoisted(() => ({
@@ -14,7 +15,14 @@ vi.mock("@/core/auth/mobile-session", () => ({
 }))
 vi.mock("@workspace/api", () => ({
   ...backend,
-  ApplicationError: class extends Error {},
+  ApplicationError: class extends Error {
+    constructor(
+      readonly code: string,
+      message?: string
+    ) {
+      super(message)
+    }
+  },
 }))
 vi.mock("@/core/documents/service", () => backend)
 vi.mock("@/core/shared/env", () => ({ env: {} }))
@@ -26,6 +34,32 @@ beforeEach(() => {
   vi.resetAllMocks()
   backend.session.mockResolvedValue({ user: { id: "me" } })
   backend.resolveWorkspace.mockResolvedValue(ctx)
+})
+afterEach(() => vi.restoreAllMocks())
+const save = () => POST(new Request(url, { method: "POST", body: "{}" }))
+it("logs the cause of an unexpected save failure without exposing it", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {})
+  backend.changeMobileExpenseUseCase.mockRejectedValue(new Error("db is down"))
+  const response = await save()
+  expect(response.status).toBe(500)
+  expect(await response.text()).toBe("")
+  expect(log).toHaveBeenCalledWith(
+    "Zimba operation failed",
+    expect.objectContaining({
+      operation: "mobile.expenses",
+      cause: expect.objectContaining({ message: "db is down" }),
+    })
+  )
+})
+it("explains a rejected save without logging it as a failure", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {})
+  backend.changeMobileExpenseUseCase.mockRejectedValue(
+    new ApplicationError("CONFLICT", "Already saved.")
+  )
+  const response = await save()
+  expect(response.status).toBe(400)
+  expect(await response.json()).toEqual({ error: "Already saved." })
+  expect(log).not.toHaveBeenCalled()
 })
 it("requires a mobile session for document access", async () => {
   backend.session.mockResolvedValue(null)

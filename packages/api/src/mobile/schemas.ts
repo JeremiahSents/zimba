@@ -53,9 +53,12 @@ export const mobileWorkspacesSchema = z.object({
     })
   ),
 })
+// Defaults to none so an app update can go out before the server sends photos.
+const photo = z.string().nullable().default(null)
 export const mobileWorkspaceSchema = z.object({
   userName: z.string(),
   userEmail: z.string(),
+  userImage: photo,
   signInMethods: z.array(z.string()),
   role: z.string(),
   canManageProjects: z.boolean(),
@@ -106,7 +109,12 @@ export const mobileWorkspaceSchema = z.object({
   ),
   canInvite: z.boolean(),
   members: z.array(
-    z.object({ id: z.string(), name: z.string(), role: z.string() })
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      image: photo,
+      role: z.string(),
+    })
   ),
   invitations: z.array(
     z.object({ id: z.string(), email: z.string(), role: z.string() })

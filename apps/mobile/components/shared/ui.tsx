@@ -228,44 +228,6 @@ export function Search({
   )
 }
 
-export function Filters({
-  items,
-  value,
-  onChange,
-}: {
-  items: string[]
-  value: string
-  onChange: (value: string) => void
-}) {
-  return (
-    <View style={[s.row, { justifyContent: "flex-start", gap: 6 }]}>
-      {items.map((item) => (
-        <Pressable
-          key={item}
-          accessibilityRole="button"
-          accessibilityState={{ selected: value === item }}
-          onPress={() => onChange(item)}
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <Text
-            style={{
-              fontSize: 13,
-              fontWeight: "600",
-              color: value === item ? "white" : colors.muted,
-              backgroundColor: value === item ? colors.green : colors.soft,
-              padding: 10,
-              borderRadius: 10,
-              overflow: "hidden",
-            }}
-          >
-            {label(item)}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  )
-}
-
 export function Missing() {
   return (
     <Page title="Record unavailable">

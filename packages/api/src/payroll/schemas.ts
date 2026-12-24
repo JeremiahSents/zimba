@@ -137,3 +137,18 @@ export function weeklyGrossCents(
   if (payBasis === "month") return Math.round((rateCents * 12) / 52)
   return Math.round((rateCents * halfDays) / 2)
 }
+
+/**
+ * Half days still owed for a week once other paid runs are taken off, so a
+ * worker who changed project mid-week is never paid twice. Weekly and monthly
+ * staff earn one fixed share, so any paid run settles their week.
+ */
+export function unpaidHalfDays(
+  payBasis: PayBasis,
+  halfDays: number,
+  paidHalfDays: number
+) {
+  if (!paidHalfDays) return halfDays
+  if (payBasis === "week" || payBasis === "month") return 0
+  return Math.max(0, halfDays - paidHalfDays)
+}

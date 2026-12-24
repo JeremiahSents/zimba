@@ -550,12 +550,40 @@ export async function updateReceiptForOrganization(
   return updated
 }
 
+/**
+ * Returns nothing when this idempotency key has already been saved. A second
+ * submit that overlaps the first waits here until the first one commits.
+ */
 export async function insertReceipt(
   executor: DatabaseExecutor,
   data: typeof expense.$inferInsert
 ) {
-  const [created] = await executor.insert(expense).values(data).returning()
+  const [created] = await executor
+    .insert(expense)
+    .values(data)
+    .onConflictDoNothing({
+      target: [expense.organizationId, expense.idempotencyKey],
+    })
+    .returning()
   return created
+}
+
+export async function findReceiptIdByIdempotencyKey(
+  executor: DatabaseExecutor,
+  organizationId: string,
+  idempotencyKey: string
+) {
+  const [row] = await executor
+    .select({ id: expense.id })
+    .from(expense)
+    .where(
+      and(
+        eq(expense.organizationId, organizationId),
+        eq(expense.idempotencyKey, idempotencyKey)
+      )
+    )
+    .limit(1)
+  return row?.id
 }
 
 export function insertReceiptLine(

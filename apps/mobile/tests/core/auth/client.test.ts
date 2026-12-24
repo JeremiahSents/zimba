@@ -81,6 +81,35 @@ it("never accepts a payload for a different workspace", async () => {
   await expect(loadWorkspace("site")).rejects.toThrow(AccessError)
 })
 
+it("opens a workspace from a server that doesn't send photos yet", async () => {
+  const fetch = setup()
+  await signIn("member@example.com", "password")
+  fetch.mockResolvedValueOnce(
+    Response.json({
+      name: "Site",
+      role: "owner",
+      userName: "Alex",
+      userEmail: "alex@example.com",
+      signInMethods: ["google"],
+      canManageProjects: true,
+      canRecordExpenses: true,
+      slug: "site",
+      viaGrant: false,
+      grantExpiresAt: null,
+      projects: [],
+      canInvite: false,
+      members: [{ id: "m", name: "Alex", role: "owner" }],
+      invitations: [],
+      expenses: [],
+      suppliers: [],
+    })
+  )
+  await expect(loadWorkspace("site")).resolves.toMatchObject({
+    userImage: null,
+    members: [{ id: "m", image: null }],
+  })
+})
+
 it("only restores accessible workspaces for the same account", async () => {
   const email = "one@example.com"
   const workspaces = ["site", "yard"].map((slug) => ({

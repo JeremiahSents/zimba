@@ -3,6 +3,7 @@ import Delete from "@hugeicons/core-free-icons/Delete02Icon"
 import Lock from "@hugeicons/core-free-icons/LockPasswordIcon"
 import Logout from "@hugeicons/core-free-icons/Logout03Icon"
 import Mail from "@hugeicons/core-free-icons/Mail01Icon"
+import Invite from "@hugeicons/core-free-icons/UserAdd01Icon"
 import People from "@hugeicons/core-free-icons/UserGroupIcon"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react-native"
 import { router } from "expo-router"
@@ -10,6 +11,7 @@ import { type ReactNode, useState } from "react"
 import { Alert, Pressable, Text, View } from "react-native"
 import { p } from "@/components/projects/project"
 import { a, Screen } from "@/components/shared/controls"
+import { Photo } from "@/components/shared/photo"
 import { Chevron, colors as c } from "@/components/shared/ui"
 import { useWorkspace } from "@/core/workspace/context"
 import { label } from "@/lib/format"
@@ -76,12 +78,14 @@ export default function Profile() {
               height: 56,
               borderRadius: 28,
               backgroundColor: c.mint,
+              overflow: "hidden",
             },
           ]}
         >
           <Text style={[a.label, { fontSize: 18, color: c.green }]}>
             {initials || "?"}
           </Text>
+          <Photo uri={data.userImage} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[p.title, { fontSize: 20 }]} numberOfLines={1}>
@@ -116,13 +120,19 @@ export default function Profile() {
         />
         <Row
           icon={People}
-          title={data.canInvite ? "Members & invites" : "Members"}
+          title="App members & roles"
           value={String(data.members.length)}
-          onPress={
-            data.canInvite ? () => router.push("/payroll/invite") : undefined
-          }
-          last
+          onPress={() => router.push("/members")}
+          last={!data.canInvite}
         />
+        {data.canInvite && (
+          <Row
+            icon={Invite}
+            title="Invite people"
+            onPress={() => router.push("/members/invite")}
+            last
+          />
+        )}
       </Group>
 
       <View style={{ marginTop: 20, borderTopWidth: 1, borderColor: c.line }}>

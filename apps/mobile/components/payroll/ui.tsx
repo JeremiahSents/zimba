@@ -2,22 +2,35 @@ import type { ReactNode } from "react"
 import { Pressable, Text, View } from "react-native"
 import { p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
+import { Photo } from "@/components/shared/photo"
 import { colors as c } from "@/components/shared/ui"
 import { initials } from "@/lib/payroll"
 
 export const red = "#ac241c"
 export const amber = "#a04f09"
 
-export function Avatar({ name, text }: { name: string; text?: string }) {
+export function Avatar({
+  name,
+  text,
+  image = null,
+}: {
+  name: string
+  text?: string
+  image?: string | null
+}) {
   return (
     <View
-      style={[p.circle, { width: 44, height: 44, borderRadius: 12 }]}
+      style={[
+        p.circle,
+        { width: 44, height: 44, borderRadius: 12, overflow: "hidden" },
+      ]}
       accessibilityElementsHidden
       importantForAccessibility="no"
     >
       <Text style={[a.label, { color: c.muted }]}>
         {text ?? initials(name)}
       </Text>
+      <Photo uri={image} />
     </View>
   )
 }
@@ -26,6 +39,7 @@ export function Avatar({ name, text }: { name: string; text?: string }) {
 export function PersonRow({
   name,
   avatar,
+  image,
   detail,
   amount,
   note,
@@ -35,6 +49,7 @@ export function PersonRow({
 }: {
   name: string
   avatar?: string
+  image?: string | null
   detail: string
   amount?: string
   note?: string
@@ -58,7 +73,7 @@ export function PersonRow({
         },
       ]}
     >
-      <Avatar name={name} text={avatar} />
+      <Avatar name={name} text={avatar} image={image} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[a.label, { fontSize: 15 }]} numberOfLines={1}>
           {name}

@@ -2,13 +2,11 @@ import { router } from "expo-router"
 import { useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import { useSubmission } from "@/components/expenses/fields"
-import { PersonRow } from "@/components/payroll/ui"
 import { p } from "@/components/projects/project"
 import { Action, a, Field, Screen } from "@/components/shared/controls"
 import { colors as c, Missing } from "@/components/shared/ui"
 import { inviteMember } from "@/core/auth/client"
 import { useWorkspace } from "@/core/workspace/context"
-import { label } from "@/lib/format"
 
 const roles = [
   ["owner", "Owner", "Everything, including billing and members"],
@@ -91,17 +89,6 @@ export default function Invite() {
             </Pressable>
           )
         })}
-        <Text style={[p.title, { fontSize: 19, marginTop: 8 }]}>
-          Members · {data.members.length}
-        </Text>
-        {data.members.map((m, i) => (
-          <PersonRow
-            key={m.id}
-            name={m.name}
-            detail={label(m.role)}
-            last={i === data.members.length - 1}
-          />
-        ))}
         {error ? <Text style={a.error}>{error}</Text> : null}
       </View>
       <View style={a.footer}>

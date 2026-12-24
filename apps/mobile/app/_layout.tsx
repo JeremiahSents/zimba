@@ -41,10 +41,6 @@ export default function Layout() {
               options={{ headerShown: false }}
             />
             <Stack.Screen
-              name="expenses/index"
-              options={{ title: "Expenses" }}
-            />
-            <Stack.Screen
               name="expenses/[id]"
               options={{ headerShown: false }}
             />
@@ -54,10 +50,6 @@ export default function Layout() {
             />
             <Stack.Screen
               name="expenses/quick"
-              options={{ headerShown: false }}
-            />
-            <Stack.Screen
-              name="expenses/daily"
               options={{ headerShown: false }}
             />
             <Stack.Screen
@@ -72,13 +64,13 @@ export default function Layout() {
               name="payroll/days"
               options={{ headerShown: false }}
             />
-            <Stack.Screen
-              name="payroll/budget"
-              options={{ headerShown: false }}
-            />
             <Stack.Screen name="profile" options={{ headerShown: false }} />
             <Stack.Screen
-              name="payroll/invite"
+              name="members/index"
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="members/invite"
               options={{ headerShown: false }}
             />
             <Stack.Screen

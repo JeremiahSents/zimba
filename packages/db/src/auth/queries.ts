@@ -48,6 +48,17 @@ export function findAccountStatus(executor: DatabaseExecutor, userId: string) {
     .limit(1)
 }
 
+export function updateUserImage(
+  executor: DatabaseExecutor,
+  userId: string,
+  image: string
+) {
+  return executor
+    .update(user)
+    .set({ image, updatedAt: new Date() })
+    .where(eq(user.id, userId))
+}
+
 export function updateUserName(
   executor: DatabaseExecutor,
   userId: string,

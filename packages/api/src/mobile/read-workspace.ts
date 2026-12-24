@@ -37,6 +37,7 @@ export async function readMobileWorkspaceUseCase(
   return {
     userName: self?.name ?? "",
     userEmail: self?.email ?? "",
+    userImage: self?.image ?? null,
     signInMethods: providers.map((p) => p.providerId),
     role: ctx.role,
     canManageProjects: canManageWorkspace(ctx.role),
@@ -83,7 +84,12 @@ export async function readMobileWorkspaceUseCase(
       expenseCount: Number(s.receiptCount ?? 0),
     })),
     canInvite: ctx.role === "owner" || ctx.role === "site_manager",
-    members: team.members.map(({ id, name, role }) => ({ id, name, role })),
+    members: team.members.map(({ id, name, image, role }) => ({
+      id,
+      name,
+      image,
+      role,
+    })),
     invitations: team.invitations.map(({ id, email, role }) => ({
       id,
       email,

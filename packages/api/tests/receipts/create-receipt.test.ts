@@ -18,6 +18,9 @@ function makeCtx(): WorkspaceContext {
 }
 
 function mockExecutor(overrides: Record<string, unknown> = {}) {
+  const returning = vi
+    .fn()
+    .mockResolvedValue([{ id: "expense-1", paymentStatus: "unpaid" }])
   const base = {
     select: vi.fn().mockReturnValue({
       from: vi.fn().mockReturnValue({
@@ -28,9 +31,8 @@ function mockExecutor(overrides: Record<string, unknown> = {}) {
     }),
     insert: vi.fn().mockReturnValue({
       values: vi.fn().mockReturnValue({
-        returning: vi
-          .fn()
-          .mockResolvedValue([{ id: "expense-1", paymentStatus: "unpaid" }]),
+        returning,
+        onConflictDoNothing: vi.fn().mockReturnValue({ returning }),
       }),
     }),
     update: vi.fn().mockReturnValue({
