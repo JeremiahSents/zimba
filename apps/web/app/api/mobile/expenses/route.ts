@@ -69,7 +69,15 @@ async function handle(request: Request) {
       )
       if (!upload.data) {
         handleActionError(upload.error, "mobile.expenses.upload")
-        return new Response(null, { status: 502 })
+        // The app only shows the reason for a 400. The photo is optional, so
+        // storage being down or full should not stop the expense.
+        return Response.json(
+          {
+            error:
+              "Couldn’t upload the receipt photo. Remove the photo to save the expense without it.",
+          },
+          { status: 400 }
+        )
       }
       const file = await recordUploadedFileUseCase(ctx, {
         key: upload.data.key,

@@ -9,6 +9,9 @@ const backend = vi.hoisted(() => ({
   mobileDocument: vi.fn(),
   after: vi.fn(),
   generateDocumentsInBackground: vi.fn(),
+  requireExpenseWriter: vi.fn(),
+  recordUploadedFileUseCase: vi.fn(),
+  uploadFiles: vi.fn(),
 }))
 vi.mock("@/core/auth/mobile-session", () => ({
   mobileSession: backend.session,
@@ -27,7 +30,12 @@ vi.mock("@workspace/api", () => ({
 vi.mock("@/core/documents/service", () => backend)
 vi.mock("@/core/shared/env", () => ({ env: {} }))
 vi.mock("next/server", () => ({ after: backend.after }))
-vi.mock("uploadthing/server", () => ({}))
+vi.mock("uploadthing/server", () => ({
+  UTApi: class {
+    uploadFiles = backend.uploadFiles
+  },
+  UTFile: class {},
+}))
 const url = "https://example.com/api/mobile/expenses?slug=site"
 const ctx = { organizationId: "resolved" }
 beforeEach(() => {
@@ -60,6 +68,25 @@ it("explains a rejected save without logging it as a failure", async () => {
   expect(response.status).toBe(400)
   expect(await response.json()).toEqual({ error: "Already saved." })
   expect(log).not.toHaveBeenCalled()
+})
+it("explains how to save when the receipt photo can't be stored", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {})
+  backend.uploadFiles.mockResolvedValue({
+    data: null,
+    error: { code: "UPLOAD_FAILED", message: "Failed to upload file" },
+  })
+  const body = new FormData()
+  body.append("photo", new File([new Uint8Array([255, 216, 255])], "r.jpg"))
+  const response = await POST(new Request(url, { method: "POST", body }))
+  expect(response.status).toBe(400)
+  expect(await response.json()).toEqual({
+    error: expect.stringContaining("Remove the photo"),
+  })
+  expect(backend.recordUploadedFileUseCase).not.toHaveBeenCalled()
+  expect(log).toHaveBeenCalledWith(
+    "Zimba operation failed",
+    expect.objectContaining({ operation: "mobile.expenses.upload" })
+  )
 })
 it("requires a mobile session for document access", async () => {
   backend.session.mockResolvedValue(null)
