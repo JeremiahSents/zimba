@@ -1,8 +1,8 @@
 import { randomUUID } from "expo-crypto"
 import { router, useLocalSearchParams } from "expo-router"
 import { useState } from "react"
-import { Pressable, Text, TextInput, View } from "react-native"
-import { Choice, useSubmission } from "@/components/expenses/fields"
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native"
+import { useSubmission } from "@/components/expenses/fields"
 import { Pills, p } from "@/components/projects/project"
 import { Action, a, Screen } from "@/components/shared/controls"
 import { colors as c, Missing } from "@/components/shared/ui"
@@ -112,15 +112,46 @@ export default function QuickExpense() {
             </Pressable>
           ))}
         </View>
-        <Choice
-          title="Project"
-          items={projects}
-          value={projectId}
-          onChange={(id) => {
-            setProject(id)
-            setLine(projects.find((q) => q.id === id)?.lines[0]?.id ?? "")
-          }}
-        />
+        <Text style={p.small}>Project</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, alignItems: "center" }}
+        >
+          {projects.map((q) => {
+            const on = q.id === projectId
+            return (
+              <Pressable
+                key={q.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => {
+                  setProject(q.id)
+                  setLine(q.lines[0]?.id ?? "")
+                }}
+                style={[
+                  p.pill,
+                  {
+                    maxWidth: 220,
+                    backgroundColor: on ? c.ink : "transparent",
+                    borderColor: on ? c.ink : c.line,
+                    borderWidth: 1,
+                  },
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    a.label,
+                    { fontSize: 13, color: on ? "white" : c.ink },
+                  ]}
+                >
+                  {q.name}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </ScrollView>
         <Text
           accessibilityLabel={`${amount.toLocaleString("en-US")} ${project?.currency ?? "UGX"}`}
           style={[

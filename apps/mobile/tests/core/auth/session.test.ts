@@ -75,16 +75,19 @@ it("sends the new token after signing in again", async () => {
   })
 })
 
-it("forgets the token and the snapshots before an offline sign-out fails", async () => {
+it("forgets the token, workspace preference and snapshots before an offline sign-out fails", async () => {
+  await client.rememberWorkspace("member@example.com", "site")
   await loadBoth()
   expect(files.size).toBe(2)
   fetch.mockImplementationOnce(async () => {
     expect(files.size).toBe(0)
     expect(store.has(tokenKey)).toBe(false)
+    expect(store.has(preferenceKey)).toBe(false)
     throw new Error("offline")
   })
   await expect(client.signOut()).rejects.toThrow("offline")
   expect(await client.hasSession()).toBe(false)
+  expect(await client.savedWorkspaceSlug()).toBeUndefined()
 })
 
 it("forgets everything once the account is deleted", async () => {
@@ -110,11 +113,13 @@ it.each<[string, () => Promise<unknown>]>([
   ["downloadPayrollPdf", () => client.downloadPayrollPdf("site", "run")],
   ["deleteAccount", () => client.deleteAccount()],
 ])("ends the session when %s gets a 401", async (_, call) => {
+  await client.rememberWorkspace("member@example.com", "site")
   await loadBoth()
   fetch.mockResolvedValueOnce(status(401))
   await expect(call()).rejects.toThrow(client.SessionError)
   expect(await client.hasSession()).toBe(false)
   expect(store.has(tokenKey)).toBe(false)
+  expect(store.has(preferenceKey)).toBe(false)
   expect(files.size).toBe(0)
 })
 

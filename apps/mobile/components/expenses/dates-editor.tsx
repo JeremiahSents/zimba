@@ -29,8 +29,8 @@ export function DatesEditor({
       date,
       dueDate: deadline || undefined,
     })
-    close()
     await afterSave()
+    close()
   }
   return (
     <View

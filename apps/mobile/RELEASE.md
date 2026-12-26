@@ -1,4 +1,4 @@
-# Zimba 1.0.0 release checklist
+# Zimba 1.1.0 release checklist
 
 [Expo project](https://expo.dev/accounts/sentszeus/projects/zimba) · [Credentials](https://expo.dev/accounts/sentszeus/projects/zimba/credentials) · [Builds](https://expo.dev/accounts/sentszeus/projects/zimba/builds) · [Submissions](https://expo.dev/accounts/sentszeus/projects/zimba/submissions)
 

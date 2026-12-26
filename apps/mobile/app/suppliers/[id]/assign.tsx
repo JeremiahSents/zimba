@@ -31,8 +31,8 @@ export default function AssignSupplier() {
       projectId: project,
       lineIds: lines,
     })
-    router.back()
     await afterSave()
+    router.back()
   }
   return (
     <Screen

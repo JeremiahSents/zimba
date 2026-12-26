@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Pressable, ScrollView, Text, View } from "react-native"
 import { p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
@@ -44,6 +44,12 @@ export function Choice({
 }) {
   const [open, show] = useState(false)
   const [query, search] = useState("")
+  const itemIds = items.map((i) => i.id).join("\0")
+  useEffect(() => {
+    void itemIds
+    show(false)
+    search("")
+  }, [itemIds])
   function toggle(next: boolean) {
     show(next)
     search("")

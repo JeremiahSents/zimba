@@ -2,7 +2,7 @@
   "expo": {
     "name": "Zimba",
     "slug": "zimba",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "ios": {
       "bundleIdentifier": "com.sentsafrica.zimba",
       "usesAppleSignIn": true,

@@ -44,7 +44,10 @@ async function readToken() {
 async function forgetSession() {
   session = Promise.resolve(null)
   snapshots.clear()
-  await SecureStore.deleteItemAsync(key)
+  await Promise.all([
+    SecureStore.deleteItemAsync(key),
+    SecureStore.deleteItemAsync(preferenceKey),
+  ])
 }
 export async function hasSession() {
   return Boolean(await currentSession())
@@ -237,7 +240,6 @@ export async function deleteAccount() {
     )
   }
   await forgetSession()
-  await SecureStore.deleteItemAsync(preferenceKey)
 }
 
 async function workspaceRequest(path: string, change?: MobileProjectChange) {

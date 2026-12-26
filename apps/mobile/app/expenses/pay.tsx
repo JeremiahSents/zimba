@@ -79,8 +79,8 @@ function PaymentForm({ rows }: { rows: Receipt[] }) {
         ? { action: "settle", entries, ...common }
         : { action: "payment", ...first, amountCents: cents(amount), ...common }
     )
-    router.back()
     await afterSave()
+    router.back()
   }
   return (
     <Screen

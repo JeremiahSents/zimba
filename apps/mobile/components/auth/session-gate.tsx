@@ -13,6 +13,7 @@ import {
   AccessError,
   deleteAccount,
   listWorkspaces,
+  loadWorkspace,
   rememberWorkspace,
   SessionError,
   signIn,
@@ -28,13 +29,14 @@ import {
 import { WorkspaceContext } from "@/core/workspace/context"
 import {
   cachedWorkspace,
+  type Load,
   latestWins,
   launch,
   type OpenWorkspace,
   openWorkspace,
   resumeAccount,
+  startLoad,
   startWorkspace,
-  type WorkspaceLoads,
 } from "@/core/workspace/load"
 import { Login } from "./login"
 import { WorkspacePicker } from "./workspace-picker"
@@ -99,7 +101,13 @@ export function SessionGate({ children }: { children: ReactNode }) {
   )
   /** Updates the open workspace in place once `loads` arrive. */
   const update = useCallback(
-    async (loads: WorkspaceLoads, background: boolean) => {
+    async (
+      loads: {
+        workspace: Load<OpenWorkspace["data"]>
+        payroll?: OpenWorkspace["payrollLoad"]
+      },
+      background: boolean
+    ) => {
       const current = visit.current
       if (!current) return
       loadedAt.current = Date.now()
@@ -108,13 +116,22 @@ export function SessionGate({ children }: { children: ReactNode }) {
         (data) => {
           if (visit.current !== current) return
           loadedAt.current = Date.now()
-          setScreen({ kind: "ready", data, payrollLoad: loads.payroll })
+          setScreen((prev) =>
+            prev.kind === "ready"
+              ? {
+                  kind: "ready",
+                  data,
+                  payrollLoad: loads.payroll ?? prev.payrollLoad,
+                }
+              : prev
+          )
         },
         (error) => {
           if (visit.current !== current) return
           loadedAt.current = 0
-          if (!background || error instanceof SessionError) show(failure(error))
+          if (error instanceof SessionError) show(failure(error))
           else if (error instanceof AccessError) void run(resumeAccount)
+          else if (!background) show(failure(error))
         }
       )
     },
@@ -127,8 +144,14 @@ export function SessionGate({ children }: { children: ReactNode }) {
     },
     [update]
   )
-  const refresh = useCallback(() => void reload(false), [reload])
-  const afterSave = useCallback(() => reload(false), [reload])
+  const refresh = useCallback(() => void reload(true), [reload])
+  const afterSave = useCallback(async () => {
+    if (visit.current)
+      await update(
+        { workspace: startLoad(loadWorkspace(visit.current.slug)) },
+        false
+      )
+  }, [update])
   const choose = useCallback(
     () =>
       run(async () => ({ kind: "picker", account: await listWorkspaces() })),
