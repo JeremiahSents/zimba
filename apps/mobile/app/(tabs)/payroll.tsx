@@ -3,6 +3,12 @@ import Calendar from "@hugeicons/core-free-icons/Calendar03Icon"
 import Clock from "@hugeicons/core-free-icons/Clock01Icon"
 import Invoice from "@hugeicons/core-free-icons/Invoice01Icon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
+import {
+  type PeriodType,
+  payPeriodOf,
+  periodName,
+  periodRange,
+} from "@workspace/api/schemas"
 import { router, useLocalSearchParams } from "expo-router"
 import { ActivityIndicator, Pressable, Text, View } from "react-native"
 import { useSubmission } from "@/components/expenses/fields"
@@ -17,7 +23,7 @@ import { colors as c } from "@/components/shared/ui"
 import { ViewTabs } from "@/components/shared/view-tabs"
 import { usePayroll } from "@/core/payroll/context"
 import { useWorkspace } from "@/core/workspace/context"
-import { thisWeek, weekLabel, weekNumber } from "@/lib/payroll"
+import { today } from "@/lib/ledger"
 
 type PayrollView = "crew" | "runs" | "budget"
 
@@ -29,10 +35,15 @@ export default function Payroll() {
   const show = (key: PayrollView) => router.setParams({ view: key })
   const opener = usePayRunOpener()
   const retry = useSubmission()
-  const week = thisWeek()
+  const week = payPeriodOf("weekly", today())
+  const month = payPeriodOf("monthly", today())
   const hasCrew = Boolean(payroll.data?.workers.some((w) => !w.archived))
-  const due = payroll.weeks.filter((w) => w.status === "due")
-  const missed = payroll.weeks.filter((w) => w.status === "missed")
+  const due = payroll.periods.filter((w) => w.status === "due")
+  const missed = payroll.periods.filter((w) => w.status === "missed")
+  const owed = (type: PeriodType) =>
+    due
+      .filter((w) => w.periodType === type)
+      .reduce((sum, w) => sum + w.amount, 0)
   const waiting = [...due, ...missed]
   const summary = [
     due.length && `${due.length} pay ${due.length === 1 ? "run" : "runs"} due`,
@@ -61,12 +72,15 @@ export default function Payroll() {
           </View>
           <View style={{ gap: 4 }}>
             <Text style={p.small}>
-              Owed this week · Week {weekNumber(week)} · {weekLabel(week)}
+              Owed this week · {periodName(week)} · {periodRange(week)}
             </Text>
-            <Big
-              value={compact(due.reduce((sum, w) => sum + w.amount, 0))}
-              unit="UGX"
-            />
+            <Big value={compact(owed("weekly"))} unit="UGX" />
+            {owed("monthly") > 0 && (
+              <Text style={p.small}>
+                Monthly staff · {periodName(month)} ·{" "}
+                <Text style={a.label}>UGX {compact(owed("monthly"))}</Text>
+              </Text>
+            )}
             {summary !== "" && (
               <View style={[p.row, { gap: 6 }]}>
                 <HugeiconsIcon

@@ -9,6 +9,8 @@ import {
   mobilePayrollSchema,
   mobileWorkspaceSchema,
   mobileWorkspacesSchema,
+  type ProjectReportInput,
+  reportQuery,
 } from "@workspace/api/schemas"
 import * as SecureStore from "expo-secure-store"
 import type { SocialIdentity } from "./social"
@@ -230,6 +232,21 @@ export async function saveProject(slug: string, change: MobileProjectChange) {
     throw new Error("Could not confirm the save.")
   return result.projectId as string
 }
+/** Adds a budget line to a project and returns its id, ready to select. */
+export async function createBudgetLine(
+  slug: string,
+  projectId: string,
+  line: { name: string; budget: number }
+) {
+  const result = await workspaceRequest(`?slug=${encodeURIComponent(slug)}`, {
+    action: "addLine",
+    projectId,
+    line,
+  })
+  if (typeof result?.lineId !== "string")
+    throw new Error("Could not confirm the save.")
+  return result.lineId as string
+}
 
 export async function expenseRequest(
   slug: string,
@@ -347,31 +364,41 @@ export async function inviteMember(
   )
 }
 
-export async function downloadReport(
-  slug: string,
-  input: { projectId: string; from: string; to: string; sections: string[] }
-) {
+async function downloadPdf(path: string, failure: string) {
   const token = await SecureStore.getItemAsync(key)
   if (!token) throw new SessionError("Sign in again.")
-  const query = new URLSearchParams({
-    slug,
-    project: input.projectId,
-    from: input.from,
-    to: input.to,
-    sections: input.sections.join(","),
-  })
-  const response = await request(`/api/mobile/report?${query}`, {
+  const response = await request(path, {
     headers: { Authorization: `Bearer ${token}` },
   })
   if (response.status === 401)
     throw new SessionError("Your session ended. Sign in again.")
   if (!response.ok) {
     const result = await response.json().catch(() => null)
-    throw new Error(
-      typeof result?.error === "string"
-        ? result.error
-        : "Couldn’t create the report. Please try again."
-    )
+    throw new Error(typeof result?.error === "string" ? result.error : failure)
   }
   return response.arrayBuffer()
+}
+
+export function downloadReport(slug: string, input: ProjectReportInput) {
+  return downloadPdf(
+    `/api/mobile/report?slug=${encodeURIComponent(slug)}&${reportQuery(input)}`,
+    "Couldn’t create the report. Please try again."
+  )
+}
+
+/** The group sheet for a pay run, or one worker's payslip. */
+export function downloadPayrollPdf(
+  slug: string,
+  payRunId: string,
+  workerId?: string
+) {
+  const query = new URLSearchParams({
+    slug,
+    payRunId,
+    ...(workerId ? { workerId } : {}),
+  })
+  return downloadPdf(
+    `/api/mobile/payroll/pdf?${query}`,
+    "Couldn’t create the PDF. Please try again."
+  )
 }

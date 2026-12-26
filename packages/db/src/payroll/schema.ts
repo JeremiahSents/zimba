@@ -24,6 +24,10 @@ export const worker = pgTable("worker", {
   projectId: varchar("project_id")
     .notNull()
     .references(() => project.id, { onDelete: "cascade" }),
+  /** The line this worker's pay runs are charged to unless the run says otherwise. */
+  budgetItemId: varchar("budget_item_id").references(() => budgetItem.id, {
+    onDelete: "set null",
+  }),
   name: text("name").notNull(),
   trade: text("trade").notNull(),
   phone: text("phone"),
@@ -66,7 +70,7 @@ export const attendance = pgTable(
   (t) => [uniqueIndex("attendance_worker_date_idx").on(t.workerId, t.date)]
 )
 
-/** A week of wages for one project. Paying it writes an expense on its budget line. */
+/** A week or month of wages for one project. Paying it writes an expense on its budget line. */
 export const payRun = pgTable(
   "pay_run",
   {
@@ -82,6 +86,8 @@ export const payRun = pgTable(
     budgetItemId: varchar("budget_item_id")
       .notNull()
       .references(() => budgetItem.id, { onDelete: "restrict" }),
+    /** weekly | monthly */
+    periodType: varchar("period_type").notNull().default("weekly"),
     periodStart: date("period_start").notNull(),
     periodEnd: date("period_end").notNull(),
     /** draft | paid */
@@ -102,7 +108,11 @@ export const payRun = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("pay_run_project_period_idx").on(t.projectId, t.periodStart),
+    uniqueIndex("pay_run_project_period_idx").on(
+      t.projectId,
+      t.periodType,
+      t.periodStart
+    ),
   ]
 )
 

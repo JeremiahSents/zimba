@@ -1,16 +1,19 @@
-import type { PayBasis } from "@workspace/api/schemas"
+import { type PayBasis, rateLabel, workerLine } from "@workspace/api/schemas"
 import { router, useLocalSearchParams } from "expo-router"
 import { useState } from "react"
 import { Text, View } from "react-native"
 import { Choice, useSubmission } from "@/components/expenses/fields"
-import { Callout, Segmented } from "@/components/payroll/ui"
+import { BudgetLineField } from "@/components/payroll/budget-line-field"
+import { Segmented } from "@/components/payroll/ui"
+import { p } from "@/components/projects/project"
 import { Action, a, Field, Screen } from "@/components/shared/controls"
+import { DateField } from "@/components/shared/date-picker"
 import { Missing } from "@/components/shared/ui"
 import { savePayroll } from "@/core/auth/client"
 import { usePayroll } from "@/core/payroll/context"
 import { useWorkspace } from "@/core/workspace/context"
 import { today } from "@/lib/ledger"
-import { bases, labourLine, unitOf } from "@/lib/payroll"
+import { bases, unitOf } from "@/lib/payroll"
 
 const trades = [
   "Foreman",
@@ -48,17 +51,14 @@ export default function EditWorker() {
         : (projects[0]?.id ?? ""))
   )
   const [start, setStart] = useState(existing?.startDate ?? today())
+  const [chosenLine, setLine] = useState(existing?.budgetItemId ?? null)
   const { run, busy, error } = useSubmission()
   if (!data.canRecordExpenses || (params.id && !existing)) return <Missing />
   const project = projects.find((q) => q.id === projectId)
-  const line = project ? labourLine(project) : undefined
+  const lineId =
+    workerLine({ budgetItemId: chosenLine }, project?.lines ?? [])?.id ?? null
   const amount = Number(rate.replaceAll(",", ""))
-  const valid =
-    name.trim() &&
-    trade &&
-    project &&
-    amount > 0 &&
-    /^\d{4}-\d{2}-\d{2}$/.test(start)
+  const valid = name.trim() && trade && project && amount > 0
 
   function save() {
     run(async () => {
@@ -68,6 +68,7 @@ export default function EditWorker() {
         id: existing?.id,
         details: {
           projectId: project.id,
+          budgetItemId: lineId,
           name: name.trim(),
           trade,
           phone: phone.trim() || null,
@@ -116,11 +117,7 @@ export default function EditWorker() {
         </View>
         <View style={{ gap: 6 }}>
           <Text style={a.label}>Paid per</Text>
-          <Segmented
-            items={bases.map((b) => ({ key: b.key, label: b.label.slice(4) }))}
-            value={basis}
-            onChange={setBasis}
-          />
+          <Segmented items={bases} value={basis} onChange={setBasis} />
         </View>
         <Field
           label={`Rate (${project?.currency ?? "UGX"} per ${unitOf(basis)})`}
@@ -129,24 +126,37 @@ export default function EditWorker() {
           keyboardType="number-pad"
           placeholder="50,000"
         />
+        <Text style={[p.small, { marginTop: -8 }]}>
+          {amount > 0
+            ? `${rateLabel({ payBasis: basis, rate: amount })}. `
+            : ""}
+          {basis === "month"
+            ? "Paid on monthly runs, counting 26 working days."
+            : basis === "week"
+              ? "Paid on weekly runs, counting 6 working days."
+              : "Paid on weekly runs."}
+        </Text>
         <Choice
           title="Project"
           items={projects}
           value={projectId}
-          onChange={setProject}
+          onChange={(id) => {
+            setProject(id)
+            setLine(null)
+          }}
         />
-        <Field
-          label="Start date"
-          value={start}
-          onChangeText={setStart}
-          placeholder="YYYY-MM-DD"
-        />
+        <DateField label="Start date" value={start} onChange={setStart} />
         {project && (
-          <Callout title={`Charged to ${line?.name ?? "a budget line"}.`}>
-            {line
-              ? "Wages count against this project's labour budget line."
-              : "This project has no line named Labour. You'll choose one on the first pay run."}
-          </Callout>
+          <View style={{ gap: 6 }}>
+            <BudgetLineField
+              project={project}
+              value={lineId ?? ""}
+              onChange={setLine}
+            />
+            <Text style={p.small}>
+              New pay runs start on this line. You can change it on the run.
+            </Text>
+          </View>
         )}
         {error ? (
           <Text accessibilityRole="alert" style={a.error}>

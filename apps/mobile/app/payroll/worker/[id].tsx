@@ -1,10 +1,24 @@
 import Calendar from "@hugeicons/core-free-icons/Calendar03Icon"
 import Call from "@hugeicons/core-free-icons/Call02Icon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
+import {
+  daysText,
+  owed,
+  periodName,
+  periodRange,
+  rateLabel,
+  workerLine,
+} from "@workspace/api/schemas"
 import { router, useLocalSearchParams } from "expo-router"
 import { Alert, Linking, Pressable, Text, View } from "react-native"
 import { useSubmission } from "@/components/expenses/fields"
-import { Avatar, amber, Big, PersonRow } from "@/components/payroll/ui"
+import {
+  Avatar,
+  Big,
+  PeriodBadge,
+  PersonRow,
+  RowAction,
+} from "@/components/payroll/ui"
 import { compact, Dashboard, p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { colors as c, Missing } from "@/components/shared/ui"
@@ -12,14 +26,9 @@ import { savePayroll } from "@/core/auth/client"
 import { usePayroll } from "@/core/payroll/context"
 import { useWorkspace } from "@/core/workspace/context"
 import { day, label } from "@/lib/format"
-import {
-  daysText,
-  owed,
-  thisWeek,
-  unitOf,
-  weekLabel,
-  weekNumber,
-} from "@/lib/payroll"
+import { today } from "@/lib/ledger"
+import { currentPeriod } from "@/lib/payroll"
+import { sharePayslipPdf } from "@/lib/share-pdf"
 
 export default function WorkerDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -29,17 +38,15 @@ export default function WorkerDetail() {
   const worker = payroll.data?.workers.find((w) => w.id === id)
   if (!payroll.data || !worker) return <Missing />
   const project = data.projects.find((q) => q.id === worker.projectId)
-  const week = thisWeek()
-  const current = owed(payroll.data, worker, week)
-  const history = payroll.data.payRuns
-    .map((r) => ({ run: r, line: r.lines.find((l) => l.workerId === id) }))
-    .filter((x): x is { run: typeof x.run; line: NonNullable<typeof x.line> } =>
-      Boolean(x.line)
-    )
-  const year = week.slice(0, 4)
-  const paidThisYear = history.filter(
-    (x) => x.run.status === "paid" && x.run.periodStart.startsWith(year)
-  )
+  const period = currentPeriod(worker)
+  const current = owed(payroll.data, worker, period)
+  // Paid runs only: a draft keeps whatever it held when it was last opened.
+  const history = payroll.data.payRuns.flatMap((r) => {
+    const line = r.lines.find((l) => l.workerId === id)
+    return r.status === "paid" && line ? [{ run: r, line }] : []
+  })
+  const year = today().slice(0, 4)
+  const paidThisYear = history.filter((x) => x.run.periodStart.startsWith(year))
   const paidTotal = paidThisYear.reduce(
     (s, x) => s + x.line.gross - x.line.advance,
     0
@@ -90,12 +97,9 @@ export default function WorkerDetail() {
           <View style={[p.between, { alignItems: "flex-end" }]}>
             <View>
               <Text style={p.small}>
-                Owed this week
-                {worker.payBasis === "day" || worker.payBasis === "task"
-                  ? ` · ${daysText(current.halfDays)}`
-                  : ""}
+                Owed for {periodName(period)} · {daysText(current.halfDays)}
               </Text>
-              <Big value={current.amount.toLocaleString("en-US")} />
+              <Big value={Math.round(current.amount).toLocaleString("en-US")} />
             </View>
             <View
               style={{
@@ -106,13 +110,14 @@ export default function WorkerDetail() {
             >
               <Text style={p.small}>Paid in {year}</Text>
               <Text style={a.label}>
-                {compact(paidTotal)} · {paidThisYear.length} weeks
+                {compact(paidTotal)} · {paidThisYear.length}{" "}
+                {paidThisYear.length === 1 ? "payment" : "payments"}
               </Text>
             </View>
           </View>
           <Text style={p.small}>
-            {worker.rate.toLocaleString("en-US")} per {unitOf(worker.payBasis)}{" "}
-            · paid weekly
+            {rateLabel(worker)} · charged to{" "}
+            {workerLine(worker, project?.lines ?? [])?.name ?? "no budget line"}
           </Text>
           <View style={[p.row, { gap: 10 }]}>
             {worker.phone && (
@@ -146,33 +151,49 @@ export default function WorkerDetail() {
       <Text style={[p.title, { fontSize: 19 }]}>Payments</Text>
       {!history.length && (
         <Text style={a.copy}>
-          No pay runs yet. Wages show here once a week is paid.
+          No payments yet. Wages show here once a week or month is paid.
         </Text>
       )}
       {history.map(({ run: r, line }, i) => (
-        <PersonRow
+        <View
           key={r.id}
-          avatar={String(weekNumber(r.periodStart))}
-          name={`Week ${weekNumber(r.periodStart)} · ${weekLabel(r.periodStart)}`}
-          detail={
-            r.status === "paid"
-              ? [label(r.method ?? ""), r.reference].filter(Boolean).join(" · ")
-              : line.payBasis === "day" || line.payBasis === "task"
-                ? daysText(line.halfDays)
-                : "Fixed pay"
-          }
-          amount={(line.gross - line.advance).toLocaleString("en-US")}
-          note={
-            r.status === "paid"
-              ? line.advance
+          style={{
+            borderBottomWidth: i === history.length - 1 ? 0 : 1,
+            borderColor: c.line,
+            paddingBottom: 12,
+          }}
+        >
+          <PersonRow
+            name={periodRange(r)}
+            badge={<PeriodBadge period={r} />}
+            detail={[
+              daysText(line.halfDays),
+              label(r.method ?? ""),
+              r.reference,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            amount={Math.round(line.gross - line.advance).toLocaleString(
+              "en-US"
+            )}
+            note={
+              line.advance
                 ? `Paid · −${line.advance.toLocaleString("en-US")} advance`
                 : "Paid"
-              : "Not paid"
-          }
-          noteColor={r.status === "paid" ? c.green : amber}
-          last={i === history.length - 1}
-          onPress={() => router.push(`/payroll/run/${r.id}`)}
-        />
+            }
+            noteColor={c.green}
+            last
+            onPress={() => router.push(`/payroll/run/${r.id}`)}
+          />
+          <View style={{ flexDirection: "row", paddingLeft: 56 }}>
+            <RowAction
+              label="Payslip PDF"
+              hint={`Share payslip for ${periodName(r)}`}
+              disabled={busy}
+              onPress={() => run(() => sharePayslipPdf(data.slug, r, worker))}
+            />
+          </View>
+        </View>
       ))}
       {error ? <Text style={a.error}>{error}</Text> : null}
       {data.canRecordExpenses && !worker.archived && (

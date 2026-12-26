@@ -127,21 +127,30 @@ export function listPayRunLines(db: DatabaseExecutor, organizationId: string) {
     .where(eq(payRunLine.organizationId, organizationId))
 }
 
-/** What paid runs on any project already covered for each worker in a week. */
+/** Wages already paid to each worker, on any project, by runs that touch these dates. */
 export function listPaidHalfDays(
   db: DatabaseExecutor,
   organizationId: string,
-  periodStart: string
+  from: string,
+  to: string
 ) {
   return db
-    .select({ workerId: payRunLine.workerId, halfDays: payRunLine.halfDays })
+    .select({
+      workerId: payRunLine.workerId,
+      halfDays: payRunLine.halfDays,
+      projectId: payRun.projectId,
+      periodType: payRun.periodType,
+      periodStart: payRun.periodStart,
+      periodEnd: payRun.periodEnd,
+    })
     .from(payRunLine)
     .innerJoin(payRun, eq(payRun.id, payRunLine.payRunId))
     .where(
       and(
         eq(payRun.organizationId, organizationId),
-        eq(payRun.periodStart, periodStart),
-        eq(payRun.status, "paid")
+        eq(payRun.status, "paid"),
+        lte(payRun.periodStart, to),
+        gte(payRun.periodEnd, from)
       )
     )
 }
@@ -164,6 +173,7 @@ export function findPayRunForPeriod(
   db: DatabaseExecutor,
   organizationId: string,
   projectId: string,
+  periodType: string,
   periodStart: string
 ) {
   return db
@@ -173,6 +183,7 @@ export function findPayRunForPeriod(
       and(
         eq(payRun.organizationId, organizationId),
         eq(payRun.projectId, projectId),
+        eq(payRun.periodType, periodType),
         eq(payRun.periodStart, periodStart)
       )
     )

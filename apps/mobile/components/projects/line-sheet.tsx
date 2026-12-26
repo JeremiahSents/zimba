@@ -12,6 +12,7 @@ export function LineSheet({
   currency,
   save,
   initial,
+  suggested,
   remove,
 }: {
   close: () => void
@@ -19,9 +20,11 @@ export function LineSheet({
   currency: string
   save: (line: Line) => Promise<void>
   initial?: Line
+  /** Fills in the name when only this one line is wanted. */
+  suggested?: string
   remove?: () => void
 }) {
-  const [name, setName] = useState(initial?.name ?? "")
+  const [name, setName] = useState(initial?.name ?? suggested ?? "")
   const [amount, setAmount] = useState(initial ? String(initial.budget) : "")
   const [error, fail] = useState("")
   const [busy, setBusy] = useState(false)
@@ -74,33 +77,37 @@ export function LineSheet({
           {money(sum, currency)}
         </Text>
       )}
-      <Text style={[p.small, { letterSpacing: 0.5 }]}>
-        OR PICK A COMMON LINE
-      </Text>
-      <View style={[p.row, { flexWrap: "wrap" }]}>
-        {[
-          "Site preparation",
-          "Foundation",
-          "Walling & frame",
-          "Roofing",
-          "Labour",
-          "Plumbing",
-          "Electrical",
-          "Permits & fees",
-          "Contingency",
-        ].map((n) => (
-          <Pressable
-            key={n}
-            onPress={() => setName(n)}
-            style={[p.pill, { borderWidth: 1, borderColor: c.line }]}
-          >
-            <Text style={a.label}>
-              <Text style={{ color: c.green }}>＋ </Text>
-              {n}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      {!suggested && (
+        <>
+          <Text style={[p.small, { letterSpacing: 0.5 }]}>
+            OR PICK A COMMON LINE
+          </Text>
+          <View style={[p.row, { flexWrap: "wrap" }]}>
+            {[
+              "Site preparation",
+              "Foundation",
+              "Walling & frame",
+              "Roofing",
+              "Labour",
+              "Plumbing",
+              "Electrical",
+              "Permits & fees",
+              "Contingency",
+            ].map((n) => (
+              <Pressable
+                key={n}
+                onPress={() => setName(n)}
+                style={[p.pill, { borderWidth: 1, borderColor: c.line }]}
+              >
+                <Text style={a.label}>
+                  <Text style={{ color: c.green }}>＋ </Text>
+                  {n}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      )}
       {error && <Text style={a.error}>{error}</Text>}
       <Action
         label={busy ? "Saving…" : initial ? "Save changes" : "Add line"}
@@ -110,7 +117,8 @@ export function LineSheet({
       {remove ? (
         <Action label="Remove line" quiet onPress={remove} />
       ) : (
-        !initial && (
+        !initial &&
+        !suggested && (
           <Action
             quiet
             label="Add and start another"

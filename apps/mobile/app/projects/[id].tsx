@@ -1,4 +1,5 @@
 import Arrow from "@hugeicons/core-free-icons/ArrowLeft01Icon"
+import Report from "@hugeicons/core-free-icons/ChartHistogramIcon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
 import { router, useLocalSearchParams } from "expo-router"
 import { useState } from "react"
@@ -44,6 +45,20 @@ export default function ProjectDetail() {
               }
             >
               <HugeiconsIcon icon={Arrow} size={22} color={c.ink} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Creates a PDF report for this project"
+              style={[p.pill, { marginLeft: "auto", minHeight: 40 }]}
+              onPress={() =>
+                router.push({
+                  pathname: "/documents/report",
+                  params: { project: id },
+                })
+              }
+            >
+              <HugeiconsIcon icon={Report} size={18} color={c.ink} />
+              <Text style={a.label}>Report</Text>
             </Pressable>
             {canEdit && (
               <Text

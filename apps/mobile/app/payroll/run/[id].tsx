@@ -1,9 +1,26 @@
+import {
+  daysText,
+  netOf,
+  type PayPeriod,
+  periodName,
+  periodRange,
+  rateLabel,
+} from "@workspace/api/schemas"
 import { randomUUID } from "expo-crypto"
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useState } from "react"
 import { ActivityIndicator, Text, View } from "react-native"
 import { useSubmission } from "@/components/expenses/fields"
-import { Bar, Big, PersonRow, red, Segmented } from "@/components/payroll/ui"
+import { BudgetLineField } from "@/components/payroll/budget-line-field"
+import {
+  Bar,
+  Big,
+  PeriodBadge,
+  PersonRow,
+  RowAction,
+  red,
+  Segmented,
+} from "@/components/payroll/ui"
 import {
   compact,
   Dashboard,
@@ -12,14 +29,14 @@ import {
   Sheet,
 } from "@/components/projects/project"
 import { Action, a, Field } from "@/components/shared/controls"
+import { DateField } from "@/components/shared/date-picker"
 import { Badge, colors as c, Missing } from "@/components/shared/ui"
 import { savePayroll } from "@/core/auth/client"
 import { usePayroll } from "@/core/payroll/context"
 import { useWorkspace } from "@/core/workspace/context"
 import { day, label, money } from "@/lib/format"
 import { today } from "@/lib/ledger"
-import { daysText, net, unitOf, weekLabel, weekNumber } from "@/lib/payroll"
-import { sharePdf } from "@/lib/share-pdf"
+import { sharePayRunPdf, sharePayslipPdf } from "@/lib/share-pdf"
 
 type Method = "cash" | "mobile_money" | "bank"
 const methods: { key: Method; label: string }[] = [
@@ -35,27 +52,48 @@ export default function PayRunScreen() {
   const run = payroll.data?.payRuns.find((r) => r.id === id)
   const [sheet, show] = useState<"" | "pay" | string>("")
   const submission = useSubmission()
-  const refreshed = useRef(false)
+  const [ready, setReady] = useState(false)
+  const [stale, setStale] = useState("")
 
-  // Coming back from "Edit days" rebuilds a draft from the latest attendance.
-  // Depends on plain values: every refresh makes a new `run`, which would loop.
-  const { projectId, lineId, periodStart, status } = run ?? {}
+  // A draft is rebuilt from the latest attendance every time it comes into
+  // view, and can't be paid until that's done. The effect depends on plain
+  // values because every refresh makes a new `run`, which would loop.
+  const { projectId, lineId, periodType, periodStart, status } = run ?? {}
+  const { refresh } = payroll
+  const canEdit = data.canRecordExpenses && status === "draft"
   useFocusEffect(
     useCallback(() => {
-      if (!projectId || !lineId || !periodStart || status === "paid") return
-      if (!refreshed.current) {
-        refreshed.current = true
+      if (!canEdit || !projectId || !lineId || !periodType || !periodStart)
         return
-      }
-      void savePayroll(data.slug, {
+      let current = true
+      setReady(false)
+      setStale("")
+      savePayroll(data.slug, {
         action: "prepare",
         projectId,
         lineId,
-        weekStart: periodStart,
+        periodType,
+        periodStart,
       })
-        .then(payroll.refresh)
-        .catch(() => undefined)
-    }, [projectId, lineId, periodStart, status, data.slug, payroll.refresh])
+        .then(refresh)
+        .then(() => current && setReady(true))
+        .catch(
+          (e) =>
+            current &&
+            setStale(e instanceof Error ? e.message : "Check your connection.")
+        )
+      return () => {
+        current = false
+      }
+    }, [
+      canEdit,
+      projectId,
+      lineId,
+      periodType,
+      periodStart,
+      data.slug,
+      refresh,
+    ])
   )
 
   if (!payroll.data)
@@ -65,10 +103,12 @@ export default function PayRunScreen() {
   const line = project?.lines.find((l) => l.id === run.lineId)
   const currency = project?.currency ?? "UGX"
   const workers = new Map(payroll.data.workers.map((w) => [w.id, w]))
-  const total = net(run)
+  const total = netOf(run)
   const gross = run.lines.reduce((s, l) => s + l.gross, 0)
   const advances = run.lines.reduce((s, l) => s + l.advance, 0)
   const paid = run.status === "paid"
+  const sharing = submission.busy
+  const workerCount = `${run.lines.length} ${run.lines.length === 1 ? "worker" : "workers"}`
   const after = line
     ? { budget: line.budget, spent: line.spent + (paid ? 0 : total) }
     : undefined
@@ -86,29 +126,32 @@ export default function PayRunScreen() {
             >
               ‹ Back
             </Text>
-            <Text style={a.label}>
-              Pay run · Week {weekNumber(run.periodStart)}
-            </Text>
+            <Text style={a.label}>Pay run</Text>
             <Text
               accessibilityRole="button"
-              style={[p.link, { opacity: paid && run.expenseId ? 1 : 0 }]}
-              disabled={!paid || !run.expenseId || submission.busy}
+              accessibilityHint="Shares the payroll sheet for the whole crew"
+              style={[p.link, { opacity: sharing ? 0.5 : 1 }]}
+              disabled={sharing}
               onPress={() =>
-                run.expenseId &&
-                submission.run(() => sharePdf(data.slug, run.expenseId ?? ""))
+                submission.run(() =>
+                  sharePayRunPdf(data.slug, run, project?.name)
+                )
               }
             >
-              PDF
+              Group PDF
             </Text>
           </View>
           <View style={p.between}>
             <Text style={[p.small, { flex: 1 }]}>
-              {project?.name} · {weekLabel(run.periodStart)} ·{" "}
-              {run.lines.length} workers
+              {project?.name} · {periodRange(run)} · {workerCount}
             </Text>
             <Badge status={paid ? "paid" : "not_paid"} />
           </View>
-          <Big value={total.toLocaleString("en-US")} unit={currency} />
+          <PeriodBadge period={run} />
+          <Big
+            value={Math.round(total).toLocaleString("en-US")}
+            unit={currency}
+          />
           <Text style={p.small}>
             {paid
               ? `Paid ${run.paidAt ? day(run.paidAt) : ""} · ${label(run.method ?? "")}${run.reference ? ` · ${run.reference}` : ""}${run.paidBy ? ` · by ${run.paidBy}` : ""}`
@@ -137,15 +180,33 @@ export default function PayRunScreen() {
         </>
       }
     >
+      {canEdit && project && (
+        <BudgetLineField
+          project={project}
+          value={run.lineId ?? ""}
+          onChange={(chosen) =>
+            submission.run(async () => {
+              await savePayroll(data.slug, {
+                action: "prepare",
+                projectId: run.projectId,
+                lineId: chosen,
+                periodType: run.periodType,
+                periodStart: run.periodStart,
+              })
+              await refresh()
+            })
+          }
+        />
+      )}
       <View style={p.between}>
         <Text style={[p.title, { fontSize: 19 }]}>Workers</Text>
-        {!paid && (
+        {canEdit && (
           <Text
             accessibilityRole="button"
             style={p.link}
             onPress={() =>
               router.push(
-                `/payroll/days?project=${encodeURIComponent(run.projectId)}&date=${run.periodStart}`
+                `/payroll/days?project=${encodeURIComponent(run.projectId)}&date=${run.periodEnd < today() ? run.periodEnd : today()}`
               )
             }
           >
@@ -155,39 +216,71 @@ export default function PayRunScreen() {
       </View>
       {!run.lines.length && (
         <Text style={a.copy}>
-          No wages this week. Log crew days, then come back to this pay run.
+          No wages in this period. Log crew days, then come back to this pay
+          run.
         </Text>
       )}
       {run.lines.map((l, i) => {
-        const w = workers.get(l.workerId)
+        const worker = workers.get(l.workerId)
+        const name = worker?.name ?? "Worker"
         return (
-          <PersonRow
+          <View
             key={l.workerId}
-            name={w?.name ?? "Worker"}
-            detail={
-              l.payBasis === "day" || l.payBasis === "task"
-                ? `${daysText(l.halfDays)} × ${l.rate.toLocaleString("en-US")}`
-                : `${l.rate.toLocaleString("en-US")} per ${unitOf(l.payBasis)}`
-            }
-            amount={(l.gross - l.advance).toLocaleString("en-US")}
-            note={
-              l.advance
-                ? `−${l.advance.toLocaleString("en-US")} advance`
-                : undefined
-            }
-            noteColor={red}
-            last={i === run.lines.length - 1}
-            onPress={paid ? undefined : () => show(l.workerId)}
-          />
+            style={{
+              borderBottomWidth: i === run.lines.length - 1 ? 0 : 1,
+              borderColor: c.line,
+              paddingBottom: 12,
+            }}
+          >
+            <PersonRow
+              name={name}
+              detail={`${daysText(l.halfDays)} · ${rateLabel(l)}`}
+              amount={Math.round(l.gross - l.advance).toLocaleString("en-US")}
+              note={
+                l.advance
+                  ? `${Math.round(l.gross).toLocaleString("en-US")} − ${l.advance.toLocaleString("en-US")} advance`
+                  : undefined
+              }
+              noteColor={red}
+              last
+            />
+            <View style={{ flexDirection: "row", gap: 8, paddingLeft: 56 }}>
+              {canEdit && (
+                <RowAction
+                  label={l.advance ? "Edit advance" : "Advance"}
+                  hint={`Advance for ${name}`}
+                  onPress={() => show(l.workerId)}
+                />
+              )}
+              <RowAction
+                label="Payslip PDF"
+                hint={`Share payslip for ${name}`}
+                disabled={sharing}
+                onPress={() =>
+                  submission.run(() =>
+                    sharePayslipPdf(data.slug, run, { id: l.workerId, name })
+                  )
+                }
+              />
+            </View>
+          </View>
         )
       })}
+      {stale ? (
+        <Text accessibilityRole="alert" style={a.error}>
+          Couldn’t load the latest days: {stale} Go back and open this pay run
+          again before paying it.
+        </Text>
+      ) : null}
       {submission.error ? (
         <Text style={a.error}>{submission.error}</Text>
       ) : null}
       <View style={[a.footer, { borderTopWidth: 1, borderColor: c.line }]}>
         <View style={p.between}>
           <Text style={a.copy}>Gross wages</Text>
-          <Text style={a.label}>{gross.toLocaleString("en-US")}</Text>
+          <Text style={a.label}>
+            {Math.round(gross).toLocaleString("en-US")}
+          </Text>
         </View>
         <View style={p.between}>
           <Text style={a.copy}>Advances deducted</Text>
@@ -199,7 +292,7 @@ export default function PayRunScreen() {
           (payroll.data.canPay ? (
             <Action
               label="Mark pay run as paid"
-              disabled={!total}
+              disabled={!total || !ready}
               onPress={() => show("pay")}
             />
           ) : (
@@ -210,8 +303,8 @@ export default function PayRunScreen() {
       </View>
       {sheet === "pay" && (
         <PaySheet
-          title={`Mark Week ${weekNumber(run.periodStart)} as paid`}
-          summary={`${run.lines.length} workers · ${money(total, currency)}`}
+          title={`Mark ${periodName(run)} as paid`}
+          summary={`${workerCount} · ${money(total, currency)}`}
           total={total}
           lineName={line?.name ?? "the project budget"}
           close={() => show("")}
@@ -229,6 +322,7 @@ export default function PayRunScreen() {
       {editing && (
         <AdvanceSheet
           name={workers.get(editing.workerId)?.name ?? "Worker"}
+          period={run}
           gross={editing.gross}
           initial={editing.advance}
           close={() => show("")}
@@ -282,11 +376,11 @@ function PaySheet({
         <Text style={a.label}>Paid by</Text>
         <Segmented items={methods} value={method} onChange={setMethod} />
       </View>
-      <Field
+      <DateField
         label="Paid on"
         value={date}
-        onChangeText={setDate}
-        placeholder="YYYY-MM-DD"
+        max={today()}
+        onChange={setDate}
       />
       <Field
         label="Reference (optional)"
@@ -300,7 +394,7 @@ function PaySheet({
         label={
           busy ? "Saving…" : `Confirm paid · ${total.toLocaleString("en-US")}`
         }
-        disabled={busy || !/^\d{4}-\d{2}-\d{2}$/.test(date)}
+        disabled={busy}
         onPress={() =>
           run(() =>
             confirm({
@@ -318,12 +412,14 @@ function PaySheet({
 
 function AdvanceSheet({
   name,
+  period,
   gross,
   initial,
   close,
   save,
 }: {
   name: string
+  period: PayPeriod
   gross: number
   initial: number
   close: () => void
@@ -335,8 +431,8 @@ function AdvanceSheet({
   return (
     <Sheet title={`Advance · ${name}`} close={close}>
       <Text style={a.copy}>
-        Money already given to {name} this week. It’s taken off their{" "}
-        {gross.toLocaleString("en-US")} wages.
+        Money already given to {name} for {periodName(period)}. It’s taken off
+        their {gross.toLocaleString("en-US")} wages.
       </Text>
       <Field
         label="Advance"

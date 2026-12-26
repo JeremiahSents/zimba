@@ -1,4 +1,4 @@
-import { ApplicationError } from "./errors"
+import { ApplicationError, type ErrorCode, errorCodes } from "./errors"
 
 const CONNECTION_CODES = new Set([
   "08000",
@@ -39,11 +39,28 @@ function hasEmailServiceError(error: unknown): boolean {
   return hasEmailServiceError(candidate.cause)
 }
 
+/** Use cases throw their own error class, whose message is written for people. */
+function fromUseCase(error: unknown, operation?: string) {
+  if (!(error instanceof Error) || error.name !== "ApplicationError") return
+  const { code, fieldErrors } = error as Error & {
+    code: ErrorCode
+    fieldErrors?: Record<string, string[]>
+  }
+  if (!errorCodes.includes(code)) return
+  return new ApplicationError(code, error.message, {
+    cause: error,
+    fieldErrors,
+    operation,
+  })
+}
+
 export function classifyError(
   error: unknown,
   operation?: string
 ): ApplicationError {
   if (error instanceof ApplicationError) return error
+  const useCaseError = fromUseCase(error, operation)
+  if (useCaseError) return useCaseError
 
   const driverError = getDriverError(error)
   const code = driverError?.code

@@ -27,10 +27,10 @@ const tabs = [
 export default function Navigation() {
   const { bottom } = useSafeAreaInsets()
   const { data } = useWorkspace()
-  const { weeks } = usePayroll()
+  const { periods } = usePayroll()
   const [quick, add] = useState(false)
-  const wagesWaiting = weeks.some(
-    (w) => w.status === "missed" || (w.status === "due" && dueToday())
+  const wagesWaiting = periods.some(
+    (w) => w.status === "missed" || (w.status === "due" && dueToday(w))
   )
   return (
     <Tabs

@@ -9,7 +9,7 @@ import { mobileProjectChangeSchema } from "./schemas"
 export async function changeMobileProjectUseCase(
   ctx: ResolvedWorkspaceContext,
   input: unknown
-) {
+): Promise<{ projectId: string; lineId?: string }> {
   requireRole(ctx.role, ["owner", "site_manager"])
   const result = mobileProjectChangeSchema.safeParse(input)
   if (!result.success)
@@ -22,10 +22,14 @@ export async function changeMobileProjectUseCase(
       currency: "UGX",
       allocations: change.allocations,
     })
-    return project.id
+    return { projectId: project.id }
   }
-  if (change.action === "edit")
-    await updateProjectUseCase(ctx, change.projectId, change.details)
-  else await createAllocationUseCase(ctx, change.projectId, change.line)
-  return change.projectId
+  const { projectId } = change
+  if (change.action === "edit") {
+    await updateProjectUseCase(ctx, projectId, change.details)
+    return { projectId }
+  }
+  const line = await createAllocationUseCase(ctx, projectId, change.line)
+  if (!line) throw new Error("Budget line insert failed")
+  return { projectId, lineId: line.id }
 }

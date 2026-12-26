@@ -2,6 +2,7 @@ import {
   Analytics02Icon,
   DashboardSquare02Icon,
   FolderKanbanIcon,
+  HardHatIcon,
   MoneyBag02Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
@@ -16,6 +17,7 @@ export const dashboardNavigation: readonly NavSegment[] = [
   { title: "Home", segment: "home", icon: DashboardSquare02Icon },
   { title: "Projects", segment: "projects", icon: FolderKanbanIcon },
   { title: "Suppliers", segment: "suppliers", icon: MoneyBag02Icon },
+  { title: "Payroll", segment: "payroll", icon: HardHatIcon },
   { title: "Analytics", segment: "analytics", icon: Analytics02Icon },
   { title: "Reports", segment: "reports", icon: Analytics02Icon },
   { title: "Team", segment: "team", icon: UserGroupIcon },

@@ -1,3 +1,4 @@
+import { addDays } from "@workspace/api/schemas"
 import { expect, it } from "vitest"
 import {
   balance,
@@ -9,7 +10,6 @@ import {
   today,
   totals,
 } from "@/lib/ledger"
-import { addDays } from "@/lib/payroll"
 
 const receipt: Receipt = {
   id: "r",

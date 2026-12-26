@@ -11,6 +11,7 @@ import {
   p,
   Sheet,
 } from "@/components/projects/project"
+import { AllSectionsButton } from "@/components/shared/all-sections-sheet"
 import { a } from "@/components/shared/controls"
 import { Photo } from "@/components/shared/photo"
 import { colors as c } from "@/components/shared/ui"
@@ -61,6 +62,7 @@ export default function Home() {
               </Text>
               <Text style={p.title}>{name ? `${name}!` : data.name}</Text>
             </View>
+            <AllSectionsButton />
             <Pressable
               accessibilityLabel="Profile"
               onPress={() => router.push("/profile")}

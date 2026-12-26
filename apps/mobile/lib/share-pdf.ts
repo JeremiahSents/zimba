@@ -1,6 +1,7 @@
+import { type PayPeriod, periodName } from "@workspace/api/schemas"
 import { File, Paths } from "expo-file-system"
 import * as Sharing from "expo-sharing"
-import { expenseRequest } from "@/core/auth/client"
+import { downloadPayrollPdf, expenseRequest } from "@/core/auth/client"
 
 /** Writes PDF bytes to a temporary file and opens the system preview and share sheet. */
 export async function sharePdfBytes(name: string, bytes: ArrayBuffer) {
@@ -25,5 +26,28 @@ export async function sharePdf(slug: string, id: string, voucher = false) {
   await sharePdfBytes(
     `${voucher ? "Voucher" : "Receipt"}-${id}`,
     await response.arrayBuffer()
+  )
+}
+
+/** Shares the group sheet for a pay run. */
+export async function sharePayRunPdf(
+  slug: string,
+  run: PayPeriod & { id: string },
+  projectName = "Project"
+) {
+  await sharePdfBytes(
+    `Payroll ${projectName} ${periodName(run)}`,
+    await downloadPayrollPdf(slug, run.id)
+  )
+}
+
+export async function sharePayslipPdf(
+  slug: string,
+  run: PayPeriod & { id: string },
+  worker: { id: string; name: string }
+) {
+  await sharePdfBytes(
+    `Payslip ${worker.name} ${periodName(run)}`,
+    await downloadPayrollPdf(slug, run.id, worker.id)
   )
 }

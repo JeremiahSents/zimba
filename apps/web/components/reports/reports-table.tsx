@@ -1,7 +1,5 @@
 "use client"
 
-import { Download01Icon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
   type ColumnDef,
   getCoreRowModel,
@@ -11,11 +9,11 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table"
-import { Button } from "@workspace/ui/components/button"
+import { buttonVariants } from "@workspace/ui/components/button"
 import { DataTable } from "@workspace/ui/components/data-table"
 import { Progress } from "@workspace/ui/components/progress"
+import Link from "next/link"
 import { type ReactNode, useMemo, useState } from "react"
-import { exportProjectPdf } from "@/components/reports/export-pdf"
 import {
   MobileDataCard,
   MobileDataMeta,
@@ -25,9 +23,11 @@ import type { ProjectDashboardResponse } from "@/lib/types"
 
 export function ReportsTable({
   projects,
+  selectedId,
   title,
 }: {
   projects: ProjectDashboardResponse[]
+  selectedId: string
   title?: ReactNode
 }) {
   const [filter, setFilter] = useState("")
@@ -80,23 +80,14 @@ export function ReportsTable({
         header: "Action",
         enableSorting: false,
         cell: ({ row }) => (
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1.5 rounded-lg px-2.5 transition-colors hover:bg-primary/10 hover:text-primary"
-            onClick={() => exportProjectPdf(row.original)}
-          >
-            <HugeiconsIcon
-              icon={Download01Icon}
-              strokeWidth={1.7}
-              className="size-3.5"
-            />
-            <span>Export PDF</span>
-          </Button>
+          <ReportLink
+            projectId={row.original.id}
+            selected={row.original.id === selectedId}
+          />
         ),
       },
     ],
-    []
+    [selectedId]
   )
 
   const table = useReactTable({
@@ -105,6 +96,8 @@ export function ReportsTable({
     state: { globalFilter: filter, sorting },
     onGlobalFilterChange: setFilter,
     onSortingChange: setSorting,
+    // Choosing a project reloads the rows and shouldn't lose the reader's page.
+    autoResetPageIndex: false,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -121,7 +114,10 @@ export function ReportsTable({
       rowNumbers
       search={{
         value: filter,
-        onChange: setFilter,
+        onChange: (value) => {
+          setFilter(value)
+          table.setPageIndex(0)
+        },
         placeholder: "Search reports...",
         label: "Search project reports",
       }}
@@ -145,23 +141,36 @@ export function ReportsTable({
               </MobileDataMeta>
             </dl>
             <div className="mt-4 flex justify-end border-t pt-3">
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5 rounded-lg text-xs"
-                onClick={() => exportProjectPdf(project)}
-              >
-                <HugeiconsIcon
-                  icon={Download01Icon}
-                  strokeWidth={1.7}
-                  className="size-3.5"
-                />
-                <span>Export PDF</span>
-              </Button>
+              <ReportLink
+                projectId={project.id}
+                selected={project.id === selectedId}
+              />
             </div>
           </MobileDataCard>
         )
       }}
     />
+  )
+}
+
+/** Loads a project into the report builder above the table. */
+function ReportLink({
+  projectId,
+  selected,
+}: {
+  projectId: string
+  selected: boolean
+}) {
+  return (
+    <Link
+      href={`?project=${projectId}`}
+      aria-current={selected || undefined}
+      className={buttonVariants({
+        variant: selected ? "secondary" : "outline",
+        size: "sm",
+      })}
+    >
+      {selected ? "Selected" : "Create report"}
+    </Link>
   )
 }

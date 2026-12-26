@@ -1,6 +1,10 @@
 import Download from "@hugeicons/core-free-icons/Download04Icon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
-import { formatReceiptNumber } from "@workspace/api/schemas"
+import {
+  formatReceiptNumber,
+  periodName,
+  weekStartOf,
+} from "@workspace/api/schemas"
 import { router } from "expo-router"
 import { useState } from "react"
 import { Pressable, Text, View } from "react-native"
@@ -11,8 +15,8 @@ import { colors as c } from "@/components/shared/ui"
 import { usePayroll } from "@/core/payroll/context"
 import { useWorkspace } from "@/core/workspace/context"
 import { day, label } from "@/lib/format"
-import { thisWeek, weekNumber } from "@/lib/payroll"
-import { sharePdf } from "@/lib/share-pdf"
+import { today } from "@/lib/ledger"
+import { sharePayRunPdf, sharePdf } from "@/lib/share-pdf"
 
 type Doc = {
   key: string
@@ -20,8 +24,7 @@ type Doc = {
   title: string
   detail: string
   date: string
-  id: string
-  voucher: boolean
+  share: () => Promise<void>
 }
 const kinds = ["All", "Receipts", "Vouchers", "Pay runs"]
 
@@ -46,8 +49,7 @@ export default function Documents() {
         title: `Receipt #${number(e.id)} · ${e.supplier}`,
         detail: `${e.projectName} · ${e.amount.toLocaleString("en-US")}`,
         date: e.date,
-        id: e.id,
-        voucher: false,
+        share: () => sharePdf(data.slug, e.id),
       })),
     ...data.expenses
       .filter((e) => e.source === "expense" && !payRunExpenses.has(e.id))
@@ -58,25 +60,26 @@ export default function Documents() {
           title: `Voucher · ${e.supplier}`,
           detail: `${label(pay.method)} · ${pay.amount.toLocaleString("en-US")}`,
           date: pay.date,
-          id: pay.id,
-          voucher: true,
+          share: () => sharePdf(data.slug, pay.id, true),
         }))
       ),
     ...(payroll.data?.payRuns ?? [])
-      .filter((r) => r.status === "paid" && r.expenseId)
-      .map((r) => ({
-        key: `p-${r.id}`,
-        kind: "Pay runs" as const,
-        title: `Payroll · Week ${weekNumber(r.periodStart)} · ${data.projects.find((q) => q.id === r.projectId)?.name ?? ""}`,
-        detail: `Pay run summary · ${r.lines.length} workers`,
-        date: r.paidAt ?? r.periodEnd,
-        id: r.expenseId ?? "",
-        voucher: false,
-      })),
+      .filter((r) => r.status === "paid")
+      .map((r) => {
+        const project = data.projects.find((q) => q.id === r.projectId)?.name
+        return {
+          key: `p-${r.id}`,
+          kind: "Pay runs" as const,
+          title: `Payroll · ${periodName(r)} · ${project ?? "Removed project"}`,
+          detail: `Payroll sheet · ${r.lines.length} ${r.lines.length === 1 ? "worker" : "workers"}`,
+          date: r.paidAt ?? r.periodEnd,
+          share: () => sharePayRunPdf(data.slug, r, project),
+        }
+      }),
   ]
     .filter((d) => kind === "All" || d.kind === kind)
     .sort((x, y) => y.date.localeCompare(x.date))
-  const week = thisWeek()
+  const week = weekStartOf(today())
   const groups = [
     ["This week", docs.filter((d) => d.date.slice(0, 10) >= week)],
     ["Earlier", docs.filter((d) => d.date.slice(0, 10) < week)],
@@ -112,7 +115,7 @@ export default function Documents() {
             <View style={{ flex: 1 }}>
               <Text style={a.label}>Project report</Text>
               <Text style={p.small}>
-                Budget, spend and payments for any period
+                Budget, spending and payroll for any period
               </Text>
             </View>
             <View style={[p.pill, { backgroundColor: c.green }]}>
@@ -144,7 +147,7 @@ export default function Documents() {
                 accessibilityRole="button"
                 accessibilityHint="Opens the PDF to preview or share"
                 disabled={busy}
-                onPress={() => run(() => sharePdf(data.slug, d.id, d.voucher))}
+                onPress={() => run(d.share)}
                 style={({ pressed }) => [
                   p.row,
                   {

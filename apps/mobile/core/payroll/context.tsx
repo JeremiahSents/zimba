@@ -1,4 +1,8 @@
-import type { MobilePayroll } from "@workspace/api/schemas"
+import {
+  type MobilePayroll,
+  type WagePeriod,
+  wagePeriods,
+} from "@workspace/api/schemas"
 import {
   createContext,
   type ReactNode,
@@ -11,12 +15,12 @@ import {
 } from "react"
 import { loadPayroll } from "@/core/auth/client"
 import { useWorkspace } from "@/core/workspace/context"
-import { type PayWeek, payWeeks } from "@/lib/payroll"
+import { today } from "@/lib/ledger"
 
 type State = {
   data: MobilePayroll | null
-  /** Due, missed and paid weeks across every project. */
-  weeks: PayWeek[]
+  /** Due, missed and paid weeks and months across every project. */
+  periods: WagePeriod[]
   error: string
   refresh: () => Promise<void>
 }
@@ -47,12 +51,12 @@ export function PayrollProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh()
   }, [refresh, workspace])
-  const weeks = useMemo(
-    () => (data ? payWeeks(data, workspace.projects) : []),
+  const periods = useMemo(
+    () => (data ? wagePeriods(data, workspace.projects, today()) : []),
     [data, workspace.projects]
   )
   return (
-    <PayrollContext.Provider value={{ data, weeks, error, refresh }}>
+    <PayrollContext.Provider value={{ data, periods, error, refresh }}>
       {children}
     </PayrollContext.Provider>
   )

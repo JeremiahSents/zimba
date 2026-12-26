@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest"
-import { renderPaymentVoucherPdf, renderReceiptPdf } from "../../pdf/render"
-import type { PaymentVoucherData, ReceiptDocumentData } from "../../pdf/types"
+import {
+  renderPaymentVoucherPdf,
+  renderPayrollSheetPdf,
+  renderPayslipPdf,
+  renderProjectReportPdf,
+  renderReceiptPdf,
+} from "../../pdf/render"
+import type {
+  PaymentVoucherData,
+  PayRunHeader,
+  PdfWages,
+  ProjectReportData,
+  ReceiptDocumentData,
+} from "../../pdf/types"
 
 /**
  * These render for real rather than mocking @react-pdf/renderer, because the
@@ -118,5 +130,176 @@ describe("renderPaymentVoucherPdf", () => {
         runningOutstandingCents: null,
       })
     )
+  })
+})
+
+const paidRun: PayRunHeader = {
+  organizationName: "Zimba Construction",
+  projectName: "Ntinda Site B",
+  currency: "UGX",
+  budgetLineName: "Labour",
+  periodLabel: "Dec 2026 · 1 Dec – 31 Dec 2026",
+  status: "paid",
+  generatedAt: "2026-12-31T09:00:00.000Z",
+  payment: {
+    method: "mobile_money",
+    paidAt: "2026-12-31T00:00:00.000Z",
+    reference: "Bulk MoMo 31/12",
+    paidBy: "Amina Okello",
+  },
+}
+const draftRun: PayRunHeader = {
+  ...paidRun,
+  status: "draft",
+  budgetLineName: null,
+  payment: null,
+}
+const wages: PdfWages = {
+  name: "Kato Brian",
+  trade: "Site clerk",
+  payBasis: "month",
+  rateCents: 50_000_000,
+  dailyCents: 1_923_077,
+  days: 26,
+  grossCents: 50_000_000,
+  advanceCents: 5_000_000,
+  netCents: 45_000_000,
+}
+
+describe("renderPayslipPdf", () => {
+  it("renders paid and draft payslips", async () => {
+    expectPdf(
+      await renderPayslipPdf({
+        ...paidRun,
+        ...wages,
+        phone: "+256 700 000 000",
+      })
+    )
+    expectPdf(await renderPayslipPdf({ ...draftRun, ...wages, phone: null }))
+  })
+})
+
+describe("renderPayrollSheetPdf", () => {
+  it("renders a crew that runs onto a second page", async () => {
+    expectPdf(
+      await renderPayrollSheetPdf({
+        ...paidRun,
+        workers: Array.from({ length: 60 }, (_, i) => ({
+          ...wages,
+          name: `Worker ${i + 1}`,
+        })),
+      })
+    )
+  })
+  it("renders a draft with no wages", async () => {
+    expectPdf(await renderPayrollSheetPdf({ ...draftRun, workers: [] }))
+  })
+})
+
+describe("renderProjectReportPdf", () => {
+  const report: ProjectReportData = {
+    organizationName: "Zimba Construction",
+    projectName: "Ntinda Site B",
+    location: "Ntinda",
+    currency: "UGX",
+    periodLabel: "1 Dec 2026 – 26 Dec 2026",
+    generatedAt: "2026-12-26T09:00:00.000Z",
+    budgetCents: 900_000_000,
+    spentCents: 212_000_000,
+    paidCents: 112_000_000,
+  }
+  const total = {
+    days: 34,
+    grossCents: 86_000_000,
+    advanceCents: 5_000_000,
+    netCents: 81_000_000,
+  }
+  const pages = (buffer: Buffer) =>
+    buffer.toString("latin1").match(/\/Type \/Page\b/g)?.length
+
+  it("renders every section, with a page for each payslip", async () => {
+    const full: ProjectReportData = {
+      ...report,
+      lines: [{ name: "Labour", budgetCents: 200_000_000, spentCents: 0 }],
+      expenses: [
+        {
+          date: "2026-12-10",
+          supplier: "Kampala Hardware",
+          description: "Cement",
+          amountCents: 167_000_000,
+          paidCents: 67_000_000,
+        },
+      ],
+      payments: [
+        {
+          date: "2026-12-20",
+          payee: "Wages",
+          method: "cash",
+          reference: null,
+          amountCents: 45_000_000,
+        },
+      ],
+      payroll: {
+        runs: [
+          {
+            ...total,
+            ...{ grossCents: 36_000_000, advanceCents: 0, days: 8 },
+            netCents: 36_000_000,
+            periodType: "weekly",
+            periodLabel: "Week 52 · 21 Dec – 27 Dec 2026",
+            budgetLineName: null,
+            workers: 1,
+            status: "draft",
+            method: null,
+            paidAt: null,
+          },
+          {
+            days: 26,
+            grossCents: 50_000_000,
+            advanceCents: 5_000_000,
+            netCents: 45_000_000,
+            periodType: "monthly",
+            periodLabel: "Dec 2026 · 1 Dec – 31 Dec 2026",
+            budgetLineName: "Labour",
+            workers: 1,
+            status: "paid",
+            method: "mobile_money",
+            paidAt: "2026-12-20T00:00:00.000Z",
+          },
+        ],
+        workers: [{ ...total, name: "Kato Brian", trade: "Site clerk" }],
+        totals: total,
+        paidInSpendCents: 45_000_000,
+        paidOutsideCents: 1_000_000,
+        unpaidCents: 36_000_000,
+        spentWithUnpaidCents: 248_000_000,
+      },
+      payslips: [
+        { ...paidRun, ...wages, phone: null },
+        { ...draftRun, ...wages, phone: null },
+      ],
+    }
+    const pdf = await renderProjectReportPdf(full)
+    const without = await renderProjectReportPdf({ ...full, payslips: [] })
+    expectPdf(pdf)
+    expect((pages(pdf) ?? 0) - (pages(without) ?? 0)).toBe(2)
+  })
+
+  it("renders a period with no wages", async () => {
+    const none = { days: 0, grossCents: 0, advanceCents: 0, netCents: 0 }
+    const pdf = await renderProjectReportPdf({
+      ...report,
+      payroll: {
+        runs: [],
+        workers: [],
+        totals: none,
+        paidInSpendCents: 0,
+        paidOutsideCents: 0,
+        unpaidCents: 0,
+        spentWithUnpaidCents: report.spentCents,
+      },
+      payslips: [],
+    })
+    expect(pages(pdf)).toBe(2)
   })
 })

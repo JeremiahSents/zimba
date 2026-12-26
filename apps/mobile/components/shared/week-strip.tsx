@@ -1,17 +1,17 @@
+import { addDays, weekStartOf } from "@workspace/api/schemas"
 import { Pressable, Text, View } from "react-native"
 import { p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { colors as c } from "@/components/shared/ui"
 import { day } from "@/lib/format"
 import { today } from "@/lib/ledger"
-import { addDays, weekStartOf } from "@/lib/payroll"
 
 const weekday = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   timeZone: "UTC",
 })
 
-/** Monday to Sunday around `date`; future days are disabled, dots mark days with entries. */
+/** Monday to Sunday around `date`; future days are disabled, dots mark days with entries, amber ones not saved yet. */
 export function WeekStrip({
   date,
   onChange,
@@ -19,7 +19,7 @@ export function WeekStrip({
 }: {
   date: string
   onChange: (date: string) => void
-  marked: (date: string) => boolean
+  marked: (date: string) => boolean | "unsaved"
 }) {
   const start = weekStartOf(date)
   return (
@@ -27,6 +27,7 @@ export function WeekStrip({
       {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d) => {
         const selected = d === date
         const future = d > today()
+        const mark = marked(d)
         return (
           <Pressable
             key={d}
@@ -62,11 +63,14 @@ export function WeekStrip({
                 width: 4,
                 height: 4,
                 borderRadius: 2,
-                backgroundColor: marked(d)
-                  ? selected
-                    ? "white"
-                    : c.green
-                  : "transparent",
+                backgroundColor:
+                  mark === "unsaved"
+                    ? "#e08a1e"
+                    : mark
+                      ? selected
+                        ? "white"
+                        : c.green
+                      : "transparent",
               }}
             />
           </Pressable>

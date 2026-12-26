@@ -1,3 +1,4 @@
+import { type PayPeriod, periodName } from "@workspace/api/schemas"
 import type { ReactNode } from "react"
 import { Pressable, Text, View } from "react-native"
 import { p } from "@/components/projects/project"
@@ -40,6 +41,7 @@ export function PersonRow({
   name,
   avatar,
   image,
+  badge,
   detail,
   amount,
   note,
@@ -50,6 +52,7 @@ export function PersonRow({
   name: string
   avatar?: string
   image?: string | null
+  badge?: ReactNode
   detail: string
   amount?: string
   note?: string
@@ -78,7 +81,8 @@ export function PersonRow({
         <Text style={[a.label, { fontSize: 15 }]} numberOfLines={1}>
           {name}
         </Text>
-        <Text style={[p.small, { fontSize: 13 }]} numberOfLines={1}>
+        {badge}
+        <Text style={[p.small, { fontSize: 13 }]} numberOfLines={2}>
           {detail}
         </Text>
       </View>
@@ -113,18 +117,27 @@ export function Segmented<T extends string>({
   value,
   onChange,
   tone,
+  disabled = false,
 }: {
   items: { key: T; label: string }[]
-  value: T
+  /** Undefined until something is chosen. */
+  value: T | undefined
   onChange: (key: T) => void
   tone?: (key: T) => string
+  disabled?: boolean
 }) {
   return (
     <View
       accessibilityRole="radiogroup"
       style={[
         p.row,
-        { backgroundColor: c.soft, borderRadius: 24, padding: 4, gap: 2 },
+        {
+          backgroundColor: c.soft,
+          borderRadius: 24,
+          padding: 4,
+          gap: 2,
+          opacity: disabled ? 0.5 : 1,
+        },
       ]}
     >
       {items.map((item) => {
@@ -135,7 +148,8 @@ export function Segmented<T extends string>({
           <Pressable
             key={item.key}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            accessibilityState={{ selected, disabled }}
+            disabled={disabled}
             onPress={() => onChange(item.key)}
             style={{
               flex: 1,
@@ -163,6 +177,63 @@ export function Segmented<T extends string>({
         )
       })}
     </View>
+  )
+}
+
+/** A small button that acts on the row above it. */
+export function RowAction({
+  label,
+  hint,
+  disabled,
+  onPress,
+}: {
+  label: string
+  hint: string
+  disabled?: boolean
+  onPress: () => void
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={hint}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        p.pill,
+        {
+          minHeight: 40,
+          borderWidth: 1,
+          borderColor: c.line,
+          opacity: disabled ? 0.5 : pressed ? 0.6 : 1,
+        },
+      ]}
+    >
+      <Text style={[a.label, { fontSize: 13 }]}>{label}</Text>
+    </Pressable>
+  )
+}
+
+/** "Week 51" or "Dec 2026", in a colour per kind so the two don't blur. */
+export function PeriodBadge({ period }: { period: PayPeriod }) {
+  const monthly = period.periodType === "monthly"
+  return (
+    <Text
+      style={[
+        a.label,
+        {
+          alignSelf: "flex-start",
+          fontSize: 12,
+          overflow: "hidden",
+          borderRadius: 9,
+          paddingHorizontal: 8,
+          paddingVertical: 3,
+          color: monthly ? "#1d4f91" : c.ink,
+          backgroundColor: monthly ? "#e8f0fb" : c.soft,
+        },
+      ]}
+    >
+      {periodName(period)}
+    </Text>
   )
 }
 

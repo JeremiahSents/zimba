@@ -1,10 +1,20 @@
+import {
+  addDays,
+  earned,
+  isDayPaid,
+  type PayrollWorker,
+  paidLinesOf,
+  rateLabel,
+  weekStartOf,
+} from "@workspace/api/schemas"
 import { router, useLocalSearchParams } from "expo-router"
 import { useState } from "react"
-import { Text, View } from "react-native"
+import { Alert, Text, View } from "react-native"
 import { Choice, useSubmission } from "@/components/expenses/fields"
 import { Avatar, amber, red, Segmented } from "@/components/payroll/ui"
 import { p } from "@/components/projects/project"
 import { Action, a, Screen } from "@/components/shared/controls"
+import { DateField } from "@/components/shared/date-picker"
 import { colors as c, Missing } from "@/components/shared/ui"
 import { WeekStrip } from "@/components/shared/week-strip"
 import { savePayroll } from "@/core/auth/client"
@@ -12,7 +22,6 @@ import { usePayroll } from "@/core/payroll/context"
 import { useWorkspace } from "@/core/workspace/context"
 import { day } from "@/lib/format"
 import { today } from "@/lib/ledger"
-import { addDays, weekStartOf } from "@/lib/payroll"
 
 type Mark = "2" | "1" | "0"
 const marks: { key: Mark; label: string }[] = [
@@ -21,6 +30,13 @@ const marks: { key: Mark; label: string }[] = [
   { key: "0", label: "Off" },
 ]
 const tone = (key: Mark) => (key === "2" ? c.green : key === "1" ? amber : red)
+const states = {
+  paid: { text: "Paid, so this day is locked", color: c.muted },
+  unsaved: { text: "Not saved yet", color: amber },
+  saved: { text: "Saved", color: c.green },
+  empty: { text: "Not logged", color: c.muted },
+}
+const keyOf = (date: string, workerId: string) => `${date}:${workerId}`
 
 export default function CrewDays() {
   const { data, lastProject } = useWorkspace()
@@ -38,63 +54,82 @@ export default function CrewDays() {
         : (projects[0]?.id ?? ""))
   )
   const [date, setDate] = useState(params.date ?? today())
-  const crew =
-    payroll.data?.workers.filter(
-      (w) => !w.archived && w.projectId === projectId && w.startDate <= date
-    ) ?? []
-  const recorded = (workerId: string) =>
-    payroll.data?.attendance.find(
-      (x) => x.workerId === workerId && x.date === date
-    )
-  // Unsaved marks belong to one project and day; switching either starts from what was saved.
-  const scope = `${projectId}:${date}`
-  const [edits, setEdits] = useState<{
-    scope: string
-    marks: Record<string, Mark>
-  }>({
-    scope,
-    marks: {},
-  })
-  const draft = edits.scope === scope ? edits.marks : {}
-  const setDraft = (marks: Record<string, Mark>) => setEdits({ scope, marks })
-  const mark = (workerId: string): Mark =>
-    draft[workerId] ?? (String(recorded(workerId)?.halfDays ?? 2) as Mark)
+  // Marks not saved yet, kept while moving between days and projects.
+  const [edits, setEdits] = useState<Record<string, Mark>>({})
   const { run, busy, error } = useSubmission()
-  if (!data.canRecordExpenses) return <Missing />
-  const start = weekStartOf(date)
-  const halfDays = crew.reduce((sum, w) => sum + Number(mark(w.id)), 0)
-  const wages = crew
-    .filter((w) => w.payBasis === "day" || w.payBasis === "task")
-    .reduce((sum, w) => sum + (w.rate * Number(mark(w.id))) / 2, 0)
-  const paid = payroll.data?.payRuns.some(
-    (r) =>
-      r.projectId === projectId &&
-      r.periodStart === start &&
-      r.status === "paid"
+  if (!data.canRecordExpenses || !payroll.data) return <Missing />
+
+  const { since, payRuns, attendance, workers } = payroll.data
+  const paid = paidLinesOf(payRuns)
+  const saved = new Map(
+    attendance.map((x) => [
+      keyOf(x.date, x.workerId),
+      String(x.halfDays) as Mark,
+    ])
   )
+  const isUnsaved = (key: string) =>
+    edits[key] !== undefined && edits[key] !== saved.get(key)
+  const crew = workers.filter(
+    (w) => !w.archived && w.projectId === projectId && w.startDate <= date
+  )
+  const rows = crew.map((worker) => {
+    const key = keyOf(date, worker.id)
+    const locked = isDayPaid(worker, date, paid)
+    const unsaved = !locked && isUnsaved(key)
+    const mark = unsaved ? edits[key] : saved.get(key)
+    const state: keyof typeof states = locked
+      ? "paid"
+      : unsaved
+        ? "unsaved"
+        : mark
+          ? "saved"
+          : "empty"
+    return { worker, mark, state }
+  })
+  const unsaved = rows.filter((r) => r.state === "unsaved")
+  const open = rows.filter((r) => r.state !== "paid")
+  const halfDays = rows.reduce((sum, r) => sum + Number(r.mark ?? 0), 0)
+  const wages = rows.reduce(
+    (sum, r) => sum + earned(r.worker, Number(r.mark ?? 0)),
+    0
+  )
+  const start = weekStartOf(date)
+
+  const set = (chosen: PayrollWorker[], mark: Mark) =>
+    setEdits((current) => ({
+      ...current,
+      ...Object.fromEntries(chosen.map((w) => [keyOf(date, w.id), mark])),
+    }))
+
+  function leave() {
+    if (busy) return
+    if (!Object.keys(edits).some(isUnsaved)) return router.back()
+    Alert.alert(
+      "Leave without saving?",
+      "Days marked “Not saved yet” will be lost.",
+      [
+        { text: "Stay", style: "cancel" },
+        { text: "Leave", style: "destructive", onPress: router.back },
+      ]
+    )
+  }
 
   function save() {
     run(async () => {
       await savePayroll(data.slug, {
         action: "attendance",
         date,
-        entries: crew.map((w) => ({
-          workerId: w.id,
-          halfDays: Number(mark(w.id)),
+        entries: unsaved.map((r) => ({
+          workerId: r.worker.id,
+          halfDays: Number(r.mark),
         })),
       })
       await payroll.refresh()
-      router.back()
     })
   }
 
   return (
-    <Screen
-      title="Crew days"
-      back={() => {
-        if (!busy) router.back()
-      }}
-    >
+    <Screen title="Crew days" back={leave}>
       <View style={{ gap: 14 }}>
         <Choice
           title="Project"
@@ -102,51 +137,53 @@ export default function CrewDays() {
           value={projectId}
           onChange={setProject}
         />
-        <View style={p.between}>
-          <Text
-            accessibilityRole="button"
-            accessibilityLabel="Previous week"
-            style={p.link}
-            onPress={() => setDate(addDays(start, -7))}
-          >
-            ‹ Earlier
-          </Text>
-          <Text
-            accessibilityRole="button"
-            style={p.link}
-            onPress={() =>
-              setDraft(Object.fromEntries(crew.map((w) => [w.id, "2" as Mark])))
-            }
-          >
-            All in
-          </Text>
-        </View>
+        <DateField
+          label="Day"
+          value={date}
+          min={since}
+          max={today()}
+          onChange={setDate}
+        />
         <WeekStrip
           date={date}
           onChange={setDate}
           marked={(d) =>
-            Boolean(
-              payroll.data?.attendance.some(
-                (x) => x.date === d && crew.some((w) => w.id === x.workerId)
-              )
-            )
+            crew.some((w) => isUnsaved(keyOf(d, w.id)))
+              ? "unsaved"
+              : crew.some((w) => saved.has(keyOf(d, w.id)))
           }
         />
         <View style={p.between}>
-          <Text style={p.small}>{day(date)}</Text>
-          <Text style={p.small}>Full = 1 · Half = 0.5 · Off = unpaid</Text>
-        </View>
-        {paid && (
-          <Text style={[a.copy, { color: amber }]}>
-            This week is paid, so its days are locked.
+          <Text
+            accessibilityRole="button"
+            accessibilityLabel="Previous week"
+            style={[p.link, { opacity: start > since ? 1 : 0.3 }]}
+            disabled={start <= since}
+            onPress={() => setDate(addDays(start, -7))}
+          >
+            ‹ Earlier
           </Text>
-        )}
+          {open.length > 0 && (
+            <Text
+              accessibilityRole="button"
+              style={p.link}
+              onPress={() =>
+                set(
+                  open.map((r) => r.worker),
+                  "2"
+                )
+              }
+            >
+              Mark all full
+            </Text>
+          )}
+        </View>
         {!crew.length && (
           <Text style={a.copy}>No crew on this project on this day.</Text>
         )}
-        {crew.map((w) => (
+        {rows.map(({ worker, mark, state }) => (
           <View
-            key={w.id}
+            key={worker.id}
             style={[
               p.row,
               {
@@ -157,21 +194,33 @@ export default function CrewDays() {
               },
             ]}
           >
-            <Avatar name={w.name} />
-            <View style={{ flex: 1 }}>
+            <Avatar name={worker.name} />
+            <View style={{ flex: 1, gap: 2 }}>
               <Text style={a.label} numberOfLines={1}>
-                {w.name}
+                {worker.name}
               </Text>
-              <Text style={p.small}>{w.trade}</Text>
+              <Text style={p.small} numberOfLines={2}>
+                {rateLabel(worker)}
+              </Text>
+              <Text
+                style={[
+                  p.small,
+                  {
+                    fontFamily: "Geist_600SemiBold",
+                    color: states[state].color,
+                  },
+                ]}
+              >
+                {states[state].text}
+              </Text>
             </View>
-            <View style={{ width: 176 }}>
+            <View style={{ width: 168 }}>
               <Segmented
                 items={marks}
-                value={mark(w.id)}
+                value={mark}
                 tone={tone}
-                onChange={(key) => {
-                  if (!paid) setDraft({ ...draft, [w.id]: key })
-                }}
+                disabled={state === "paid"}
+                onChange={(key) => set([worker], key)}
               />
             </View>
           </View>
@@ -184,14 +233,22 @@ export default function CrewDays() {
       </View>
       <View style={a.footer}>
         <View style={p.between}>
-          <Text style={a.copy}>{halfDays / 2} days</Text>
+          <Text style={a.copy}>
+            {day(date)} · {halfDays / 2} {halfDays === 2 ? "day" : "days"}
+          </Text>
           <Text style={[p.title, { fontSize: 18 }]}>
-            UGX {wages.toLocaleString("en-US")}
+            UGX {Math.round(wages).toLocaleString("en-US")}
           </Text>
         </View>
         <Action
-          label={busy ? "Saving…" : "Save attendance"}
-          disabled={busy || !crew.length || paid}
+          label={
+            busy
+              ? "Saving…"
+              : unsaved.length
+                ? `Save ${unsaved.length} ${unsaved.length === 1 ? "change" : "changes"}`
+                : "No changes to save"
+          }
+          disabled={busy || !unsaved.length}
           onPress={save}
         />
       </View>

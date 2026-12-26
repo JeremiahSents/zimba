@@ -15,6 +15,11 @@ export function formatCurrency(amount: number) {
   return compactCurrencyFormatter.format(amount).replace("UGX", "USh ")
 }
 
+/** Every shilling, for wages and anything else someone is paid against. */
+export function formatMoney(amount: number) {
+  return `USh ${Math.round(amount).toLocaleString("en-US")}`
+}
+
 export function formatPercent(value: number) {
   return `${Math.round(value)}%`
 }

@@ -4,6 +4,8 @@ import { boundedNameSchema, idSchema, maxMoneyCents } from "../shared/schemas"
 export const payBases = ["day", "week", "month", "task"] as const
 export type PayBasis = (typeof payBases)[number]
 const payBasisSchema = z.enum(payBases)
+const periodTypeSchema = z.enum(["weekly", "monthly"])
+export type PeriodType = z.infer<typeof periodTypeSchema>
 const methodSchema = z.enum(["cash", "mobile_money", "bank"])
 const moneySchema = z
   .number()
@@ -13,6 +15,7 @@ const moneySchema = z
 
 export const workerInputSchema = z.object({
   projectId: idSchema,
+  budgetItemId: idSchema.nullable().default(null),
   name: boundedNameSchema,
   trade: z.string().trim().min(1).max(120),
   phone: z.string().trim().max(40).nullable(),
@@ -45,7 +48,9 @@ export const mobilePayrollChangeSchema = z.discriminatedUnion("action", [
     action: z.literal("prepare"),
     projectId: idSchema,
     lineId: idSchema,
-    weekStart: z.iso.date(),
+    periodType: periodTypeSchema,
+    /** Any day in the week or month; the server finds where it starts and ends. */
+    periodStart: z.iso.date(),
   }),
   z.object({
     action: z.literal("advance"),
@@ -66,10 +71,13 @@ export type MobilePayrollChange = z.infer<typeof mobilePayrollChangeSchema>
 
 export const mobilePayrollSchema = z.object({
   canPay: z.boolean(),
+  /** The first day `attendance` covers. */
+  since: z.string(),
   workers: z.array(
     z.object({
       id: z.string(),
       projectId: z.string(),
+      budgetItemId: z.string().nullable(),
       name: z.string(),
       trade: z.string(),
       phone: z.string().nullable(),
@@ -87,6 +95,7 @@ export const mobilePayrollSchema = z.object({
       id: z.string(),
       projectId: z.string(),
       lineId: z.string(),
+      periodType: periodTypeSchema,
       periodStart: z.string(),
       periodEnd: z.string(),
       status: z.enum(["draft", "paid"]),
@@ -109,46 +118,14 @@ export const mobilePayrollSchema = z.object({
   ),
 })
 export type MobilePayroll = z.infer<typeof mobilePayrollSchema>
+export type PayrollWorker = MobilePayroll["workers"][number]
+export type PayrollRun = MobilePayroll["payRuns"][number]
+export type PayPeriod = Pick<
+  PayrollRun,
+  "periodType" | "periodStart" | "periodEnd"
+>
 
-/** Monday of the week that holds `isoDate`, as YYYY-MM-DD. */
-export function weekStartOf(isoDate: string) {
-  const d = new Date(`${isoDate}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
-  return d.toISOString().slice(0, 10)
-}
-
-export function addDays(isoDate: string, days: number) {
-  const d = new Date(`${isoDate}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
-}
-
-/**
- * One week's gross pay in cents. Day and task rates multiply the units logged;
- * weekly and monthly staff earn their fixed share for any week they worked.
- */
-export function weeklyGrossCents(
-  payBasis: PayBasis,
-  rateCents: number,
-  halfDays: number
-) {
-  if (halfDays <= 0) return 0
-  if (payBasis === "week") return rateCents
-  if (payBasis === "month") return Math.round((rateCents * 12) / 52)
-  return Math.round((rateCents * halfDays) / 2)
-}
-
-/**
- * Half days still owed for a week once other paid runs are taken off, so a
- * worker who changed project mid-week is never paid twice. Weekly and monthly
- * staff earn one fixed share, so any paid run settles their week.
- */
-export function unpaidHalfDays(
-  payBasis: PayBasis,
-  halfDays: number,
-  paidHalfDays: number
-) {
-  if (!paidHalfDays) return halfDays
-  if (payBasis === "week" || payBasis === "month") return 0
-  return Math.max(0, halfDays - paidHalfDays)
-}
+export const payRunPdfInputSchema = z.object({ payRunId: idSchema })
+export const payslipPdfInputSchema = payRunPdfInputSchema.extend({
+  workerId: idSchema,
+})

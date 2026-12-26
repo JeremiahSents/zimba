@@ -1,3 +1,9 @@
+import {
+  daysText,
+  type MobilePayroll,
+  owed,
+  rateLabel,
+} from "@workspace/api/schemas"
 import { router } from "expo-router"
 import { Text, View } from "react-native"
 import { PersonRow, red } from "@/components/payroll/ui"
@@ -6,24 +12,20 @@ import { a } from "@/components/shared/controls"
 import { colors as c } from "@/components/shared/ui"
 import { Heading } from "@/components/shared/view-tabs"
 import { useWorkspace } from "@/core/workspace/context"
-import {
-  daysText,
-  type MobilePayroll,
-  owed,
-  thisWeek,
-  unitOf,
-} from "@/lib/payroll"
+import { currentPeriod } from "@/lib/payroll"
 
-/** Workers grouped by project, with what each has earned this week. */
+/** Workers grouped by project, with what each is owed this week or month. */
 export function CrewList({ payroll }: { payroll: MobilePayroll }) {
   const { data } = useWorkspace()
-  const week = thisWeek()
   const groups = data.projects
     .map((project) => ({
       project,
       rows: payroll.workers
         .filter((w) => !w.archived && w.projectId === project.id)
-        .map((worker) => ({ worker, ...owed(payroll, worker, week) })),
+        .map((worker) => ({
+          worker,
+          ...owed(payroll, worker, currentPeriod(worker)),
+        })),
     }))
     .filter((g) => g.rows.length)
   if (!groups.length)
@@ -47,17 +49,9 @@ export function CrewList({ payroll }: { payroll: MobilePayroll }) {
         <PersonRow
           key={worker.id}
           name={worker.name}
-          detail={`${worker.trade} · ${compact(worker.rate)}/${unitOf(worker.payBasis)}`}
-          amount={amount.toLocaleString("en-US")}
-          note={
-            worker.payBasis === "month"
-              ? "Monthly"
-              : worker.payBasis === "week"
-                ? "Weekly"
-                : halfDays
-                  ? daysText(halfDays)
-                  : "No days"
-          }
+          detail={`${worker.trade} · ${rateLabel(worker)}`}
+          amount={Math.round(amount).toLocaleString("en-US")}
+          note={halfDays ? daysText(halfDays) : "No days"}
           noteColor={halfDays ? c.muted : red}
           last={i === rows.length - 1}
           onPress={() => router.push(`/payroll/worker/${worker.id}`)}

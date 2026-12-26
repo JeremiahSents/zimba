@@ -1,5 +1,6 @@
 import { db } from "@workspace/db"
 import { appendAuditEvent } from "@workspace/db/audit"
+import type { DatabaseExecutor } from "@workspace/db/executor"
 import {
   findPayRunForPeriod,
   findWorker,
@@ -37,22 +38,45 @@ import { requireRole } from "../shared/authorization"
 import type { ResolvedWorkspaceContext } from "../shared/organization-types"
 import { listTeamUseCase } from "../team/read-team"
 import {
-  addDays,
+  earnedCents,
+  isDayPaid,
+  monthStartOf,
+  type PaidLine,
+  payPeriodOf,
+  periodTypeOf,
+  unpaidHalfDays,
+  weekStartOf,
+} from "./periods"
+import {
   type MobilePayroll,
   mobilePayrollChangeSchema,
   type PayBasis,
-  unpaidHalfDays,
-  weeklyGrossCents,
-  weekStartOf,
+  type PeriodType,
 } from "./schemas"
 
 const cents = (amount: number) => Math.round(amount * 100)
 
+async function paidLinesBetween(
+  executor: DatabaseExecutor,
+  organizationId: string,
+  from: string,
+  to: string
+): Promise<PaidLine[]> {
+  const rows = await listPaidHalfDays(executor, organizationId, from, to)
+  return rows.map((row) => ({
+    ...row,
+    periodType: row.periodType as PeriodType,
+  }))
+}
+
+/** Crew, pay runs and the days logged since `from`, or the last three months. */
 export async function readPayrollUseCase(
-  ctx: ResolvedWorkspaceContext
+  ctx: ResolvedWorkspaceContext,
+  from = monthStartOf(new Date().toISOString().slice(0, 10), -3)
 ): Promise<MobilePayroll> {
   const org = ctx.organizationId
-  const since = addDays(weekStartOf(new Date().toISOString().slice(0, 10)), -56)
+  // From the Monday on or before the 1st, so its first week and month are whole.
+  const since = weekStartOf(monthStartOf(from))
   const [workers, attendance, runs, lines, team] = await Promise.all([
     listWorkers(db, org),
     listAttendanceSince(db, org, since),
@@ -63,9 +87,11 @@ export async function readPayrollUseCase(
   const names = new Map(team.members.map((m) => [m.userId, m.name]))
   return {
     canPay: ctx.role === "owner" || ctx.role === "accountant",
+    since,
     workers: workers.map((w) => ({
       id: w.id,
       projectId: w.projectId,
+      budgetItemId: w.budgetItemId,
       name: w.name,
       trade: w.trade,
       phone: w.phone,
@@ -83,6 +109,7 @@ export async function readPayrollUseCase(
       id: run.id,
       projectId: run.projectId,
       lineId: run.budgetItemId,
+      periodType: run.periodType as PeriodType,
       periodStart: run.periodStart,
       periodEnd: run.periodEnd,
       status: run.status === "paid" ? "paid" : "draft",
@@ -125,8 +152,18 @@ export async function changePayrollUseCase(
           details.projectId
         )
         if (!project) notFoundError("Project not found.")
+        if (details.budgetItemId) {
+          const [line] = await findAllocationForProject(
+            tx,
+            org,
+            details.projectId,
+            details.budgetItemId
+          )
+          if (!line) validationError("Choose a budget line on this project.")
+        }
         const values = {
           projectId: details.projectId,
+          budgetItemId: details.budgetItemId,
           name: details.name,
           trade: details.trade,
           phone: details.phone || null,
@@ -189,17 +226,20 @@ export async function changePayrollUseCase(
       const known = new Set(workers.map((w) => w.id))
       if (ids.some((id) => !known.has(id)))
         validationError("A worker does not belong to this workspace.")
-      const week = weekStartOf(change.date)
-      const paid = (await listPayRuns(db, org)).filter(
-        (run) => run.status === "paid" && run.periodStart === week
+      const paid = await paidLinesBetween(db, org, change.date, change.date)
+      const locked = workers.find(
+        (w) =>
+          ids.includes(w.id) &&
+          isDayPaid(
+            { ...w, payBasis: w.payBasis as PayBasis },
+            change.date,
+            paid
+          )
       )
-      const lockedProjects = new Set(paid.map((run) => run.projectId))
-      if (
-        workers.some(
-          (w) => ids.includes(w.id) && lockedProjects.has(w.projectId)
+      if (locked)
+        conflictError(
+          `${locked.name} is already paid for this day, so it can't change.`
         )
-      )
-        conflictError("This week is already paid. Its days can't change.")
       await upsertAttendance(
         db,
         change.entries.map((e) => ({
@@ -213,8 +253,8 @@ export async function changePayrollUseCase(
       return { id: change.date }
     }
     case "prepare": {
-      const weekStart = weekStartOf(change.weekStart)
-      const weekEnd = addDays(weekStart, 6)
+      const period = payPeriodOf(change.periodType, change.periodStart)
+      const { periodType, periodStart, periodEnd } = period
       return db.transaction(async (tx) => {
         const [project] = await findActiveProjectForOrganization(
           tx,
@@ -233,7 +273,8 @@ export async function changePayrollUseCase(
           tx,
           org,
           change.projectId,
-          weekStart
+          periodType,
+          periodStart
         )
         if (existing?.status === "paid") return { id: existing.id }
         const id =
@@ -243,8 +284,7 @@ export async function changePayrollUseCase(
               organizationId: org,
               projectId: change.projectId,
               budgetItemId: change.lineId,
-              periodStart: weekStart,
-              periodEnd: weekEnd,
+              ...period,
             })
           )[0]?.id
         if (!id) throw new Error("Pay run insert failed")
@@ -256,35 +296,28 @@ export async function changePayrollUseCase(
             l.advanceCents,
           ])
         )
-        const workers = await listActiveWorkersForProject(
-          tx,
-          org,
-          change.projectId
+        const workers = (
+          await listActiveWorkersForProject(tx, org, change.projectId)
         )
-        const days = new Map<string, number>()
-        for (const a of await listAttendanceBetween(
+          .map((w) => ({ ...w, payBasis: w.payBasis as PayBasis }))
+          .filter((w) => periodTypeOf(w.payBasis) === periodType)
+        const attendance = await listAttendanceBetween(
           tx,
           org,
           workers.map((w) => w.id),
-          weekStart,
-          weekEnd
-        ))
-          days.set(a.workerId, (days.get(a.workerId) ?? 0) + a.halfDays)
-        const covered = new Map<string, number>()
-        for (const l of await listPaidHalfDays(tx, org, weekStart))
-          covered.set(l.workerId, (covered.get(l.workerId) ?? 0) + l.halfDays)
+          periodStart,
+          periodEnd
+        )
+        const paid = await paidLinesBetween(tx, org, periodStart, periodEnd)
         const rows = workers
           .map((w) => {
             const halfDays = unpaidHalfDays(
-              w.payBasis as PayBasis,
-              days.get(w.id) ?? 0,
-              covered.get(w.id) ?? 0
+              w.id,
+              attendance.filter((a) => a.workerId === w.id),
+              period,
+              paid
             )
-            const grossCents = weeklyGrossCents(
-              w.payBasis as PayBasis,
-              w.rateCents,
-              halfDays
-            )
+            const grossCents = earnedCents(w.payBasis, w.rateCents, halfDays)
             return {
               workerId: w.id,
               halfDays,

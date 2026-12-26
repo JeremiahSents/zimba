@@ -1,10 +1,7 @@
 import { db } from "@workspace/db"
 import { listSignInProviders } from "@workspace/db/auth"
 import { listAssignments } from "@workspace/db/project_supplier"
-import {
-  listArchivedProjectSummariesUseCase,
-  listProjectSummariesUseCase,
-} from "../projects/read-projects"
+import { listProjectsWithLinesUseCase } from "../projects/projects-with-lines"
 import { readExpenseLedger } from "../receipts/financial-expenses"
 import { canManageWorkspace } from "../shared/authorization"
 import type { ResolvedWorkspaceContext } from "../shared/organization-types"
@@ -23,17 +20,6 @@ export async function readMobileWorkspaceUseCase(
     listSignInProviders(db, ctx.userId),
   ])
   const self = team.members.find((m) => m.userId === ctx.userId)
-  const [active, archived] = await Promise.all([
-    listProjectSummariesUseCase(ctx, ledger.rows),
-    listArchivedProjectSummariesUseCase(ctx, ledger.rows),
-  ])
-  const spent = new Map<string, number>()
-  for (const row of ledger.rows)
-    if (row.allocationId)
-      spent.set(
-        row.allocationId,
-        (spent.get(row.allocationId) ?? 0) + row.amountCents
-      )
   return {
     userName: self?.name ?? "",
     userEmail: self?.email ?? "",
@@ -46,26 +32,7 @@ export async function readMobileWorkspaceUseCase(
     name: ctx.organizationName,
     viaGrant: Boolean(ctx.viaGrantId),
     grantExpiresAt: ctx.grantExpiresAt?.toISOString() ?? null,
-    projects: [...active, ...archived].map((p) => ({
-      id: p.id,
-      name: p.name,
-      location: p.location,
-      status: p.archivedAt ? "archived" : p.status,
-      clientName: p.clientName,
-      buildingType: p.buildingType,
-      landSize: p.landSize,
-      lines: p.allocations.map((line) => ({
-        id: line.id,
-        name: line.name,
-        budget: line.budgetCents / 100,
-        spent: (spent.get(line.id) ?? 0) / 100,
-      })),
-      currency: p.currency,
-      budget: p.budgetCents / 100,
-      spent: p.spentCents / 100,
-      startDate: p.startDate?.toISOString() ?? null,
-      endDate: p.targetEndDate?.toISOString() ?? null,
-    })),
+    projects: await listProjectsWithLinesUseCase(ctx, ledger.rows),
     suppliers: suppliers.map((s) => ({
       id: s.id,
       name: s.name,

@@ -44,8 +44,7 @@ async function workspaceRequest(request: Request, write: boolean) {
     const ctx = await resolveWorkspace(session.user.id, slug)
     if (write) {
       const input = await request.json().catch(() => null)
-      const projectId = await changeMobileProjectUseCase(ctx, input)
-      return reply({ projectId })
+      return reply(await changeMobileProjectUseCase(ctx, input))
     }
     return reply(await readMobileWorkspaceUseCase(ctx))
   } catch (error) {

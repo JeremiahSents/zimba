@@ -70,6 +70,40 @@ export type PaymentVoucherData = {
   runningOutstandingCents: number | null
 }
 
+/** What a payslip and a payroll sheet both say about the pay run. */
+export type PayRunHeader = {
+  organizationName: string
+  projectName: string
+  currency: string
+  budgetLineName: string | null
+  periodLabel: string
+  status: "draft" | "paid"
+  generatedAt: string
+  /** Set once the run is marked as paid. */
+  payment: {
+    method: string
+    paidAt: string
+    reference: string | null
+    paidBy: string | null
+  } | null
+}
+
+export type PdfWages = {
+  name: string
+  trade: string
+  payBasis: string
+  rateCents: number
+  dailyCents: number
+  days: number
+  grossCents: number
+  advanceCents: number
+  netCents: number
+}
+
+export type PayslipData = PayRunHeader & PdfWages & { phone: string | null }
+
+export type PayrollSheetData = PayRunHeader & { workers: PdfWages[] }
+
 /** Everything a project report shows, in cents. Sections left undefined are omitted. */
 export type ProjectReportData = {
   organizationName: string
@@ -96,10 +130,32 @@ export type ProjectReportData = {
     reference: string | null
     amountCents: number
   }[]
-  payroll?: {
-    period: string
+  payroll?: ReportPayroll
+  /** One payslip page per worker and pay run. */
+  payslips?: PayslipData[]
+}
+
+export type WageTotals = Pick<
+  PdfWages,
+  "days" | "grossCents" | "advanceCents" | "netCents"
+>
+
+export type ReportPayroll = {
+  runs: (WageTotals & {
+    periodType: "weekly" | "monthly"
+    periodLabel: string
+    budgetLineName: string | null
     workers: number
-    netCents: number
-    status: string
-  }[]
+    status: "draft" | "paid"
+    method: string | null
+    paidAt: string | null
+  })[]
+  workers: (WageTotals & { name: string; trade: string })[]
+  totals: WageTotals
+  /** Wages the report's spend already counts. */
+  paidInSpendCents: number
+  /** Wages for the period's days that were paid outside it. */
+  paidOutsideCents: number
+  unpaidCents: number
+  spentWithUnpaidCents: number
 }

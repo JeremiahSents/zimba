@@ -1,31 +1,25 @@
+import { type MobilePayroll, netOf, wageLine } from "@workspace/api/schemas"
 import { Text, View } from "react-native"
+import { CreateLabourLine } from "@/components/payroll/budget-line-field"
 import { Bar, Big, Callout } from "@/components/payroll/ui"
 import { compact, health, p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { Heading } from "@/components/shared/view-tabs"
 import { useWorkspace } from "@/core/workspace/context"
-import {
-  labourLine,
-  type MobilePayroll,
-  net,
-  type PayRun,
-  thisWeek,
-} from "@/lib/payroll"
+import { today } from "@/lib/ledger"
 
 /** Wages paid this year against each project's labour line, worst first. */
 export function WageBudget({ payroll }: { payroll: MobilePayroll }) {
   const { data } = useWorkspace()
-  const year = thisWeek().slice(0, 4)
+  const year = today().slice(0, 4)
   const paid = payroll.payRuns
     .filter((r) => r.status === "paid" && r.periodStart.startsWith(year))
-    .reduce((sum: number, r: PayRun) => sum + net(r), 0)
-  const projects = data.projects
-    .filter((q) => q.status === "active")
+    .reduce((sum, r) => sum + netOf(r), 0)
+  const active = data.projects.filter((q) => q.status === "active")
+  const withoutLine = active.filter((q) => !wageLine(payroll, q))
+  const projects = active
     .flatMap((project) => {
-      const lineId =
-        payroll.payRuns.find((r) => r.projectId === project.id)?.lineId ??
-        labourLine(project)?.id
-      const line = project.lines.find((l) => l.id === lineId)
+      const line = wageLine(payroll, project)
       return line ? [{ project, line, ...health(line) }] : []
     })
     .sort((x, y) => y.pct - x.pct)
@@ -51,10 +45,9 @@ export function WageBudget({ payroll }: { payroll: MobilePayroll }) {
           </Callout>
         ))}
       <Heading title="By project" />
-      {!projects.length && (
+      {!active.length && (
         <Text style={a.copy}>
-          Add a budget line named Labour to a project, or run its first pay run,
-          to track wages against it.
+          Labour budgets show here once a project is under way.
         </Text>
       )}
       {projects.map(({ project, line, pct, color }) => (
@@ -68,6 +61,13 @@ export function WageBudget({ payroll }: { payroll: MobilePayroll }) {
             </Text>
           </View>
           <Bar pct={pct} color={color} />
+        </View>
+      ))}
+      {withoutLine.map((project) => (
+        <View key={project.id} style={{ gap: 4, paddingVertical: 8 }}>
+          <Text style={a.label}>{project.name}</Text>
+          <Text style={p.small}>No labour budget to track wages against</Text>
+          {data.canRecordExpenses && <CreateLabourLine project={project} />}
         </View>
       ))}
     </>

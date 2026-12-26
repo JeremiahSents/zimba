@@ -44,6 +44,17 @@ describe("application errors", () => {
     expect(classifyError(original)).toBe(original)
   })
 
+  it("keeps the message a use case wrote for the user", () => {
+    const useCaseError = Object.assign(new Error("Choose a budget line."), {
+      name: "ApplicationError",
+      code: "VALIDATION_FAILED",
+    })
+    expect(classifyError(useCaseError).toPublicError()).toMatchObject({
+      code: "VALIDATION_FAILED",
+      message: "Choose a budget line.",
+    })
+  })
+
   it("creates typed expected action failures", () => {
     const result = expectedActionFailure(
       "VALIDATION_FAILED",

@@ -3,6 +3,8 @@ import { type DocumentProps, renderToBuffer } from "@react-pdf/renderer"
 import { createElement, type ReactElement } from "react"
 import type {
   PaymentVoucherData,
+  PayrollSheetData,
+  PayslipData,
   ProjectReportData,
   ReceiptDocumentData,
 } from "./types"
@@ -50,5 +52,23 @@ export async function renderProjectReportPdf(
   )
   return renderToBuffer(
     createElement(ProjectReportDocument, { data }) as DocumentElement
+  )
+}
+
+export async function renderPayslipPdf(data: PayslipData): Promise<Buffer> {
+  const { PayslipDocument } = await import("./documents/payslip-document")
+  return renderToBuffer(
+    createElement(PayslipDocument, { data }) as DocumentElement
+  )
+}
+
+export async function renderPayrollSheetPdf(
+  data: PayrollSheetData
+): Promise<Buffer> {
+  const { PayrollSheetDocument } = await import(
+    "./documents/payroll-sheet-document"
+  )
+  return renderToBuffer(
+    createElement(PayrollSheetDocument, { data }) as DocumentElement
   )
 }

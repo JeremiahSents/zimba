@@ -9,7 +9,7 @@ vi.mock("../../src/projects/manage-project", () => ({
   updateProjectUseCase: vi.fn(),
 }))
 vi.mock("../../src/projects/manage-allocation", () => ({
-  createAllocationUseCase: vi.fn(),
+  createAllocationUseCase: vi.fn(async () => ({ id: "line" })),
 }))
 const ctx = {
   organizationId: "org",
@@ -52,11 +52,22 @@ it("rejects read-only roles and invalid budgets before writing", async () => {
   expect(create).not.toHaveBeenCalled()
 })
 it("uses the resolved workspace for the project and its lines", async () => {
-  expect(await changeMobileProjectUseCase(ctx, input)).toBe("project")
+  expect(await changeMobileProjectUseCase(ctx, input)).toEqual({
+    projectId: "project",
+  })
   expect(create).toHaveBeenCalledWith(ctx, {
     ...input.details,
     organizationId: "org",
     currency: "UGX",
     allocations: input.allocations,
   })
+})
+it("returns the new budget line so a form can select it", async () => {
+  expect(
+    await changeMobileProjectUseCase(ctx, {
+      action: "addLine",
+      projectId: "project",
+      line: { name: "Labour", budget: 2_000_000 },
+    })
+  ).toEqual({ projectId: "project", lineId: "line" })
 })

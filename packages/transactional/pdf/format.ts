@@ -25,15 +25,21 @@ const dateFormatter = new Intl.DateTimeFormat(UGANDA_LOCALE, {
  */
 const ZERO_DECIMAL_CURRENCIES = new Set(["UGX", "JPY", "KRW", "RWF", "VND"])
 
-export function formatMoney(amountCents: number, currency: string): string {
-  const code = currency.trim().toUpperCase() || "UGX"
-  const zeroDecimal = ZERO_DECIMAL_CURRENCIES.has(code)
-  const value = zeroDecimal ? Math.round(amountCents / 100) : amountCents / 100
+const currencyCode = (currency: string) =>
+  currency.trim().toUpperCase() || "UGX"
 
-  const amount = new Intl.NumberFormat(UGANDA_LOCALE, {
+/** The figure alone, for table columns whose heading already names the currency. */
+export function formatAmount(amountCents: number, currency: string): string {
+  const zeroDecimal = ZERO_DECIMAL_CURRENCIES.has(currencyCode(currency))
+  return new Intl.NumberFormat(UGANDA_LOCALE, {
     minimumFractionDigits: zeroDecimal ? 0 : 2,
     maximumFractionDigits: zeroDecimal ? 0 : 2,
-  }).format(value)
+  }).format(zeroDecimal ? Math.round(amountCents / 100) : amountCents / 100)
+}
+
+export function formatMoney(amountCents: number, currency: string): string {
+  const code = currencyCode(currency)
+  const amount = formatAmount(amountCents, currency)
 
   // `Intl` with style:"currency" renders UGX as "UGX 1,234"; the product says
   // "USh" everywhere else, so the symbol is applied by hand.
@@ -61,6 +67,15 @@ export function formatMethod(method: string): string {
     labels[method] ??
     method.replace(/[_-]+/g, " ").replace(/^./, (c) => c.toUpperCase())
   )
+}
+
+/** "500,000 / month". */
+export function formatPayRate(
+  rateCents: number,
+  payBasis: string,
+  currency: string
+): string {
+  return `${formatAmount(rateCents, currency)} / ${payBasis}`
 }
 
 export function formatSettlementStatus(status: string): string {

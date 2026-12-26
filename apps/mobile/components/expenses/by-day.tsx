@@ -1,5 +1,6 @@
 import Add from "@hugeicons/core-free-icons/Add01Icon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
+import { addDays } from "@workspace/api/schemas"
 import { router } from "expo-router"
 import { useState } from "react"
 import { Pressable, Text, View } from "react-native"
@@ -11,7 +12,6 @@ import { WeekStrip } from "@/components/shared/week-strip"
 import { useWorkspace } from "@/core/workspace/context"
 import { day } from "@/lib/format"
 import { groupRows, type Receipt, receiptName, today } from "@/lib/ledger"
-import { addDays } from "@/lib/payroll"
 import { ExpenseRow } from "./bills"
 
 export function ByDay({ rows }: { rows: Receipt[] }) {
