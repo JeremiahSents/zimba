@@ -35,7 +35,7 @@ export function PayrollPage({ data }: { data: PayrollPageData }) {
     <PayrollProvider value={data}>
       <DashboardShell
         title="Payroll"
-        description="Log days worked, then pay weekly crew by the week and monthly staff by the month."
+        description="Pay weekly crew for the days they log, and monthly staff by the day or as a salary."
         action={
           <Picker
             label="Project"

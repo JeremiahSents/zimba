@@ -32,6 +32,7 @@ const paidRun = (periodStart: string, periodEnd: string, paidAt: string) => ({
   id: periodStart,
   projectId,
   lineId: "labour",
+  salaryWorkerId: null,
   periodType: "weekly" as const,
   periodStart,
   periodEnd,

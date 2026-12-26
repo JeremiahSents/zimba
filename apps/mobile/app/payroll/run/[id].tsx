@@ -1,17 +1,20 @@
 import {
-  daysText,
   netOf,
   type PayPeriod,
   periodName,
   periodRange,
   rateLabel,
+  workText,
 } from "@workspace/api/schemas"
-import { randomUUID } from "expo-crypto"
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router"
 import { useCallback, useState } from "react"
 import { ActivityIndicator, Text, View } from "react-native"
 import { useSubmission } from "@/components/expenses/fields"
 import { BudgetLineField } from "@/components/payroll/budget-line-field"
+import {
+  type PaymentDetails,
+  usePaymentFields,
+} from "@/components/payroll/payment-fields"
 import {
   Bar,
   Big,
@@ -19,7 +22,6 @@ import {
   PersonRow,
   RowAction,
   red,
-  Segmented,
 } from "@/components/payroll/ui"
 import {
   compact,
@@ -29,7 +31,6 @@ import {
   Sheet,
 } from "@/components/projects/project"
 import { Action, a, Field } from "@/components/shared/controls"
-import { DateField } from "@/components/shared/date-picker"
 import { Badge, colors as c, Missing } from "@/components/shared/ui"
 import { savePayroll } from "@/core/auth/client"
 import { usePayroll } from "@/core/payroll/context"
@@ -37,13 +38,6 @@ import { useWorkspace } from "@/core/workspace/context"
 import { day, label, money } from "@/lib/format"
 import { today } from "@/lib/ledger"
 import { sharePayRunPdf, sharePayslipPdf } from "@/lib/share-pdf"
-
-type Method = "cash" | "mobile_money" | "bank"
-const methods: { key: Method; label: string }[] = [
-  { key: "cash", label: "Cash" },
-  { key: "mobile_money", label: "Mobile money" },
-  { key: "bank", label: "Bank" },
-]
 
 export default function PayRunScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -234,7 +228,7 @@ export default function PayRunScreen() {
           >
             <PersonRow
               name={name}
-              detail={`${daysText(l.halfDays)} · ${rateLabel(l)}`}
+              detail={`${workText(l.halfDays)} · ${rateLabel(l)}`}
               amount={Math.round(l.gross - l.advance).toLocaleString("en-US")}
               note={
                 l.advance
@@ -355,39 +349,16 @@ function PaySheet({
   total: number
   lineName: string
   close: () => void
-  confirm: (change: {
-    method: Method
-    paymentDate: string
-    reference?: string
-    idempotencyKey: string
-  }) => Promise<void>
+  confirm: (payment: PaymentDetails) => Promise<void>
 }) {
-  const [method, setMethod] = useState<Method>("mobile_money")
-  const [date, setDate] = useState(today())
-  const [reference, setReference] = useState("")
-  const [key] = useState(randomUUID)
+  const payment = usePaymentFields()
   const { run, busy, error } = useSubmission()
   return (
     <Sheet title={title} close={close}>
       <Text style={a.copy}>
         {summary}. Record how you paid them; Zimba doesn’t send the money.
       </Text>
-      <View style={{ gap: 6 }}>
-        <Text style={a.label}>Paid by</Text>
-        <Segmented items={methods} value={method} onChange={setMethod} />
-      </View>
-      <DateField
-        label="Paid on"
-        value={date}
-        max={today()}
-        onChange={setDate}
-      />
-      <Field
-        label="Reference (optional)"
-        value={reference}
-        onChangeText={setReference}
-        placeholder="Bulk MoMo 25/12"
-      />
+      {payment.fields}
       <Text style={p.small}>The wages are charged to {lineName}.</Text>
       {error ? <Text style={a.error}>{error}</Text> : null}
       <Action
@@ -395,16 +366,7 @@ function PaySheet({
           busy ? "Saving…" : `Confirm paid · ${total.toLocaleString("en-US")}`
         }
         disabled={busy}
-        onPress={() =>
-          run(() =>
-            confirm({
-              method,
-              paymentDate: date,
-              reference: reference.trim() || undefined,
-              idempotencyKey: key,
-            })
-          )
-        }
+        onPress={() => run(() => confirm(payment.details))}
       />
     </Sheet>
   )

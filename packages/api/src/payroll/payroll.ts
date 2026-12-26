@@ -2,6 +2,7 @@ import { db } from "@workspace/db"
 import { appendAuditEvent } from "@workspace/db/audit"
 import type { DatabaseExecutor } from "@workspace/db/executor"
 import {
+  findPayRunByExpense,
   findPayRunForPeriod,
   findWorker,
   insertPayRun,
@@ -25,6 +26,7 @@ import {
   findAllocationForProject,
 } from "@workspace/db/projects"
 import {
+  findReceiptIdByIdempotencyKey,
   insertReceipt,
   insertReceiptLine,
   insertReceiptPayment,
@@ -43,12 +45,14 @@ import {
   monthStartOf,
   type PaidLine,
   payPeriodOf,
+  periodName,
   periodTypeOf,
   unpaidHalfDays,
   weekStartOf,
 } from "./periods"
 import {
   type MobilePayroll,
+  type MobilePayrollChange,
   mobilePayrollChangeSchema,
   type PayBasis,
   type PeriodType,
@@ -63,8 +67,9 @@ async function paidLinesBetween(
   to: string
 ): Promise<PaidLine[]> {
   const rows = await listPaidHalfDays(executor, organizationId, from, to)
-  return rows.map((row) => ({
+  return rows.map(({ salaryWorkerId, ...row }) => ({
     ...row,
+    salary: Boolean(salaryWorkerId),
     periodType: row.periodType as PeriodType,
   }))
 }
@@ -109,6 +114,7 @@ export async function readPayrollUseCase(
       id: run.id,
       projectId: run.projectId,
       lineId: run.budgetItemId,
+      salaryWorkerId: run.salaryWorkerId,
       periodType: run.periodType as PeriodType,
       periodStart: run.periodStart,
       periodEnd: run.periodEnd,
@@ -348,9 +354,11 @@ export async function changePayrollUseCase(
           tx,
           org,
           run.id,
-          lines.map(({ id: _, organizationId: __, payRunId: ___, ...l }) =>
-            l.workerId === change.workerId ? { ...l, advanceCents } : l
-          )
+          lines
+            .map(toLineValues)
+            .map((l) =>
+              l.workerId === change.workerId ? { ...l, advanceCents } : l
+            )
         )
         return { id: run.id }
       })
@@ -367,68 +375,176 @@ export async function changePayrollUseCase(
           run.projectId
         )
         if (!project) notFoundError("Project not found.")
-        const lines = await linesForPayRun(tx, org, run.id)
-        const workers = new Map(
+        const names = new Map(
           (await listWorkers(tx, org)).map((w) => [w.id, w.name])
         )
-        const net = lines
-          .map((l) => ({ ...l, netCents: l.grossCents - l.advanceCents }))
-          .filter((l) => l.netCents > 0)
-        const total = net.reduce((sum, l) => sum + l.netCents, 0)
-        if (!total) validationError("There are no wages to pay on this run.")
-        const paidAt = new Date(change.paymentDate)
-        const expense = await insertReceipt(tx, {
-          id: crypto.randomUUID(),
-          organizationId: org,
-          projectId: run.projectId,
-          supplierId: null,
-          enteredBy: ctx.userId,
-          expenseDate: paidAt,
-          idempotencyKey: change.idempotencyKey,
-          status: "paid",
-        })
-        if (!expense) throw new Error("Expense insert failed")
-        for (const l of net)
-          await insertReceiptLine(tx, {
-            id: crypto.randomUUID(),
-            organizationId: org,
-            expenseId: expense.id,
-            budgetItemId: run.budgetItemId,
-            itemDescription: `Wages · ${workers.get(l.workerId) ?? "Worker"} · ${run.periodStart} to ${run.periodEnd}`,
-            quantity: 1,
-            unitRateCents: l.netCents,
-            amountCents: l.netCents,
-          })
-        await insertReceiptPayment(tx, {
-          id: crypto.randomUUID(),
-          organizationId: org,
-          expenseId: expense.id,
-          supplierId: null,
-          amountCents: total,
-          currency: project.currency,
-          paymentDate: paidAt,
-          method: change.method,
-          reference: change.reference,
-          idempotencyKey: change.idempotencyKey,
-        })
-        await updatePayRun(tx, org, run.id, {
-          status: "paid",
-          expenseId: expense.id,
-          method: change.method,
-          reference: change.reference ?? null,
-          paidAt,
-          paidBy: ctx.userId,
-        })
-        await appendAuditEvent(tx, {
-          organizationId: org,
-          actorId: ctx.userId,
-          action: "payroll.pay",
-          entityType: "pay_run",
-          entityId: run.id,
-          changes: { totalCents: total, method: change.method },
-        })
+        const wages = (await linesForPayRun(tx, org, run.id)).map((l) => ({
+          description: `Wages · ${names.get(l.workerId) ?? "Worker"} · ${run.periodStart} to ${run.periodEnd}`,
+          netCents: l.grossCents - l.advanceCents,
+        }))
+        await settleRun(tx, ctx, run, project, wages, change)
         return { id: run.id }
       })
     }
+    case "paySalary": {
+      requireRole(ctx.role, ["owner", "accountant"])
+      return db.transaction(async (tx) => {
+        const expenseId = await findReceiptIdByIdempotencyKey(
+          tx,
+          org,
+          change.idempotencyKey
+        )
+        const [done] = expenseId
+          ? await findPayRunByExpense(tx, org, expenseId)
+          : []
+        if (done) return done
+        const [worker] = await findWorker(tx, org, change.workerId)
+        if (!worker || worker.archivedAt) notFoundError("Worker not found.")
+        if (worker.payBasis !== "month")
+          validationError(
+            `${worker.name} isn't paid by the month. Log their days instead.`
+          )
+        const { projectId } = worker
+        const [project] = await findActiveProjectForOrganization(
+          tx,
+          org,
+          projectId
+        )
+        if (!project) notFoundError("Project not found.")
+        const [line] = await findAllocationForProject(
+          tx,
+          org,
+          projectId,
+          change.lineId
+        )
+        if (!line) validationError("Choose a budget line on this project.")
+        const period = payPeriodOf("monthly", change.month)
+        const { periodType, periodStart } = period
+        // The salary settles the month, so a draft can't pay its days as well.
+        const [open] = await findPayRunForPeriod(
+          tx,
+          org,
+          projectId,
+          periodType,
+          periodStart
+        )
+        const [draft] = open ? await lockPayRun(tx, org, open.id) : []
+        if (draft?.status === "draft")
+          await replacePayRunLines(
+            tx,
+            org,
+            draft.id,
+            (await linesForPayRun(tx, org, draft.id))
+              .filter((l) => l.workerId !== worker.id)
+              .map(toLineValues)
+          )
+        const run = { projectId, budgetItemId: change.lineId }
+        const [created] = await insertPayRun(tx, {
+          ...run,
+          ...period,
+          organizationId: org,
+          salaryWorkerId: worker.id,
+        })
+        if (!created) throw new Error("Pay run insert failed")
+        const grossCents = cents(change.amount)
+        await replacePayRunLines(tx, org, created.id, [
+          {
+            workerId: worker.id,
+            halfDays: 0,
+            payBasis: worker.payBasis,
+            rateCents: worker.rateCents,
+            grossCents,
+          },
+        ])
+        const wages = [
+          {
+            description: `Salary · ${worker.name} · ${periodName(period)}`,
+            netCents: grossCents,
+          },
+        ]
+        await settleRun(tx, ctx, { ...run, ...created }, project, wages, change)
+        return created
+      })
+    }
   }
+}
+
+type Line = Awaited<ReturnType<typeof linesForPayRun>>[number]
+
+/** A stored line without the ids that `replacePayRunLines` sets itself. */
+const toLineValues = ({
+  id: _,
+  organizationId: __,
+  payRunId: ___,
+  ...line
+}: Line) => line
+
+/** Writes the wages as a paid expense on the run's budget line, then closes the run. */
+async function settleRun(
+  tx: DatabaseExecutor,
+  ctx: ResolvedWorkspaceContext,
+  run: { id: string; projectId: string; budgetItemId: string },
+  project: { currency: string },
+  wages: { description: string; netCents: number }[],
+  payment: Pick<
+    Extract<MobilePayrollChange, { action: "pay" }>,
+    "method" | "paymentDate" | "reference" | "idempotencyKey"
+  >
+) {
+  const org = ctx.organizationId
+  const { method, reference, idempotencyKey } = payment
+  const due = wages.filter((w) => w.netCents > 0)
+  const total = due.reduce((sum, w) => sum + w.netCents, 0)
+  if (!total) validationError("There are no wages to pay on this run.")
+  const paidAt = new Date(payment.paymentDate)
+  const expense = await insertReceipt(tx, {
+    id: crypto.randomUUID(),
+    organizationId: org,
+    projectId: run.projectId,
+    supplierId: null,
+    enteredBy: ctx.userId,
+    expenseDate: paidAt,
+    idempotencyKey,
+    status: "paid",
+  })
+  if (!expense) throw new Error("Expense insert failed")
+  for (const { description, netCents } of due)
+    await insertReceiptLine(tx, {
+      id: crypto.randomUUID(),
+      organizationId: org,
+      expenseId: expense.id,
+      budgetItemId: run.budgetItemId,
+      itemDescription: description,
+      quantity: 1,
+      unitRateCents: netCents,
+      amountCents: netCents,
+    })
+  await insertReceiptPayment(tx, {
+    id: crypto.randomUUID(),
+    organizationId: org,
+    expenseId: expense.id,
+    supplierId: null,
+    amountCents: total,
+    currency: project.currency,
+    paymentDate: paidAt,
+    method,
+    reference,
+    idempotencyKey,
+  })
+  await updatePayRun(tx, org, run.id, {
+    status: "paid",
+    expenseId: expense.id,
+    method,
+    reference: reference ?? null,
+    paidAt,
+    paidBy: ctx.userId,
+  })
+  await appendAuditEvent(tx, {
+    organizationId: org,
+    actorId: ctx.userId,
+    action: "payroll.pay",
+    entityType: "pay_run",
+    entityId: run.id,
+    changes: { totalCents: total, method },
+  })
 }

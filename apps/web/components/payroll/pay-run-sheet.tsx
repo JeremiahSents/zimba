@@ -1,13 +1,13 @@
 "use client"
 
 import {
-  daysText,
   netOf,
   type PayrollRun,
   periodName,
   periodRange,
   rateLabel,
   type WagePeriod,
+  workText,
 } from "@workspace/api/schemas"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
@@ -94,7 +94,7 @@ export function PayRunSheet({
                       <div>
                         <p className="font-medium">{name}</p>
                         <p className="text-muted-foreground text-xs">
-                          {daysText(l.halfDays)} · {rateLabel(l)}
+                          {workText(l.halfDays)} · {rateLabel(l)}
                         </p>
                       </div>
                       <div className="flex items-center gap-3">

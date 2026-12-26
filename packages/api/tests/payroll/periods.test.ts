@@ -10,11 +10,15 @@ import {
   periodLabel,
   periodName,
   rateLabel,
+  salariedWorkers,
+  salaryMonths,
+  salaryOf,
   unpaidHalfDays,
   wageLine,
   wagePeriods,
   weekNumber,
   weekStartOf,
+  whoText,
 } from "../../src/payroll/periods"
 import type {
   MobilePayroll,
@@ -90,6 +94,7 @@ const paidLine = (
   ...payPeriodOf(periodType, date),
   projectId: "p1",
   workerId: "w1",
+  salary: false,
   halfDays: 2,
   ...over,
 })
@@ -143,6 +148,23 @@ describe("unpaidHalfDays", () => {
   })
 })
 
+describe("a salary paid without logged days", () => {
+  const clerk = { id: "w1", projectId: "p1", payBasis: "month" as const }
+  const paid = [
+    paidLine("monthly", "2026-12-01", { salary: true, halfDays: 0 }),
+  ]
+  const month = payPeriodOf("monthly", "2026-12-14")
+  const days = [{ date: "2026-12-14", halfDays: 2 }]
+
+  it("settles that worker's month and nobody else's", () => {
+    expect(unpaidHalfDays("w1", days, month, paid)).toBe(0)
+    expect(unpaidHalfDays("w2", days, month, paid)).toBe(2)
+    expect(isDayPaid(clerk, "2026-12-31", paid)).toBe(true)
+    expect(isDayPaid(clerk, "2027-01-01", paid)).toBe(false)
+    expect(isDayPaid({ ...clerk, id: "w2" }, "2026-12-31", paid)).toBe(false)
+  })
+})
+
 const worker = (id: string, over: Partial<PayrollWorker> = {}) => ({
   id,
   projectId: "p1",
@@ -190,6 +212,68 @@ describe("wagePeriods", () => {
       ["Week 52", "due", 20_000],
       ["Nov 2026", "missed", 19_231],
     ])
+  })
+  it("lists a salary beside the days the rest of the crew is owed", () => {
+    const salary: PayrollRun = {
+      ...payPeriodOf("monthly", "2026-12-01"),
+      id: "salary",
+      projectId: "p1",
+      lineId: "l1",
+      salaryWorkerId: "clerk",
+      status: "paid",
+      expenseId: "e1",
+      method: "cash",
+      reference: null,
+      paidAt: "2026-12-24T00:00:00.000Z",
+      paidBy: null,
+      lines: [
+        {
+          workerId: "clerk",
+          halfDays: 0,
+          payBasis: "month",
+          rate: 500_000,
+          gross: 300_000,
+          advance: 0,
+        },
+      ],
+    }
+    const crew = payroll({
+      workers: [clerk, { ...clerk, id: "guard", name: "Guard" }],
+      attendance: [
+        { workerId: "clerk", date: "2026-12-22", halfDays: 2 },
+        { workerId: "guard", date: "2026-12-22", halfDays: 2 },
+      ],
+      payRuns: [salary],
+    })
+    const rows = wagePeriods(crew, projects, today)
+    expect(
+      rows.map((r) => [
+        r.status,
+        Math.round(r.amount),
+        whoText(r, crew.workers),
+      ])
+    ).toEqual([
+      ["paid", 300_000, "clerk · Salary"],
+      ["due", 19_231, "1 worker"],
+    ])
+    expect(salaryOf(crew, clerk, "2026-12-09")).toEqual({
+      paid: 300_000,
+      left: 200_000,
+    })
+    expect(salaryOf(crew, clerk, "2026-11-09").left).toBe(500_000)
+  })
+  it("offers months back to the worker's first", () => {
+    const months = (startDate: string) =>
+      salaryMonths({ startDate }, today).map(periodName)
+    expect(months("2026-11-20")).toEqual(["Dec 2026", "Nov 2026"])
+    expect(months("2027-01-05")).toEqual(["Dec 2026"])
+    expect(months("2020-01-01")).toHaveLength(12)
+  })
+  it("offers only monthly staff on active projects", () => {
+    const crew = payroll({
+      workers: [worker("mason"), clerk, { ...clerk, id: "x", projectId: "p9" }],
+    })
+    expect(salariedWorkers(crew, projects)).toEqual([clerk])
   })
   it("skips a month whose first days were not loaded", () => {
     expect(

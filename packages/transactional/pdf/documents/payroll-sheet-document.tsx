@@ -6,6 +6,7 @@ import { PdfSignatureBlock } from "../components/pdfx/signature/pdfx-signature"
 import { Text } from "../components/pdfx/text/pdfx-text"
 import {
   formatAmount,
+  formatDays,
   formatDocumentDate,
   formatMoney,
   formatPayRate,
@@ -99,7 +100,7 @@ function PayrollSheetPage({ data }: { data: PayrollSheetData }) {
               name: w.name,
               trade: w.trade,
               rate: formatPayRate(w.rateCents, w.payBasis, data.currency),
-              days: String(w.days),
+              days: formatDays(w.days),
               gross: amount(w.grossCents),
               advance: amount(w.advanceCents),
               net: amount(w.netCents),

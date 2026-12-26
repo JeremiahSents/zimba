@@ -4,6 +4,7 @@ import {
   formatReceiptNumber,
   periodName,
   weekStartOf,
+  whoText,
 } from "@workspace/api/schemas"
 import { router } from "expo-router"
 import { useState } from "react"
@@ -70,8 +71,8 @@ export default function Documents() {
         return {
           key: `p-${r.id}`,
           kind: "Pay runs" as const,
-          title: `Payroll · ${periodName(r)} · ${project ?? "Removed project"}`,
-          detail: `Payroll sheet · ${r.lines.length} ${r.lines.length === 1 ? "worker" : "workers"}`,
+          title: `${r.salaryWorkerId ? "Salary" : "Payroll"} · ${periodName(r)} · ${project ?? "Removed project"}`,
+          detail: `Payroll sheet · ${whoText({ workers: r.lines.length, run: r }, payroll.data?.workers ?? [])}`,
           date: r.paidAt ?? r.periodEnd,
           share: () => sharePayRunPdf(data.slug, r, project),
         }

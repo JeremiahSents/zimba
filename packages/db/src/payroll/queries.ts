@@ -139,6 +139,7 @@ export function listPaidHalfDays(
       workerId: payRunLine.workerId,
       halfDays: payRunLine.halfDays,
       projectId: payRun.projectId,
+      salaryWorkerId: payRun.salaryWorkerId,
       periodType: payRun.periodType,
       periodStart: payRun.periodStart,
       periodEnd: payRun.periodEnd,
@@ -169,6 +170,7 @@ export function lockPayRun(
     .limit(1)
 }
 
+/** The run built from a project's logged days, never a salary payment. */
 export function findPayRunForPeriod(
   db: DatabaseExecutor,
   organizationId: string,
@@ -184,7 +186,25 @@ export function findPayRunForPeriod(
         eq(payRun.organizationId, organizationId),
         eq(payRun.projectId, projectId),
         eq(payRun.periodType, periodType),
-        eq(payRun.periodStart, periodStart)
+        eq(payRun.periodStart, periodStart),
+        isNull(payRun.salaryWorkerId)
+      )
+    )
+    .limit(1)
+}
+
+export function findPayRunByExpense(
+  db: DatabaseExecutor,
+  organizationId: string,
+  expenseId: string
+) {
+  return db
+    .select({ id: payRun.id })
+    .from(payRun)
+    .where(
+      and(
+        eq(payRun.organizationId, organizationId),
+        eq(payRun.expenseId, expenseId)
       )
     )
     .limit(1)

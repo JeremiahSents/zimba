@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { formatDays } from "../../pdf/format"
 import {
   renderPaymentVoucherPdf,
   renderPayrollSheetPdf,
@@ -167,6 +168,11 @@ const wages: PdfWages = {
 }
 
 describe("renderPayslipPdf", () => {
+  it("shows pay with no logged days as a salary", () => {
+    expect(formatDays(0)).toBe("Salary")
+    expect(formatDays(2.5)).toBe("2.5")
+  })
+
   it("renders paid and draft payslips", async () => {
     expectPdf(
       await renderPayslipPdf({

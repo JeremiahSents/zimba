@@ -128,22 +128,29 @@ export function daysText(halfDays: number) {
   return `${days} ${days === 1 ? "day" : "days"}`
 }
 
+/** "3 days", or "Salary" for pay that isn't worked out from logged days. */
+export const workText = (halfDays: number) =>
+  halfDays ? daysText(halfDays) : "Salary"
+
 /** One worker's share of a run that has been paid. */
 export type PaidLine = PayPeriod & {
   projectId: string
   workerId: string
+  /** A salary settles the whole period, however many days were logged. */
+  salary: boolean
   halfDays: number
 }
 
 export const paidLinesOf = (payRuns: PayrollRun[]): PaidLine[] =>
   payRuns
     .filter((run) => run.status === "paid")
-    .flatMap(({ projectId, periodType, periodStart, periodEnd, lines }) =>
-      lines.map(({ workerId, halfDays }) => ({
-        projectId,
-        periodType,
-        periodStart,
-        periodEnd,
+    .flatMap((run) =>
+      run.lines.map(({ workerId, halfDays }) => ({
+        projectId: run.projectId,
+        periodType: run.periodType,
+        periodStart: run.periodStart,
+        periodEnd: run.periodEnd,
+        salary: Boolean(run.salaryWorkerId),
         workerId,
         halfDays,
       }))
@@ -151,8 +158,8 @@ export const paidLinesOf = (payRuns: PayrollRun[]): PaidLine[] =>
 
 /**
  * Whether a worker's day can no longer change: their project has paid their
- * kind of period, or they were paid for that day before their pay basis moved
- * between weekly and monthly.
+ * kind of period, they were paid a salary for it, or they were paid for that
+ * day before their pay basis moved between weekly and monthly.
  */
 export function isDayPaid(
   worker: Pick<PayrollWorker, "id" | "projectId" | "payBasis">,
@@ -163,7 +170,7 @@ export function isDayPaid(
   return paid.some(
     (line) =>
       holds(line, date) &&
-      (line.periodType === periodType
+      (line.periodType === periodType && !line.salary
         ? line.projectId === worker.projectId
         : line.workerId === worker.id)
   )
@@ -171,7 +178,7 @@ export function isDayPaid(
 
 /**
  * Half days a worker is still owed for a period, so nobody is paid twice after
- * changing project mid-period or moving between weekly and monthly pay.
+ * a salary, changing project mid-period or moving between weekly and monthly pay.
  */
 export function unpaidHalfDays(
   workerId: string,
@@ -180,14 +187,17 @@ export function unpaidHalfDays(
   paid: PaidLine[]
 ) {
   const mine = paid.filter((line) => line.workerId === workerId)
-  const elsewhere = mine.filter((l) => l.periodType !== period.periodType)
+  const settled = mine.filter(
+    (l) => l.salary || l.periodType !== period.periodType
+  )
   const logged = days
     .filter((d) => holds(period, d.date))
-    .filter((d) => !elsewhere.some((line) => holds(line, d.date)))
+    .filter((d) => !settled.some((line) => holds(line, d.date)))
     .reduce((sum, d) => sum + d.halfDays, 0)
   const covered = mine
     .filter(
       (l) =>
+        !l.salary &&
         l.periodType === period.periodType &&
         l.periodStart === period.periodStart
     )
@@ -208,6 +218,50 @@ export function owed(
     paidLinesOf(payroll.payRuns)
   )
   return { halfDays, amount: earned(worker, halfDays) }
+}
+
+/** What a monthly worker has been paid for a month, before advances, and what that leaves. */
+export function salaryOf(
+  payroll: MobilePayroll,
+  worker: PayrollWorker,
+  month: string
+) {
+  const { periodStart } = payPeriodOf("monthly", month)
+  const paid = payroll.payRuns
+    .filter(
+      (run) =>
+        run.status === "paid" &&
+        run.periodType === "monthly" &&
+        run.periodStart === periodStart
+    )
+    .flatMap((run) => run.lines)
+    .filter((line) => line.workerId === worker.id)
+    .reduce((sum, line) => sum + line.gross, 0)
+  return { paid, left: Math.max(0, worker.rate - paid) }
+}
+
+/** The people who can be paid a salary: monthly staff on active projects. */
+export function salariedWorkers(
+  payroll: MobilePayroll,
+  projects: { id: string; status: string }[]
+) {
+  const active = new Set(
+    projects.filter((q) => q.status === "active").map((q) => q.id)
+  )
+  return payroll.workers.filter(
+    (w) => !w.archived && w.payBasis === "month" && active.has(w.projectId)
+  )
+}
+
+/** This month and earlier ones back to the worker's first, a year at most. */
+export function salaryMonths(
+  worker: Pick<PayrollWorker, "startDate">,
+  today: string
+) {
+  const first = monthStartOf(worker.startDate)
+  return Array.from({ length: 12 }, (_, i) => monthStartOf(today, -i))
+    .filter((month, i) => !i || month >= first)
+    .map((month) => payPeriodOf("monthly", month))
 }
 
 export const netOf = (run: PayrollRun) =>
@@ -236,7 +290,11 @@ export function wagePeriods(
 ): WagePeriod[] {
   const key = (projectId: string, period: PayPeriod) =>
     `${projectId}:${period.periodType}:${period.periodStart}`
-  const runs = new Map(payroll.payRuns.map((r) => [key(r.projectId, r), r]))
+  const runs = new Map(
+    payroll.payRuns
+      .filter((r) => !r.salaryWorkerId)
+      .map((r) => [key(r.projectId, r), r])
+  )
   const paid = paidLinesOf(payroll.payRuns)
   const active = new Set(
     projects.filter((q) => q.status === "active").map((q) => q.id)
@@ -316,6 +374,17 @@ export function wagePeriods(
       y.periodType.localeCompare(x.periodType) ||
       y.amount - x.amount
   )
+}
+
+/** "3 workers", or the person's name when it is one worker's salary. */
+export function whoText(
+  period: Pick<WagePeriod, "workers" | "run">,
+  workers: Pick<PayrollWorker, "id" | "name">[]
+) {
+  const id = period.run?.salaryWorkerId
+  if (id)
+    return `${workers.find((w) => w.id === id)?.name ?? "Removed worker"} · Salary`
+  return `${period.workers} ${period.workers === 1 ? "worker" : "workers"}`
 }
 
 type Line = { id: string; name: string }

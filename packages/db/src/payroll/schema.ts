@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm"
 import {
   bigint,
   date,
@@ -86,6 +87,10 @@ export const payRun = pgTable(
     budgetItemId: varchar("budget_item_id")
       .notNull()
       .references(() => budgetItem.id, { onDelete: "restrict" }),
+    /** Set when the run is one worker's salary, paid without logged days. */
+    salaryWorkerId: varchar("salary_worker_id").references(() => worker.id, {
+      onDelete: "cascade",
+    }),
     /** weekly | monthly */
     periodType: varchar("period_type").notNull().default("weekly"),
     periodStart: date("period_start").notNull(),
@@ -108,11 +113,9 @@ export const payRun = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("pay_run_project_period_idx").on(
-      t.projectId,
-      t.periodType,
-      t.periodStart
-    ),
+    uniqueIndex("pay_run_project_period_idx")
+      .on(t.projectId, t.periodType, t.periodStart)
+      .where(sql`${t.salaryWorkerId} is null`),
   ]
 )
 

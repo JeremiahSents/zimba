@@ -7,11 +7,15 @@ import {
   periodName,
   periodRange,
   rateLabel,
+  salariedWorkers,
   workerLine,
+  workText,
 } from "@workspace/api/schemas"
 import { router, useLocalSearchParams } from "expo-router"
+import { useState } from "react"
 import { Alert, Linking, Pressable, Text, View } from "react-native"
 import { useSubmission } from "@/components/expenses/fields"
+import { SalarySheet } from "@/components/payroll/salary-sheet"
 import {
   Avatar,
   Big,
@@ -35,6 +39,7 @@ export default function WorkerDetail() {
   const { data } = useWorkspace()
   const payroll = usePayroll()
   const { run, busy, error } = useSubmission()
+  const [paying, pay] = useState(false)
   const worker = payroll.data?.workers.find((w) => w.id === id)
   if (!payroll.data || !worker) return <Missing />
   const project = data.projects.find((q) => q.id === worker.projectId)
@@ -45,6 +50,9 @@ export default function WorkerDetail() {
     const line = r.lines.find((l) => l.workerId === id)
     return r.status === "paid" && line ? [{ run: r, line }] : []
   })
+  const canPaySalary =
+    payroll.data.canPay &&
+    salariedWorkers(payroll.data, data.projects).includes(worker)
   const year = today().slice(0, 4)
   const paidThisYear = history.filter((x) => x.run.periodStart.startsWith(year))
   const paidTotal = paidThisYear.reduce(
@@ -148,7 +156,17 @@ export default function WorkerDetail() {
         </>
       }
     >
-      <Text style={[p.title, { fontSize: 19 }]}>Payments</Text>
+      <View style={p.between}>
+        <Text style={[p.title, { fontSize: 19 }]}>Payments</Text>
+        {canPaySalary && (
+          <RowAction
+            label="Pay salary"
+            hint={`Pay ${worker.name} a salary`}
+            onPress={() => pay(true)}
+          />
+        )}
+      </View>
+      {paying && <SalarySheet workers={[worker]} close={() => pay(false)} />}
       {!history.length && (
         <Text style={a.copy}>
           No payments yet. Wages show here once a week or month is paid.
@@ -167,7 +185,7 @@ export default function WorkerDetail() {
             name={periodRange(r)}
             badge={<PeriodBadge period={r} />}
             detail={[
-              daysText(line.halfDays),
+              workText(line.halfDays),
               label(r.method ?? ""),
               r.reference,
             ]

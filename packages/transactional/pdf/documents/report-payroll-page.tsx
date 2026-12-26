@@ -7,6 +7,7 @@ import { Section } from "../components/pdfx/section/pdfx-section"
 import { Text } from "../components/pdfx/text/pdfx-text"
 import {
   formatAmount,
+  formatDays,
   formatDocumentDate,
   formatMethod,
   formatMoney,
@@ -75,12 +76,15 @@ export function ReportPayrollPage({
   const theme = usePdfxTheme()
   const styles = usePageStyles()
   const wages = (row: WageTotals) => ({
-    days: String(row.days),
+    days: formatDays(row.days),
     gross: formatAmount(row.grossCents, data.currency),
     advance: formatAmount(row.advanceCents, data.currency),
     net: formatAmount(row.netCents, data.currency),
   })
-  const totals = wages(payroll.totals)
+  const totals = {
+    ...wages(payroll.totals),
+    days: String(payroll.totals.days),
+  }
   return (
     <Page size="A4" orientation="landscape" style={styles.page}>
       <PageHeader

@@ -4,7 +4,12 @@ import { PageFooter } from "../components/pdfx/page-footer/pdfx-page-footer"
 import { Section } from "../components/pdfx/section/pdfx-section"
 import { PdfSignatureBlock } from "../components/pdfx/signature/pdfx-signature"
 import { Text } from "../components/pdfx/text/pdfx-text"
-import { formatDocumentDate, formatMoney, formatPayRate } from "../format"
+import {
+  formatDays,
+  formatDocumentDate,
+  formatMoney,
+  formatPayRate,
+} from "../format"
 import { PdfxThemeProvider, usePdfxTheme } from "../lib/pdfx-theme-context"
 import type { PayslipData } from "../types"
 import { PaymentDetails, PayRunHeading, usePageStyles } from "./pay-run-parts"
@@ -73,8 +78,12 @@ export function PayslipPage({ data }: { data: PayslipData }) {
           divided
           items={[
             {
-              key: data.payBasis === "task" ? "Tasks done" : "Days worked",
-              value: String(data.days),
+              key: !data.days
+                ? "Paid as"
+                : data.payBasis === "task"
+                  ? "Tasks done"
+                  : "Days worked",
+              value: formatDays(data.days),
             },
             { key: "Gross earned", value: money(data.grossCents) },
             {

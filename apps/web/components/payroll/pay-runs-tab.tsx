@@ -1,6 +1,12 @@
 "use client"
 
-import { periodRange, type WagePeriod, wageLine } from "@workspace/api/schemas"
+import {
+  periodRange,
+  salariedWorkers,
+  type WagePeriod,
+  wageLine,
+  whoText,
+} from "@workspace/api/schemas"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -14,6 +20,7 @@ import {
   usePayroll,
   usePayrollChange,
 } from "@/components/payroll/payroll-context"
+import { SalaryDialog } from "@/components/payroll/salary-dialog"
 import { formatMoney } from "@/lib/format"
 
 const groups = [
@@ -22,12 +29,23 @@ const groups = [
   { status: "paid", title: "Paid", tone: "success" },
 ] as const
 
-export function PayRunsTab({ periods }: { periods: WagePeriod[] }) {
+export function PayRunsTab({
+  projectId,
+  periods,
+}: {
+  projectId: string
+  periods: WagePeriod[]
+}) {
   const { payroll, projects, canEdit } = usePayroll()
   const { pending, send } = usePayrollChange()
   const [open, setOpen] = useState<WagePeriod | null>(null)
   /** The run just rebuilt from the days logged, so its figures are current. */
   const [readyId, setReadyId] = useState<string | null>(null)
+
+  const [salary, setSalary] = useState(false)
+  const salaried = salariedWorkers(payroll, projects).filter(
+    (w) => projectId === "all" || w.projectId === projectId
+  )
 
   function prepare(period: WagePeriod, lineId: string) {
     send(
@@ -50,16 +68,23 @@ export function PayRunsTab({ periods }: { periods: WagePeriod[] }) {
     if (line) prepare(period, line.id)
   }
 
-  if (!periods.length)
-    return (
-      <EmptyState
-        title="No pay runs yet"
-        description="Log days in the Attendance tab. Each week or month with wages shows up here, ready to pay."
-        preview={<EmptyStateRows />}
-      />
-    )
   return (
     <div className="grid gap-6">
+      {payroll.canPay && salaried.length ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted-foreground text-sm">
+            Monthly staff can be paid without logging days.
+          </p>
+          <Button onClick={() => setSalary(true)}>Pay salary</Button>
+        </div>
+      ) : null}
+      {periods.length ? null : (
+        <EmptyState
+          title="No pay runs yet"
+          description="Log days in the Attendance tab and each week or month with wages shows up here, ready to pay. Salaries you record show here too."
+          preview={<EmptyStateRows />}
+        />
+      )}
       {groups.map(({ status, title, tone }) => {
         const rows = periods.filter((p) => p.status === status)
         return rows.length ? (
@@ -71,7 +96,10 @@ export function PayRunsTab({ periods }: { periods: WagePeriod[] }) {
             <div className="overflow-hidden rounded-xl border bg-card">
               {rows.map((period) => (
                 <div
-                  key={`${period.projectId}:${period.periodType}:${period.periodStart}`}
+                  key={
+                    period.run?.id ??
+                    `${period.projectId}:${period.periodType}:${period.periodStart}`
+                  }
                   className="flex flex-wrap items-center justify-between gap-3 border-b p-4 last:border-0"
                 >
                   <div className="grid gap-1">
@@ -83,8 +111,7 @@ export function PayRunsTab({ periods }: { periods: WagePeriod[] }) {
                       <PeriodBadge period={period} />
                     </div>
                     <p className="text-muted-foreground text-xs">
-                      {periodRange(period)} · {period.workers}{" "}
-                      {period.workers === 1 ? "worker" : "workers"}
+                      {periodRange(period)} · {whoText(period, payroll.workers)}
                     </p>
                   </div>
                   <div className="flex items-center gap-4">
@@ -108,6 +135,9 @@ export function PayRunsTab({ periods }: { periods: WagePeriod[] }) {
           </section>
         ) : null
       })}
+      {salary ? (
+        <SalaryDialog workers={salaried} onClose={() => setSalary(false)} />
+      ) : null}
       {open ? (
         <PayRunSheet
           period={open}

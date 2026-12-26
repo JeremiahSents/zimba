@@ -13,7 +13,7 @@ Run `pnpm install` and `pnpm mobile` from the workspace root. Use Expo Go for SD
 | Projects | Search, filters, create and edit projects, add budget lines, inspect spending and receipts | Tasks and files |
 | Expenses | All, unpaid, by-day and supplier views; capture receipts, repeat items, record payments and share PDFs | Approval workflow |
 | Suppliers | Search, create, edit, assign budget lines and review balances, from Expenses | Supplier statements |
-| Payroll | Crew, crew days, weekly and monthly pay runs that are due, missed or paid, advances, payslip and group PDFs, wages against budget | Sending payslips to workers |
+| Payroll | Crew, crew days, weekly and monthly pay runs that are due, missed or paid, monthly salaries without logged days, advances, payslip and group PDFs, wages against budget | Sending payslips to workers |
 | Documents | Receipts, vouchers and payroll sheets as PDFs; project reports for any period with payroll and payslips | Saved report settings |
 | Members | Roles, pending invitations and inviting people, from Profile | Changing roles |
 

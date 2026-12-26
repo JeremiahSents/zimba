@@ -24,6 +24,13 @@ export const workerInputSchema = z.object({
   startDate: z.iso.date(),
 })
 
+const paymentFields = {
+  method: methodSchema,
+  paymentDate: z.iso.date(),
+  reference: z.string().trim().max(240).optional(),
+  idempotencyKey: z.uuid(),
+}
+
 export const mobilePayrollChangeSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("worker"),
@@ -61,10 +68,17 @@ export const mobilePayrollChangeSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("pay"),
     payRunId: idSchema,
-    method: methodSchema,
-    paymentDate: z.iso.date(),
-    reference: z.string().trim().max(240).optional(),
-    idempotencyKey: z.uuid(),
+    ...paymentFields,
+  }),
+  /** Pays a monthly worker for a month without any days logged. */
+  z.object({
+    action: z.literal("paySalary"),
+    workerId: idSchema,
+    lineId: idSchema,
+    /** Any day in the month. */
+    month: z.iso.date(),
+    amount: moneySchema.positive(),
+    ...paymentFields,
   }),
 ])
 export type MobilePayrollChange = z.infer<typeof mobilePayrollChangeSchema>
@@ -95,6 +109,8 @@ export const mobilePayrollSchema = z.object({
       id: z.string(),
       projectId: z.string(),
       lineId: z.string(),
+      /** The worker, when this is a salary paid without logged days. */
+      salaryWorkerId: z.string().nullable(),
       periodType: periodTypeSchema,
       periodStart: z.string(),
       periodEnd: z.string(),

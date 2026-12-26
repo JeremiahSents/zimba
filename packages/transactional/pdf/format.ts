@@ -78,6 +78,9 @@ export function formatPayRate(
   return `${formatAmount(rateCents, currency)} / ${payBasis}`
 }
 
+/** Days for a table cell. Pay with no days behind it is a salary. */
+export const formatDays = (days: number) => (days ? String(days) : "Salary")
+
 export function formatSettlementStatus(status: string): string {
   const labels: Record<string, string> = {
     paid: "Paid in full",

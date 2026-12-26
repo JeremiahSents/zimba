@@ -9,7 +9,9 @@ import {
   periodRange,
   periodTypeOf,
   rateLabel,
+  salariedWorkers,
   workerLine,
+  workText,
 } from "@workspace/api/schemas"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -34,6 +36,7 @@ import {
   usePayroll,
   usePayrollChange,
 } from "@/components/payroll/payroll-context"
+import { SalaryDialog } from "@/components/payroll/salary-dialog"
 import { formatMoney, formatShortDate } from "@/lib/format"
 
 export function WorkerDetail({
@@ -48,6 +51,9 @@ export function WorkerDetail({
   const { payroll, projects, today, canEdit } = usePayroll()
   const { pending, send } = usePayrollChange()
   const [confirming, setConfirming] = useState(false)
+  const [paying, setPaying] = useState(false)
+  const canPaySalary =
+    payroll.canPay && salariedWorkers(payroll, projects).includes(worker)
   const project = projects.find((p) => p.id === worker.projectId)
   const period = payPeriodOf(periodTypeOf(worker.payBasis), today)
   const now = owed(payroll, worker, period)
@@ -83,7 +89,18 @@ export function WorkerDetail({
             ))}
           </dl>
           <section className="grid gap-3">
-            <h3 className="font-heading font-medium">Payment history</h3>
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-heading font-medium">Payment history</h3>
+              {canPaySalary ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setPaying(true)}
+                >
+                  Pay salary
+                </Button>
+              ) : null}
+            </div>
             {history.length ? null : (
               <p className="text-muted-foreground">No payments yet.</p>
             )}
@@ -98,7 +115,7 @@ export function WorkerDetail({
                     {formatMoney(line.gross - line.advance)}
                   </p>
                   <p className="text-muted-foreground text-xs">
-                    {periodRange(run)} · {daysText(line.halfDays)}
+                    {periodRange(run)} · {workText(line.halfDays)}
                   </p>
                 </div>
                 <PayrollPdfButton
@@ -121,6 +138,9 @@ export function WorkerDetail({
           </SheetFooter>
         ) : null}
       </SheetContent>
+      {paying ? (
+        <SalaryDialog workers={[worker]} onClose={() => setPaying(false)} />
+      ) : null}
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>

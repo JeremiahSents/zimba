@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const payroll = vi.hoisted(() => ({
+  findPayRunByExpense: vi.fn(),
   findPayRunForPeriod: vi.fn(),
   findWorker: vi.fn(),
   insertPayRun: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock("@workspace/db/projects", () => ({
   findAllocationForProject: vi.fn().mockResolvedValue([{ id: "a1" }]),
 }))
 vi.mock("@workspace/db/receipts", () => ({
+  findReceiptIdByIdempotencyKey: vi.fn(),
   insertReceipt: vi.fn(),
   insertReceiptLine: vi.fn(),
   insertReceiptPayment: vi.fn(),
@@ -37,6 +39,12 @@ vi.mock("@workspace/db/receipts", () => ({
 vi.mock("../../src/team/read-team", () => ({ listTeamUseCase: vi.fn() }))
 
 import { findAllocationForProject } from "@workspace/db/projects"
+import {
+  findReceiptIdByIdempotencyKey,
+  insertReceipt,
+  insertReceiptLine,
+  insertReceiptPayment,
+} from "@workspace/db/receipts"
 import { changePayrollUseCase } from "../../src/payroll/payroll"
 
 const ctx = {
@@ -175,6 +183,97 @@ describe("logging days around a paid run", () => {
     })
     expect(payroll.upsertAttendance).not.toHaveBeenCalled()
     await expect(log("w2", "2026-12-10")).resolves.toEqual({ id: "2026-12-10" })
+  })
+})
+
+describe("paying a salary without logged days", () => {
+  const paySalary = {
+    action: "paySalary",
+    workerId: "w2",
+    lineId: "a1",
+    month: "2026-12-09",
+    amount: 450_000,
+    method: "bank",
+    paymentDate: "2026-12-24",
+    idempotencyKey: "0d5c6c3e-6a57-4d3e-9a55-0d3a6f0f7c11",
+  }
+  beforeEach(() => {
+    vi.clearAllMocks()
+    payroll.findWorker.mockResolvedValue([clerk])
+    payroll.findPayRunForPeriod.mockResolvedValue([])
+    payroll.insertPayRun.mockResolvedValue([{ id: "salary-1" }])
+    vi.mocked(findReceiptIdByIdempotencyKey).mockResolvedValue(undefined)
+    vi.mocked(insertReceipt).mockResolvedValue({ id: "e1" } as never)
+  })
+
+  it("records a paid run and expense for the amount given", async () => {
+    await expect(changePayrollUseCase(ctx, paySalary)).resolves.toEqual({
+      id: "salary-1",
+    })
+    expect(payroll.insertPayRun.mock.calls[0]?.[1]).toMatchObject({
+      projectId: "p1",
+      salaryWorkerId: "w2",
+      periodType: "monthly",
+      periodStart: "2026-12-01",
+      periodEnd: "2026-12-31",
+    })
+    expect(payroll.replacePayRunLines.mock.calls).toEqual([
+      [
+        {},
+        "org-1",
+        "salary-1",
+        [expect.objectContaining({ halfDays: 0, grossCents: 45_000_000 })],
+      ],
+    ])
+    expect(vi.mocked(insertReceiptLine).mock.calls[0]?.[1]).toMatchObject({
+      itemDescription: "Salary · Clerk · Dec 2026",
+      budgetItemId: "a1",
+      amountCents: 45_000_000,
+    })
+    expect(vi.mocked(insertReceiptPayment).mock.calls[0]?.[1]).toMatchObject({
+      amountCents: 45_000_000,
+    })
+    expect(payroll.updatePayRun.mock.calls[0]?.slice(2)).toEqual([
+      "salary-1",
+      expect.objectContaining({ status: "paid", expenseId: "e1" }),
+    ])
+  })
+
+  it("takes the worker's days off a draft for the same month", async () => {
+    payroll.findPayRunForPeriod.mockResolvedValue([{ id: "draft" }])
+    payroll.lockPayRun.mockResolvedValue([{ id: "draft", status: "draft" }])
+    payroll.linesForPayRun.mockResolvedValue([
+      { id: "x", workerId: "w2", halfDays: 2 },
+      { id: "y", workerId: "w3", halfDays: 4 },
+    ])
+    await changePayrollUseCase(ctx, paySalary)
+    expect(payroll.replacePayRunLines.mock.calls[0]?.slice(2)).toEqual([
+      "draft",
+      [{ workerId: "w3", halfDays: 4 }],
+    ])
+  })
+
+  it("pays once when the same request arrives twice", async () => {
+    vi.mocked(findReceiptIdByIdempotencyKey).mockResolvedValue("e1")
+    payroll.findPayRunByExpense.mockResolvedValue([{ id: "salary-1" }])
+    await expect(changePayrollUseCase(ctx, paySalary)).resolves.toEqual({
+      id: "salary-1",
+    })
+    expect(payroll.insertPayRun).not.toHaveBeenCalled()
+  })
+
+  it("refuses day workers, nothing to pay and people who can't pay", async () => {
+    await expect(
+      changePayrollUseCase({ ...ctx, role: "site_manager" }, paySalary)
+    ).rejects.toMatchObject({ code: "FORBIDDEN" })
+    await expect(
+      changePayrollUseCase(ctx, { ...paySalary, amount: 0 })
+    ).rejects.toMatchObject({ code: "VALIDATION_FAILED" })
+    payroll.findWorker.mockResolvedValue([mason])
+    await expect(changePayrollUseCase(ctx, paySalary)).rejects.toMatchObject({
+      code: "VALIDATION_FAILED",
+    })
+    expect(insertReceipt).not.toHaveBeenCalled()
   })
 })
 

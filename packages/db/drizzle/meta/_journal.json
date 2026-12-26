@@ -183,6 +183,13 @@
       "when": 1798277724597,
       "tag": "0025_dapper_shadow_king",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798282815981,
+      "tag": "0026_normal_firebrand",
+      "breakpoints": true
     }
   ]
 }
