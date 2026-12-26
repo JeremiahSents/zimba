@@ -6,9 +6,14 @@ import {
   rateLabel,
   workText,
 } from "@workspace/api/schemas"
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router"
-import { useCallback, useState } from "react"
-import { ActivityIndicator, Text, View } from "react-native"
+import {
+  router,
+  Stack,
+  useFocusEffect,
+  useLocalSearchParams,
+} from "expo-router"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { ActivityIndicator, BackHandler, Text, View } from "react-native"
 import { useSubmission } from "@/components/expenses/fields"
 import { BudgetLineField } from "@/components/payroll/budget-line-field"
 import {
@@ -23,13 +28,7 @@ import {
   RowAction,
   red,
 } from "@/components/payroll/ui"
-import {
-  compact,
-  Dashboard,
-  health,
-  p,
-  Sheet,
-} from "@/components/projects/project"
+import { compact, Dashboard, health, p } from "@/components/projects/project"
 import { Action, a, Field } from "@/components/shared/controls"
 import { Badge, colors as c, Missing } from "@/components/shared/ui"
 import { savePayroll } from "@/core/auth/client"
@@ -39,12 +38,15 @@ import { day, label, money } from "@/lib/format"
 import { today } from "@/lib/ledger"
 import { sharePayRunPdf, sharePayslipPdf } from "@/lib/share-pdf"
 
+type Submission = ReturnType<typeof useSubmission>
+
 export default function PayRunScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>()
   const { data, afterSave } = useWorkspace()
   const payroll = usePayroll()
   const run = payroll.data?.payRuns.find((r) => r.id === id)
-  const [sheet, show] = useState<"" | "pay" | string>("")
+  // The worker whose advance is being edited, or "pay" while confirming.
+  const [panel, setPanel] = useState("")
   const submission = useSubmission()
   const [ready, setReady] = useState(false)
   const [stale, setStale] = useState("")
@@ -53,41 +55,75 @@ export default function PayRunScreen() {
   // view, and can't be paid until that's done. The effect depends on plain
   // values because every refresh makes a new `run`, which would loop.
   const { projectId, lineId, periodType, periodStart, status } = run ?? {}
+  const { slug } = data
   const { refresh } = payroll
   const canEdit = data.canRecordExpenses && status === "draft"
-  useFocusEffect(
-    useCallback(() => {
-      if (!canEdit || !projectId || !lineId || !periodType || !periodStart)
-        return
-      let current = true
+  const currentLine = useRef(lineId)
+  useEffect(() => {
+    currentLine.current = lineId
+  }, [lineId])
+  // Set while a rebuild is running or the screen is out of view. Only the
+  // rebuild that set it may report back, and no other may start.
+  const blocked = useRef<symbol | null>(null)
+  const prepare = useCallback(
+    async (chosenLine: string) => {
+      if (!projectId || !periodType || !periodStart) return
+      const turn = Symbol()
+      blocked.current = turn
       setReady(false)
       setStale("")
-      savePayroll(data.slug, {
-        action: "prepare",
-        projectId,
-        lineId,
-        periodType,
-        periodStart,
-      })
-        .then(refresh)
-        .then(() => current && setReady(true))
-        .catch(
-          (e) =>
-            current &&
-            setStale(e instanceof Error ? e.message : "Check your connection.")
-        )
-      return () => {
-        current = false
+      let problem = ""
+      try {
+        await savePayroll(slug, {
+          action: "prepare",
+          projectId,
+          lineId: chosenLine,
+          periodType,
+          periodStart,
+        })
+        await refresh()
+      } catch (e) {
+        problem = e instanceof Error ? e.message : "Check your connection."
       }
-    }, [
-      canEdit,
-      projectId,
-      lineId,
-      periodType,
-      periodStart,
-      data.slug,
-      refresh,
-    ])
+      if (blocked.current !== turn) return
+      blocked.current = null
+      if (problem) setStale(problem)
+      else setReady(true)
+    },
+    [projectId, periodType, periodStart, slug, refresh]
+  )
+  // The screen that made this draft has just prepared it.
+  const justPrepared = useRef(fresh === "1")
+  useFocusEffect(
+    useCallback(() => {
+      const skip = justPrepared.current
+      justPrepared.current = false
+      if (!canEdit || !currentLine.current) return
+      if (skip) {
+        blocked.current = null
+        setReady(true)
+      } else void prepare(currentLine.current)
+      return () => {
+        blocked.current = Symbol()
+        setReady(false)
+      }
+    }, [canEdit, prepare])
+  )
+
+  const paying = panel === "pay" && status === "draft"
+  const advancing =
+    canEdit && Boolean(run?.lines.some((l) => l.workerId === panel))
+  const open = paying || advancing
+  const saving = open && submission.busy
+  useFocusEffect(
+    useCallback(() => {
+      if (!open) return
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (!saving) setPanel("")
+        return true
+      })
+      return () => sub.remove()
+    }, [open, saving])
   )
 
   if (!payroll.data)
@@ -101,12 +137,19 @@ export default function PayRunScreen() {
   const gross = run.lines.reduce((s, l) => s + l.gross, 0)
   const advances = run.lines.reduce((s, l) => s + l.advance, 0)
   const paid = run.status === "paid"
-  const sharing = submission.busy
+  // A failed reload leaves an older total on screen than the one to be paid.
+  const problem = canEdit ? stale || payroll.error : ""
+  const preparing = canEdit && !ready && !stale
+  const locked = submission.busy || open
+  const lineLocked = locked || preparing
+  function show(next: string) {
+    submission.fail("")
+    setPanel(next)
+  }
   const workerCount = `${run.lines.length} ${run.lines.length === 1 ? "worker" : "workers"}`
   const after = line
     ? { budget: line.budget, spent: line.spent + (paid ? 0 : total) }
     : undefined
-  const editing = run.lines.find((l) => l.workerId === sheet)
 
   return (
     <Dashboard
@@ -116,6 +159,7 @@ export default function PayRunScreen() {
             <Text
               accessibilityRole="button"
               style={p.link}
+              disabled={saving}
               onPress={() => router.back()}
             >
               ‹ Back
@@ -124,12 +168,10 @@ export default function PayRunScreen() {
             <Text
               accessibilityRole="button"
               accessibilityHint="Shares the payroll sheet for the whole crew"
-              style={[p.link, { opacity: sharing ? 0.5 : 1 }]}
-              disabled={sharing}
+              style={[p.link, { opacity: locked ? 0.5 : 1 }]}
+              disabled={locked}
               onPress={() =>
-                submission.run(() =>
-                  sharePayRunPdf(data.slug, run, project?.name)
-                )
+                submission.run(() => sharePayRunPdf(slug, run, project?.name))
               }
             >
               Group PDF
@@ -174,30 +216,29 @@ export default function PayRunScreen() {
         </>
       }
     >
+      <Stack.Screen options={{ gestureEnabled: !saving }} />
       {canEdit && project && (
-        <BudgetLineField
-          project={project}
-          value={run.lineId ?? ""}
-          onChange={(chosen) =>
-            submission.run(async () => {
-              await savePayroll(data.slug, {
-                action: "prepare",
-                projectId: run.projectId,
-                lineId: chosen,
-                periodType: run.periodType,
-                periodStart: run.periodStart,
-              })
-              await refresh()
-            })
-          }
-        />
+        <View
+          pointerEvents={lineLocked ? "none" : "auto"}
+          style={{ opacity: lineLocked ? 0.5 : 1 }}
+        >
+          <BudgetLineField
+            project={project}
+            value={run.lineId}
+            onChange={(chosen) => {
+              // A new Labour line can finish saving after the screen has moved on.
+              if (!blocked.current) submission.run(() => prepare(chosen))
+            }}
+          />
+        </View>
       )}
       <View style={p.between}>
         <Text style={[p.title, { fontSize: 19 }]}>Workers</Text>
         {canEdit && (
           <Text
             accessibilityRole="button"
-            style={p.link}
+            style={[p.link, { opacity: lineLocked ? 0.5 : 1 }]}
+            disabled={lineLocked}
             onPress={() =>
               router.push(
                 `/payroll/days?project=${encodeURIComponent(run.projectId)}&date=${run.periodEnd < today() ? run.periodEnd : today()}`
@@ -243,31 +284,54 @@ export default function PayRunScreen() {
                 <RowAction
                   label={l.advance ? "Edit advance" : "Advance"}
                   hint={`Advance for ${name}`}
+                  disabled={lineLocked}
                   onPress={() => show(l.workerId)}
                 />
               )}
               <RowAction
                 label="Payslip PDF"
                 hint={`Share payslip for ${name}`}
-                disabled={sharing}
+                disabled={locked}
                 onPress={() =>
                   submission.run(() =>
-                    sharePayslipPdf(data.slug, run, { id: l.workerId, name })
+                    sharePayslipPdf(slug, run, { id: l.workerId, name })
                   )
                 }
               />
             </View>
+            {advancing && l.workerId === panel && (
+              <AdvanceForm
+                name={name}
+                period={run}
+                gross={l.gross}
+                initial={l.advance}
+                submission={submission}
+                cancel={() => show("")}
+                save={async (advance) => {
+                  await savePayroll(slug, {
+                    action: "advance",
+                    payRunId: run.id,
+                    workerId: l.workerId,
+                    advance,
+                  })
+                  await refresh()
+                  setPanel("")
+                }}
+              />
+            )}
           </View>
         )
       })}
-      {stale ? (
+      {problem ? (
         <Text accessibilityRole="alert" style={a.error}>
-          Couldn’t load the latest days: {stale} Go back and open this pay run
+          Couldn’t load the latest days: {problem} Go back and open this pay run
           again before paying it.
         </Text>
       ) : null}
-      {submission.error ? (
-        <Text style={a.error}>{submission.error}</Text>
+      {submission.error && !open ? (
+        <Text accessibilityRole="alert" style={a.error}>
+          {submission.error}
+        </Text>
       ) : null}
       <View style={[a.footer, { borderTopWidth: 1, borderColor: c.line }]}>
         <View style={p.between}>
@@ -282,133 +346,142 @@ export default function PayRunScreen() {
             −{advances.toLocaleString("en-US")}
           </Text>
         </View>
+        {!paid && !payroll.data.canPay && (
+          <Text style={a.copy}>
+            An owner or accountant marks pay runs as paid.
+          </Text>
+        )}
         {!paid &&
-          (payroll.data.canPay ? (
-            <Action
-              label="Mark pay run as paid"
-              disabled={!total || !ready}
-              onPress={() => show("pay")}
+          payroll.data.canPay &&
+          (paying ? (
+            <PaymentForm
+              title={`Mark ${periodName(run)} as paid`}
+              summary={`${workerCount} · ${money(total, currency)}`}
+              total={total}
+              lineName={line?.name ?? "the project budget"}
+              ready={ready && !problem}
+              submission={submission}
+              cancel={() => show("")}
+              confirm={async (payment) => {
+                await savePayroll(slug, {
+                  action: "pay",
+                  payRunId: run.id,
+                  ...payment,
+                })
+                await Promise.all([refresh(), afterSave()])
+                setPanel("")
+              }}
             />
           ) : (
-            <Text style={a.copy}>
-              An owner or accountant marks pay runs as paid.
-            </Text>
+            <>
+              {advancing && (
+                <Text style={p.small}>Save or cancel the advance first.</Text>
+              )}
+              <Action
+                label="Mark pay run as paid"
+                disabled={!total || !ready || Boolean(problem) || locked}
+                onPress={() => show("pay")}
+              />
+            </>
           ))}
       </View>
-      {sheet === "pay" && (
-        <PaySheet
-          title={`Mark ${periodName(run)} as paid`}
-          summary={`${workerCount} · ${money(total, currency)}`}
-          total={total}
-          lineName={line?.name ?? "the project budget"}
-          close={() => show("")}
-          confirm={async (change) => {
-            await savePayroll(data.slug, {
-              action: "pay",
-              payRunId: run.id,
-              ...change,
-            })
-            await Promise.all([payroll.refresh(), afterSave()])
-            show("")
-          }}
-        />
-      )}
-      {editing && (
-        <AdvanceSheet
-          name={workers.get(editing.workerId)?.name ?? "Worker"}
-          period={run}
-          gross={editing.gross}
-          initial={editing.advance}
-          close={() => show("")}
-          save={async (advance) => {
-            await savePayroll(data.slug, {
-              action: "advance",
-              payRunId: run.id,
-              workerId: editing.workerId,
-              advance,
-            })
-            await payroll.refresh()
-            show("")
-          }}
-        />
-      )}
     </Dashboard>
   )
 }
 
-function PaySheet({
+function PaymentForm({
   title,
   summary,
   total,
   lineName,
-  close,
+  ready,
+  submission: { run, busy, error },
+  cancel,
   confirm,
 }: {
   title: string
   summary: string
   total: number
   lineName: string
-  close: () => void
+  ready: boolean
+  submission: Submission
+  cancel: () => void
   confirm: (payment: PaymentDetails) => Promise<void>
 }) {
   const payment = usePaymentFields()
-  const { run, busy, error } = useSubmission()
   return (
-    <Sheet title={title} close={close}>
+    <View style={{ gap: 14, paddingTop: 8 }}>
+      <Text accessibilityRole="header" style={[p.title, { fontSize: 19 }]}>
+        {title}
+      </Text>
       <Text style={a.copy}>
         {summary}. Record how you paid them; Zimba doesn’t send the money.
       </Text>
       {payment.fields}
       <Text style={p.small}>The wages are charged to {lineName}.</Text>
-      {error ? <Text style={a.error}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityRole="alert" style={a.error}>
+          {error}
+        </Text>
+      ) : null}
       <Action
         label={
           busy ? "Saving…" : `Confirm paid · ${total.toLocaleString("en-US")}`
         }
-        disabled={busy}
+        disabled={busy || !ready || !total}
         onPress={() => run(() => confirm(payment.details))}
       />
-    </Sheet>
+      <Action label="Cancel" quiet disabled={busy} onPress={cancel} />
+    </View>
   )
 }
 
-function AdvanceSheet({
+function AdvanceForm({
   name,
   period,
   gross,
   initial,
-  close,
+  submission: { run, busy, error },
+  cancel,
   save,
 }: {
   name: string
   period: PayPeriod
   gross: number
   initial: number
-  close: () => void
+  submission: Submission
+  cancel: () => void
   save: (advance: number) => Promise<void>
 }) {
   const [value, setValue] = useState(initial ? String(initial) : "")
-  const { run, busy, error } = useSubmission()
   const amount = Number(value.replaceAll(",", "") || 0)
   return (
-    <Sheet title={`Advance · ${name}`} close={close}>
-      <Text style={a.copy}>
-        Money already given to {name} for {periodName(period)}. It’s taken off
-        their {gross.toLocaleString("en-US")} wages.
-      </Text>
+    <View style={{ gap: 10, paddingLeft: 56, paddingTop: 12 }}>
       <Field
         label="Advance"
         value={value}
         onChangeText={setValue}
         keyboardType="number-pad"
         placeholder="0"
+        autoFocus
       />
-      {error ? <Text style={a.error}>{error}</Text> : null}
-      <Action
-        label={busy ? "Saving…" : "Save advance"}
-        disabled={busy || !(amount >= 0 && amount <= gross)}
-        onPress={() => run(() => save(amount))}
-      />
-    </Sheet>
+      <Text style={p.small}>
+        Money already given to {name} for {periodName(period)}. It’s taken off
+        their {gross.toLocaleString("en-US")} wages.
+      </Text>
+      {error ? (
+        <Text accessibilityRole="alert" style={a.error}>
+          {error}
+        </Text>
+      ) : null}
+      <View style={p.row}>
+        <Action
+          label={busy ? "Saving…" : "Save advance"}
+          disabled={busy || !(amount >= 0 && amount <= gross)}
+          onPress={() => run(() => save(amount))}
+        />
+        <Action label="Cancel" quiet disabled={busy} onPress={cancel} />
+      </View>
+    </View>
   )
 }

@@ -3,6 +3,7 @@ import {
   type MobilePayroll,
   type MobilePayrollChange,
   type MobileProjectChange,
+  type MobileWorkspace,
   type MobileWorkspaces,
   mobileExpenseChangeSchema,
   mobilePayrollChangeSchema,
@@ -13,6 +14,7 @@ import {
   reportQuery,
 } from "@workspace/api/schemas"
 import * as SecureStore from "expo-secure-store"
+import { snapshotStore } from "@/core/workspace/snapshot"
 import type { SocialIdentity } from "./social"
 
 export const origin = (
@@ -20,6 +22,34 @@ export const origin = (
 ).replace(/\/$/, "")
 const key = `zimba.session.${origin.replace(/[^a-zA-Z0-9]/g, "_")}`
 const preferenceKey = `${key}.workspace`
+export const snapshots = snapshotStore(origin)
+
+/**
+ * The token read from SecureStore, kept in memory. Each sign-in and sign-out
+ * replaces the promise, so comparing it tells whether a session is still current.
+ */
+let session: Promise<string | null> | undefined
+function currentSession() {
+  session ??= readToken()
+  return session
+}
+async function readToken() {
+  try {
+    return await SecureStore.getItemAsync(key)
+  } catch (error) {
+    session = undefined
+    throw error
+  }
+}
+async function forgetSession() {
+  session = Promise.resolve(null)
+  snapshots.clear()
+  await SecureStore.deleteItemAsync(key)
+}
+export async function hasSession() {
+  return Boolean(await currentSession())
+}
+
 export async function rememberWorkspace(email: string, slug: string) {
   await SecureStore.setItemAsync(
     preferenceKey,
@@ -29,21 +59,29 @@ export async function rememberWorkspace(email: string, slug: string) {
     }
   ).catch(() => undefined)
 }
+async function savedWorkspace(): Promise<{
+  email?: unknown
+  slug?: unknown
+} | null> {
+  try {
+    return JSON.parse((await SecureStore.getItemAsync(preferenceKey)) ?? "null")
+  } catch {
+    return null
+  }
+}
+/** The workspace last opened on this device, whoever is signed in now. */
+export async function savedWorkspaceSlug() {
+  const slug = (await savedWorkspace())?.slug
+  return typeof slug === "string" && slug ? slug : undefined
+}
 export async function preferredWorkspace({
   email,
   workspaces,
 }: MobileWorkspaces) {
   if (workspaces.length <= 1) return workspaces[0]?.slug
-  try {
-    const saved = JSON.parse(
-      (await SecureStore.getItemAsync(preferenceKey)) ?? "null"
-    )
-    return workspaces.find(
-      (w) => saved?.email === email && w.slug === saved.slug
-    )?.slug
-  } catch {
-    return undefined
-  }
+  const saved = await savedWorkspace()
+  return workspaces.find((w) => saved?.email === email && w.slug === saved.slug)
+    ?.slug
 }
 
 export class SessionError extends Error {}
@@ -81,6 +119,22 @@ async function request(path: string, init: RequestInit) {
   }
 }
 
+/** Sends a request as the signed-in user. A 401 ends the session on this device. */
+async function sessionRequest(path: string, init: RequestInit = {}) {
+  const current = currentSession()
+  const token = await current
+  if (!token) throw new SessionError("Sign in again.")
+  const response = await request(path, {
+    ...init,
+    headers: { ...init.headers, Authorization: `Bearer ${token}` },
+  })
+  if (response.status === 401) {
+    if (session === current) await forgetSession()
+    throw new SessionError("Your session ended. Sign in again.")
+  }
+  return response
+}
+
 async function storeSessionToken(response: Response) {
   const token = response.headers.get("set-auth-token")
   if (!token)
@@ -88,6 +142,8 @@ async function storeSessionToken(response: Response) {
   await SecureStore.setItemAsync(key, token, {
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
   })
+  snapshots.clear()
+  session = Promise.resolve(token)
 }
 
 export async function signIn(email: string, password: string) {
@@ -152,8 +208,8 @@ export async function signInWithSocial(identity: SocialIdentity) {
 }
 
 export async function signOut() {
-  const token = await SecureStore.getItemAsync(key)
-  await SecureStore.deleteItemAsync(key)
+  const token = await currentSession()
+  await forgetSession()
   if (token) {
     const response = await request("/api/auth/sign-out", {
       method: "POST",
@@ -169,16 +225,9 @@ export async function signOut() {
 
 /** Permanently deletes the signed-in account, then forgets it on this device. */
 export async function deleteAccount() {
-  const token = await SecureStore.getItemAsync(key)
-  if (!token) throw new SessionError("Sign in again.")
-  const response = await request("/api/mobile/account", {
+  const response = await sessionRequest("/api/mobile/account", {
     method: "DELETE",
-    headers: { Authorization: `Bearer ${token}` },
   })
-  if (response.status === 401) {
-    await SecureStore.deleteItemAsync(key)
-    throw new SessionError("Your session ended. Sign in again.")
-  }
   if (!response.ok) {
     const result = await response.json().catch(() => null)
     throw new Error(
@@ -187,25 +236,16 @@ export async function deleteAccount() {
         : "Couldn’t delete your account. Please try again."
     )
   }
-  await SecureStore.deleteItemAsync(key)
+  await forgetSession()
   await SecureStore.deleteItemAsync(preferenceKey)
 }
 
 async function workspaceRequest(path: string, change?: MobileProjectChange) {
-  const token = await SecureStore.getItemAsync(key)
-  if (!token) throw new SessionError("")
-  const response = await request(`/api/mobile/workspaces${path}`, {
+  const response = await sessionRequest(`/api/mobile/workspaces${path}`, {
     method: change ? "POST" : "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(change ? { "Content-Type": "application/json" } : {}),
-    },
+    headers: change ? { "Content-Type": "application/json" } : undefined,
     body: change ? JSON.stringify(change) : undefined,
   })
-  if (response.status === 401) {
-    await SecureStore.deleteItemAsync(key)
-    throw new SessionError("Your session ended. Sign in again.")
-  }
   if (response.status === 403)
     throw new AccessError("You no longer have access to this workspace.")
   if (response.status === 400)
@@ -216,12 +256,35 @@ async function workspaceRequest(path: string, change?: MobileProjectChange) {
 export async function listWorkspaces() {
   return mobileWorkspacesSchema.parse(await workspaceRequest(""))
 }
-export async function loadWorkspace(slug: string) {
-  const result = mobileWorkspaceSchema.parse(
-    await workspaceRequest(`?slug=${encodeURIComponent(slug)}`)
+/** Keeps what `load` returns as a snapshot, unless the session ended meanwhile. */
+async function withSnapshot<T extends MobileWorkspace | MobilePayroll>(
+  slug: string,
+  load: () => Promise<T>,
+  save: (data: T) => void
+) {
+  const current = currentSession()
+  try {
+    const data = await load()
+    if (session === current) save(data)
+    return data
+  } catch (error) {
+    if (error instanceof AccessError && session === current)
+      snapshots.drop(slug)
+    throw error
+  }
+}
+export function loadWorkspace(slug: string): Promise<MobileWorkspace> {
+  return withSnapshot(
+    slug,
+    async () => {
+      const result = mobileWorkspaceSchema.parse(
+        await workspaceRequest(`?slug=${encodeURIComponent(slug)}`)
+      )
+      if (result.slug !== slug) throw new AccessError("Workspace unavailable.")
+      return result
+    },
+    (data) => snapshots.write("workspace", slug, data)
   )
-  if (result.slug !== slug) throw new AccessError("Workspace unavailable.")
-  return result
 }
 export async function saveProject(slug: string, change: MobileProjectChange) {
   const result = await workspaceRequest(
@@ -252,36 +315,30 @@ export async function expenseRequest(
   slug: string,
   input: MobileExpenseChange | FormData | { pdf: string; voucher: boolean }
 ) {
-  const token = await SecureStore.getItemAsync(key)
-  if (!token) throw new SessionError("Sign in again.")
   const path = `/api/mobile/expenses?slug=${encodeURIComponent(slug)}`
-  const headers = { Authorization: `Bearer ${token}` }
   let response: Response
   if ("pdf" in input) {
-    response = await request(
+    response = await sessionRequest(
       path +
         "&id=" +
         encodeURIComponent(input.pdf) +
         "&type=" +
-        (input.voucher ? "voucher" : "receipt"),
-      { headers }
+        (input.voucher ? "voucher" : "receipt")
     )
   } else if (input instanceof FormData) {
-    response = await request(path, { headers, method: "POST", body: input })
+    response = await sessionRequest(path, { method: "POST", body: input })
   } else {
     const result = mobileExpenseChangeSchema.safeParse(input)
     if (!result.success)
       throw new Error(
         "Check all amounts and dates. Use YYYY-MM-DD and a due date on or after the expense."
       )
-    response = await request(path, {
-      headers: { ...headers, "Content-Type": "application/json" },
+    response = await sessionRequest(path, {
+      headers: { "Content-Type": "application/json" },
       method: "POST",
       body: JSON.stringify(result.data),
     })
   }
-  if (response.status === 401)
-    throw new SessionError("Your session ended. Sign in again.")
   if (response.status === 403)
     throw new AccessError("You no longer have access to this record.")
   if (!response.ok) {
@@ -306,21 +363,13 @@ export async function saveExpenseChange(
 
 /** JSON call to a workspace route, mapping the server's errors to messages. */
 async function workspaceJson(path: string, body?: unknown) {
-  const token = await SecureStore.getItemAsync(key)
-  if (!token) throw new SessionError("Sign in again.")
-  const response = await request(path, {
+  const response = await sessionRequest(path, {
     method: body === undefined ? "GET" : "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-    },
+    headers:
+      body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const result = await response.json().catch(() => null)
-  if (response.status === 401) {
-    await SecureStore.deleteItemAsync(key)
-    throw new SessionError("Your session ended. Sign in again.")
-  }
   if (response.status === 403)
     throw new AccessError(
       typeof result?.error === "string"
@@ -336,9 +385,16 @@ async function workspaceJson(path: string, body?: unknown) {
   return result
 }
 
-export async function loadPayroll(slug: string): Promise<MobilePayroll> {
-  return mobilePayrollSchema.parse(
-    await workspaceJson(`/api/mobile/payroll?slug=${encodeURIComponent(slug)}`)
+export function loadPayroll(slug: string): Promise<MobilePayroll> {
+  return withSnapshot(
+    slug,
+    async () =>
+      mobilePayrollSchema.parse(
+        await workspaceJson(
+          `/api/mobile/payroll?slug=${encodeURIComponent(slug)}`
+        )
+      ),
+    (data) => snapshots.write("payroll", slug, data)
   )
 }
 
@@ -365,13 +421,7 @@ export async function inviteMember(
 }
 
 async function downloadPdf(path: string, failure: string) {
-  const token = await SecureStore.getItemAsync(key)
-  if (!token) throw new SessionError("Sign in again.")
-  const response = await request(path, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  if (response.status === 401)
-    throw new SessionError("Your session ended. Sign in again.")
+  const response = await sessionRequest(path)
   if (!response.ok) {
     const result = await response.json().catch(() => null)
     throw new Error(typeof result?.error === "string" ? result.error : failure)

@@ -1,9 +1,13 @@
 import { db } from "@workspace/db"
 import { listSignInProviders } from "@workspace/db/auth"
 import { listAssignments } from "@workspace/db/project_supplier"
-import { listProjectsWithLinesUseCase } from "../projects/projects-with-lines"
+import {
+  listAllProjectsWithAllocations,
+  toProjectsWithLines,
+} from "../projects/project-financials"
 import { readExpenseLedger } from "../receipts/financial-expenses"
 import { canManageWorkspace } from "../shared/authorization"
+import { groupBy } from "../shared/group-by"
 import type { ResolvedWorkspaceContext } from "../shared/organization-types"
 import { listSupplierSummariesUseCase } from "../suppliers"
 import { listTeamUseCase } from "../team/read-team"
@@ -12,13 +16,25 @@ import type { MobileWorkspace } from "./schemas"
 export async function readMobileWorkspaceUseCase(
   ctx: ResolvedWorkspaceContext
 ): Promise<MobileWorkspace> {
-  const [suppliers, team, ledger, assignments, providers] = await Promise.all([
+  const [
+    suppliers,
+    team,
+    ledger,
+    assignments,
+    providers,
+    { projects, allocations },
+  ] = await Promise.all([
     listSupplierSummariesUseCase(ctx),
     listTeamUseCase(ctx),
     readExpenseLedger(ctx),
     listAssignments(db, ctx.organizationId),
     listSignInProviders(db, ctx.userId),
+    listAllProjectsWithAllocations(ctx),
   ])
+  const assignmentsBySupplierId = groupBy(
+    assignments,
+    (link) => link.supplierId
+  )
   const self = team.members.find((m) => m.userId === ctx.userId)
   return {
     userName: self?.name ?? "",
@@ -32,7 +48,7 @@ export async function readMobileWorkspaceUseCase(
     name: ctx.organizationName,
     viaGrant: Boolean(ctx.viaGrantId),
     grantExpiresAt: ctx.grantExpiresAt?.toISOString() ?? null,
-    projects: await listProjectsWithLinesUseCase(ctx, ledger.rows),
+    projects: toProjectsWithLines(projects, allocations, ledger.rows),
     suppliers: suppliers.map((s) => ({
       id: s.id,
       name: s.name,
@@ -41,12 +57,10 @@ export async function readMobileWorkspaceUseCase(
       phone: s.phone,
       contactName: s.contactName,
       email: s.email,
-      assignments: assignments
-        .filter((link) => link.supplierId === s.id)
-        .map((link) => ({
-          projectId: link.projectId,
-          lineId: link.budgetItemId,
-        })),
+      assignments: (assignmentsBySupplierId.get(s.id) ?? []).map((link) => ({
+        projectId: link.projectId,
+        lineId: link.budgetItemId,
+      })),
       totalSpent: Number(s.incurredCents ?? 0) / 100,
       expenseCount: Number(s.receiptCount ?? 0),
     })),

@@ -1,15 +1,13 @@
-import Cancel from "@hugeicons/core-free-icons/Cancel01Icon"
-import { HugeiconsIcon } from "@hugeicons/react-native"
 import type { MobileWorkspace } from "@workspace/api/schemas"
 import { router } from "expo-router"
-import type { ReactNode } from "react"
+import type { ReactElement, ReactNode } from "react"
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   RefreshControl,
   ScrollView,
+  SectionList,
   StyleSheet,
   Text,
   View,
@@ -30,23 +28,23 @@ export const p = StyleSheet.create({
     gap: 8,
   },
   small: {
-    fontFamily: "Geist_400Regular",
+    fontFamily: "Geist-Regular",
     fontSize: 12,
     lineHeight: 17,
     color: c.muted,
   },
   // Inline beside a large figure: no lineHeight, which Android would apply to the whole line.
-  unit: { fontFamily: "Geist_400Regular", fontSize: 12, color: c.muted },
-  unitCopy: { fontFamily: "Geist_400Regular", fontSize: 15, color: c.muted },
+  unit: { fontFamily: "Geist-Regular", fontSize: 12, color: c.muted },
+  unitCopy: { fontFamily: "Geist-Regular", fontSize: 15, color: c.muted },
   title: {
-    fontFamily: "Geist_600SemiBold",
+    fontFamily: "Geist-SemiBold",
     fontSize: 22,
     letterSpacing: -0.7,
     color: c.ink,
   },
   num: {
     fontSize: 35,
-    fontFamily: "Geist_700Bold",
+    fontFamily: "Geist-Bold",
     letterSpacing: -1.6,
     fontVariant: ["tabular-nums"],
     color: c.ink,
@@ -76,6 +74,7 @@ export const p = StyleSheet.create({
     gap: 10,
     flexGrow: 1,
   },
+  listRow: { backgroundColor: "white", paddingHorizontal: 20 },
   circle: {
     height: 40,
     width: 40,
@@ -158,6 +157,23 @@ export function ProjectCard({ project: q }: { project: Project }) {
     </Pressable>
   )
 }
+function DashboardFrame({ children }: { children: ReactNode }) {
+  return (
+    <SafeAreaView
+      edges={["top", "left", "right"]}
+      style={{ flex: 1, backgroundColor: c.soft }}
+    >
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        {children}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  )
+}
+
+/** The page behind every overview: a tinted header above a white panel. */
 export function Dashboard({
   header,
   children,
@@ -167,10 +183,7 @@ export function Dashboard({
 }) {
   const { refresh } = useWorkspace()
   return (
-    <SafeAreaView
-      edges={["top", "left", "right"]}
-      style={{ flex: 1, backgroundColor: c.soft }}
-    >
+    <DashboardFrame>
       <ScrollView
         contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -181,66 +194,63 @@ export function Dashboard({
         <View style={{ padding: 16, gap: 16 }}>{header}</View>
         <View style={p.panel}>{children}</View>
       </ScrollView>
-    </SafeAreaView>
+    </DashboardFrame>
   )
 }
-export function Sheet({
-  title,
-  close,
+export type ListSection<Item> = { key: string; title?: string; data: Item[] }
+
+/** A Dashboard whose panel ends in a long list, rendering only the rows on screen. */
+export function DashboardList<Item, Section extends ListSection<Item>>({
+  header,
   children,
+  sections,
+  itemKey,
+  renderItem,
+  renderHeading,
 }: {
-  title: string
-  close: () => void
-  children: ReactNode
+  header: ReactNode
+  /** Shown in the panel above the list. */
+  children?: ReactNode
+  /** Leave out empty sections. */
+  sections: Section[]
+  itemKey: (item: Item) => string
+  renderItem: (item: Item, last: boolean, section: Section) => ReactElement
+  renderHeading?: (section: Section) => ReactElement
 }) {
+  const { refresh } = useWorkspace()
   return (
-    <Modal transparent animationType="slide" onRequestClose={close}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={{
-          flex: 1,
-          justifyContent: "flex-end",
-          backgroundColor: "#10232255",
-        }}
-      >
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          accessibilityLabel="Dismiss"
-          onPress={close}
-        />
-        <SafeAreaView
-          edges={["bottom"]}
-          style={[p.panel, { flexGrow: 0, maxHeight: "90%", paddingTop: 10 }]}
-        >
-          <View
-            style={{
-              width: 40,
-              height: 5,
-              borderRadius: 5,
-              alignSelf: "center",
-              backgroundColor: c.line,
-            }}
-          />
-          <View style={p.between}>
-            <Text style={p.title}>{title}</Text>
-            <Pressable
-              onPress={close}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              style={p.circle}
-            >
-              <HugeiconsIcon icon={Cancel} size={18} color={c.ink} />
-            </Pressable>
+    <DashboardFrame>
+      <SectionList<Item, Section>
+        sections={sections}
+        keyExtractor={itemKey}
+        stickySectionHeadersEnabled={false}
+        contentContainerStyle={{ flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl refreshing={false} onRefresh={refresh} />
+        }
+        ListHeaderComponent={
+          <>
+            <View style={{ padding: 16, gap: 16 }}>{header}</View>
+            <View style={[p.panel, { paddingBottom: 10 }]}>{children}</View>
+          </>
+        }
+        renderSectionHeader={
+          renderHeading &&
+          (({ section }) => (
+            <View style={p.listRow}>{renderHeading(section)}</View>
+          ))
+        }
+        renderItem={({ item, index, section }) => (
+          <View style={p.listRow}>
+            {renderItem(item, index === section.data.length - 1, section)}
           </View>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: 14, paddingBottom: 14 }}
-          >
-            {children}
-          </ScrollView>
-        </SafeAreaView>
-      </KeyboardAvoidingView>
-    </Modal>
+        )}
+        renderSectionFooter={() => <View style={[p.listRow, { height: 10 }]} />}
+        ListFooterComponent={<View style={{ height: 10 }} />}
+        ListFooterComponentStyle={{ flexGrow: 1, backgroundColor: "white" }}
+      />
+    </DashboardFrame>
   )
 }
 export function Pills({

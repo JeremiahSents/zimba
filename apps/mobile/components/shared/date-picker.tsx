@@ -1,7 +1,7 @@
 import { monthStartOf } from "@workspace/api/schemas"
 import { useState } from "react"
 import { Pressable, Text, View } from "react-native"
-import { p, Sheet } from "@/components/projects/project"
+import { p } from "@/components/projects/project"
 import { Action, a } from "@/components/shared/controls"
 import { colors as c } from "@/components/shared/ui"
 import { monthWeeks } from "@/lib/calendar"
@@ -17,7 +17,7 @@ const monthName = new Intl.DateTimeFormat("en-GB", {
 })
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
-/** A form field that shows a date and opens the calendar to change it. */
+/** A form field that shows a date and opens a calendar below it to change it. */
 export function DateField({
   label,
   value,
@@ -35,18 +35,20 @@ export function DateField({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${day(value)}`}
-        onPress={() => show(true)}
-        style={[a.field, p.between]}
+        accessibilityState={{ expanded: open }}
+        onPress={() => show(!open)}
+        style={[a.field, p.between, open && { borderColor: c.green }]}
       >
         <Text style={[a.copy, { flex: 1, color: c.ink }]}>{day(value)}</Text>
-        <Text style={a.copy}>⌄</Text>
+        <Text style={a.copy}>{open ? "⌃" : "⌄"}</Text>
       </Pressable>
       {open && (
-        <DatePickerSheet
-          title={label}
+        <Calendar
           value={value}
-          onChange={onChange}
-          close={() => show(false)}
+          onPick={(date) => {
+            onChange(date)
+            show(false)
+          }}
           {...limits}
         />
       )}
@@ -54,28 +56,19 @@ export function DateField({
   )
 }
 
-/** A month calendar in a bottom sheet. Picking a day closes it. */
-export function DatePickerSheet({
-  title,
+function Calendar({
   value,
   min,
   max,
-  onChange,
-  close,
+  onPick,
 }: Limits & {
-  title: string
   value: string
-  onChange: (date: string) => void
-  close: () => void
+  onPick: (date: string) => void
 }) {
   const [month, setMonth] = useState(() => monthStartOf(value))
   const allowed = (date: string) =>
     (!min || date >= min) && (!max || date <= max)
   const now = today()
-  function pick(date: string) {
-    onChange(date)
-    close()
-  }
   const step = (label: string, name: string, months: number) => {
     const target = monthStartOf(month, months)
     const disabled =
@@ -96,7 +89,15 @@ export function DatePickerSheet({
     )
   }
   return (
-    <Sheet title={title} close={close}>
+    <View
+      style={{
+        borderWidth: 1,
+        borderColor: c.line,
+        borderRadius: 12,
+        padding: 12,
+        gap: 12,
+      }}
+    >
       <View style={[p.row, { gap: 6 }]}>
         {step("«", "Previous year", -12)}
         {step("‹", "Previous month", -1)}
@@ -133,7 +134,7 @@ export function DatePickerSheet({
                   accessibilityLabel={day(date)}
                   accessibilityState={{ selected, disabled }}
                   disabled={disabled}
-                  onPress={() => pick(date)}
+                  onPress={() => onPick(date)}
                   style={{
                     flex: 1,
                     minHeight: 46,
@@ -165,7 +166,9 @@ export function DatePickerSheet({
           </View>
         ))}
       </View>
-      {allowed(now) && <Action quiet label="Today" onPress={() => pick(now)} />}
-    </Sheet>
+      {allowed(now) && (
+        <Action quiet label="Today" onPress={() => onPick(now)} />
+      )}
+    </View>
   )
 }

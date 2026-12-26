@@ -1,73 +1,75 @@
 import { type WagePeriod, wageLine } from "@workspace/api/schemas"
-import { router } from "expo-router"
-import { useState } from "react"
-import { Text } from "react-native"
+import { router, useFocusEffect } from "expo-router"
+import { useCallback, useRef } from "react"
 import { useSubmission } from "@/components/expenses/fields"
-import { BudgetLineField } from "@/components/payroll/budget-line-field"
-import { Sheet } from "@/components/projects/project"
-import { a } from "@/components/shared/controls"
 import { savePayroll } from "@/core/auth/client"
 import { usePayroll } from "@/core/payroll/context"
 import { useWorkspace } from "@/core/workspace/context"
 
+type Period = Pick<WagePeriod, "projectId" | "periodType" | "periodStart">
+
+/** Builds a pay run from the days logged, then shows it. */
+export function useCreatePayRun(navigate: "push" | "replace") {
+  const { data } = useWorkspace()
+  const { refresh } = usePayroll()
+  const { run, busy, error } = useSubmission()
+  const visit = useRef(0)
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        visit.current += 1
+      },
+      []
+    )
+  )
+  function create(
+    { projectId, periodType, periodStart }: Period,
+    lineId: string
+  ) {
+    run(async () => {
+      const started = visit.current
+      const id = await savePayroll(data.slug, {
+        action: "prepare",
+        projectId,
+        lineId,
+        periodType,
+        periodStart,
+      })
+      await refresh()
+      // Whoever has moved on may have changed the days, so the draft isn't fresh.
+      if (visit.current === started)
+        router[navigate](`/payroll/run/${id}?fresh=1`)
+    })
+  }
+  return { create, busy, error }
+}
+
 /**
- * Opens the pay run for a project's week or month, building it from the days
- * logged. Render `sheet`: it asks for a budget line when the project has none
- * for labour and its workers have none saved.
+ * Opens the pay run for a project's week or month. When the project has no line
+ * for labour and its workers have none saved, it asks for one first.
  */
 export function usePayRunOpener() {
   const { data } = useWorkspace()
   const payroll = usePayroll()
-  const { run, busy, error } = useSubmission()
-  const [choosing, choose] = useState<WagePeriod | null>(null)
-  const project = data.projects.find((q) => q.id === choosing?.projectId)
-
-  function create(period: WagePeriod, lineId: string) {
-    run(async () => {
-      const runId = await savePayroll(data.slug, {
-        action: "prepare",
-        projectId: period.projectId,
-        lineId,
-        periodType: period.periodType,
-        periodStart: period.periodStart,
-      })
-      await payroll.refresh()
-      choose(null)
-      router.push(`/payroll/run/${runId}`)
-    })
-  }
+  const { create, busy, error } = useCreatePayRun("push")
   function open(period: WagePeriod) {
     if (period.status === "paid" && period.run) {
       router.push(`/payroll/run/${period.run.id}`)
       return
     }
-    const owner = data.projects.find((q) => q.id === period.projectId)
-    const line = payroll.data && owner && wageLine(payroll.data, owner, period)
+    const { projectId, periodType, periodStart } = period
+    const project = data.projects.find((q) => q.id === projectId)
+    const line =
+      payroll.data && project && wageLine(payroll.data, project, period)
     // The pay run screen brings a draft up to date itself.
     if (line && line.id === period.run?.lineId)
       router.push(`/payroll/run/${period.run.id}`)
     else if (line) create(period, line.id)
-    else choose(period)
+    else
+      router.push({
+        pathname: "/payroll/run/prepare",
+        params: { projectId, periodType, periodStart },
+      })
   }
-  const sheet = choosing && project && (
-    <Sheet
-      title="Charge wages to"
-      close={() => {
-        if (!busy) choose(null)
-      }}
-    >
-      <Text style={a.copy}>
-        {project.name} has no budget line for labour. Choose or create the line
-        these wages count against.
-      </Text>
-      <BudgetLineField
-        project={project}
-        value=""
-        onChange={(lineId) => create(choosing, lineId)}
-      />
-      {busy ? <Text style={a.copy}>Opening the pay run…</Text> : null}
-      {error ? <Text style={a.error}>{error}</Text> : null}
-    </Sheet>
-  )
-  return { open, busy, error, sheet }
+  return { open, busy, error }
 }

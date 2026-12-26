@@ -1,8 +1,8 @@
 import { router } from "expo-router"
-import { useState } from "react"
-import { Text, View } from "react-native"
+import { memo, type ReactNode, useMemo } from "react"
+import { Text } from "react-native"
 import { amber, PersonRow, red } from "@/components/payroll/ui"
-import { compact, p } from "@/components/projects/project"
+import { compact, DashboardList, p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { colors as c } from "@/components/shared/ui"
 import { Heading } from "@/components/shared/view-tabs"
@@ -18,20 +18,27 @@ import {
   totals,
 } from "@/lib/ledger"
 import { initials } from "@/lib/payroll"
-import { PaymentSheet } from "./payment-sheet"
+
+type ListProps = {
+  rows: Receipt[]
+  header: ReactNode
+  /** The view tabs, above the list. */
+  children: ReactNode
+}
 
 const month = new Intl.DateTimeFormat("en-GB", {
   month: "long",
   year: "numeric",
   timeZone: "UTC",
 })
+const rowKey = (row: Receipt) => row.id
 export const sumText = (rows: Receipt[], value: (row: Receipt) => number) =>
   totals(rows, value)
     .map((t) => `${compact(t.amount)} ${t.currency}`)
     .join(" · ")
 
 /** One expense: what was bought, from whom, and whether it is settled. */
-export function ExpenseRow({
+export const ExpenseRow = memo(function ExpenseRow({
   row,
   detail,
   last,
@@ -54,76 +61,113 @@ export function ExpenseRow({
       onPress={() => router.push(`/expenses/${row.id}`)}
     />
   )
-}
+})
 
-export function AllExpenses({ rows }: { rows: Receipt[] }) {
-  const months = groupRows(
-    [...rows].sort((x, y) => y.date.localeCompare(x.date)),
-    (e) => e.date.slice(0, 7)
-  )
-  if (!rows.length) return <Text style={a.copy}>No expenses to show.</Text>
-  return Array.from(months, ([key, items]) => (
-    <View key={key} style={{ marginBottom: 10 }}>
-      <Heading title={month.format(new Date(`${key}-01T00:00:00Z`))}>
-        <Text style={[a.label, { color: c.green }]}>
-          {sumText(items, (e) => e.amount)}
-        </Text>
-      </Heading>
-      {items.map((e, i) => (
+export function AllExpenses({ rows, header, children }: ListProps) {
+  const sections = useMemo(() => {
+    const months = groupRows(
+      [...rows].sort((x, y) => y.date.localeCompare(x.date)),
+      (e) => e.date.slice(0, 7)
+    )
+    return Array.from(months, ([key, data]) => ({
+      key,
+      title: month.format(new Date(`${key}-01T00:00:00Z`)),
+      total: sumText(data, (e) => e.amount),
+      data,
+    }))
+  }, [rows])
+  return (
+    <DashboardList
+      header={header}
+      sections={sections}
+      itemKey={rowKey}
+      renderHeading={({ title, total }) => (
+        <Heading title={title}>
+          <Text style={[a.label, { color: c.green }]}>{total}</Text>
+        </Heading>
+      )}
+      renderItem={(e, last) => (
         <ExpenseRow
-          key={e.id}
           row={e}
           detail={`${e.supplier} · ${e.projectName} · ${day(e.date)}`}
-          last={i === items.length - 1}
+          last={last}
         />
-      ))}
-    </View>
-  ))
+      )}
+    >
+      {children}
+      {!rows.length && <Text style={a.copy}>No expenses to show.</Text>}
+    </DashboardList>
+  )
 }
 
-/** Oldest due date first. Tapping a bill records its payment. */
-export function UnpaidBills({ rows }: { rows: Receipt[] }) {
-  const { data } = useWorkspace()
-  const [paying, pay] = useState<Receipt | null>(null)
-  const sorted = [...rows].sort((x, y) =>
-    (x.dueDate ?? x.date).localeCompare(y.dueDate ?? y.date)
-  )
-  const groups = [
-    ["Overdue", sorted.filter((e) => due(e) === "Overdue")],
-    ["Due", sorted.filter((e) => e.dueDate && due(e) !== "Overdue")],
-    ["No due date", sorted.filter((e) => !e.dueDate)],
-  ] as const
+const BillRow = memo(function BillRow({
+  row,
+  payable,
+  last,
+}: {
+  row: Receipt
+  payable: boolean
+  last: boolean
+}) {
+  const late = lateText(row)
   return (
-    <>
-      {!rows.length && <Text style={a.copy}>No unpaid bills.</Text>}
-      {groups.map(([title, items]) =>
-        items.length ? (
-          <View key={title} style={{ marginBottom: 10 }}>
-            <Heading title={title}>
-              <Text style={p.small}>{sumText(items, balance)}</Text>
-            </Heading>
-            {items.map((e, i) => {
-              const payable = data.canRecordExpenses && !!e.supplierId
-              return (
-                <PersonRow
-                  key={e.id}
-                  name={receiptName(e) || e.supplier}
-                  avatar={initials(e.supplier)}
-                  detail={`${e.supplier} · ${e.projectName}`}
-                  amount={balance(e).toLocaleString("en-US")}
-                  note={lateText(e) ?? due(e)}
-                  noteColor={title === "Overdue" ? red : amber}
-                  last={i === items.length - 1}
-                  onPress={() =>
-                    payable ? pay(e) : router.push(`/expenses/${e.id}`)
-                  }
-                />
-              )
-            })}
-          </View>
-        ) : null
+    <PersonRow
+      name={receiptName(row) || row.supplier}
+      avatar={initials(row.supplier)}
+      detail={`${row.supplier} · ${row.projectName}`}
+      amount={balance(row).toLocaleString("en-US")}
+      note={late ?? due(row)}
+      noteColor={late ? red : amber}
+      last={last}
+      onPress={() =>
+        router.push(
+          payable
+            ? { pathname: "/expenses/pay", params: { id: row.id } }
+            : `/expenses/${row.id}`
+        )
+      }
+    />
+  )
+})
+
+/** Oldest due date first. Tapping a bill records its payment. */
+export function UnpaidBills({ rows, header, children }: ListProps) {
+  const { data } = useWorkspace()
+  const sections = useMemo(() => {
+    const groups = groupRows(
+      [...rows].sort((x, y) =>
+        (x.dueDate ?? x.date).localeCompare(y.dueDate ?? y.date)
+      ),
+      (e) =>
+        !e.dueDate ? "No due date" : due(e) === "Overdue" ? "Overdue" : "Due"
+    )
+    return ["Overdue", "Due", "No due date"].flatMap((title) => {
+      const bills = groups.get(title)
+      return bills
+        ? [{ key: title, title, total: sumText(bills, balance), data: bills }]
+        : []
+    })
+  }, [rows])
+  return (
+    <DashboardList
+      header={header}
+      sections={sections}
+      itemKey={rowKey}
+      renderHeading={({ title, total }) => (
+        <Heading title={title}>
+          <Text style={p.small}>{total}</Text>
+        </Heading>
       )}
-      {paying && <PaymentSheet rows={[paying]} close={() => pay(null)} />}
-    </>
+      renderItem={(e, last) => (
+        <BillRow
+          row={e}
+          payable={data.canRecordExpenses && !!e.supplierId}
+          last={last}
+        />
+      )}
+    >
+      {children}
+      {!rows.length && <Text style={a.copy}>No unpaid bills.</Text>}
+    </DashboardList>
   )
 }

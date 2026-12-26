@@ -1,101 +1,17 @@
 import { router, useLocalSearchParams } from "expo-router"
-import { useState } from "react"
 import { Alert, Linking, Pressable, Text, View } from "react-native"
-import { Choice, Due, useSubmission } from "@/components/expenses/fields"
-import { PaymentSheet } from "@/components/expenses/payment-sheet"
-import { compact, Dashboard, p, Sheet } from "@/components/projects/project"
-import { Action, a } from "@/components/shared/controls"
+import { Due } from "@/components/expenses/fields"
+import { compact, Dashboard, p } from "@/components/projects/project"
+import { a } from "@/components/shared/controls"
 import { colors as c, Missing } from "@/components/shared/ui"
-import { saveExpenseChange } from "@/core/auth/client"
 import { useWorkspace } from "@/core/workspace/context"
 import { day, label, money } from "@/lib/format"
-import { balance, due, receiptName, type Supplier, totals } from "@/lib/ledger"
+import { balance, due, receiptName, totals } from "@/lib/ledger"
 
-function Assign({
-  supplier,
-  initial,
-  close,
-}: {
-  supplier: Supplier
-  initial: string
-  close: () => void
-}) {
-  const { data, afterSave } = useWorkspace()
-  const projects = data.projects.filter((q) => q.status === "active")
-  const [project, set] = useState(initial || projects[0]?.id || "")
-  const q = projects.find((item) => item.id === project)
-  const assigned = (id: string) =>
-    supplier.assignments.filter((x) => x.projectId === id).map((x) => x.lineId)
-  const [lines, choose] = useState(() => assigned(project))
-  const { run, busy, error } = useSubmission()
-  return (
-    <Sheet
-      title="Assign supplier"
-      close={() => {
-        if (!busy) close()
-      }}
-    >
-      <Choice
-        title="Project"
-        items={projects}
-        value={project}
-        onChange={(v) => {
-          set(v)
-          choose(assigned(v))
-        }}
-      />
-      <Text style={a.label}>Budget lines</Text>
-      {!q?.lines.length && (
-        <Text style={a.copy}>Add a project with budget lines first.</Text>
-      )}
-      {q?.lines.map((l) => (
-        <Pressable
-          style={[p.between, p.rule]}
-          key={l.id}
-          onPress={() =>
-            choose(
-              lines.includes(l.id)
-                ? lines.filter((id) => id !== l.id)
-                : [...lines, l.id]
-            )
-          }
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: lines.includes(l.id) }}
-        >
-          <Text style={a.label}>{l.name}</Text>
-          <Text style={p.link}>{lines.includes(l.id) ? "✓" : "○"}</Text>
-        </Pressable>
-      ))}
-      {error && <Text style={a.error}>{error}</Text>}
-      <Action
-        label={
-          lines.length || !assigned(project).length
-            ? "Save assignment"
-            : "Remove assignment"
-        }
-        disabled={busy || (!lines.length && !assigned(project).length)}
-        onPress={() =>
-          run(async () => {
-            await saveExpenseChange(data.slug, {
-              action: "assign",
-              supplierId: supplier.id,
-              projectId: project,
-              lineIds: lines,
-            })
-            close()
-            await afterSave()
-          })
-        }
-      />
-    </Sheet>
-  )
-}
 export default function SupplierDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { data } = useWorkspace()
   const s = data.suppliers.find((item) => item.id === id)
-  const [assign, open] = useState<string | null>(null)
-  const [pay, show] = useState(false)
   if (!s) return <Missing />
   const receipts = data.expenses.filter((r) => r.supplierId === id)
   const unpaid = receipts
@@ -114,6 +30,11 @@ export default function SupplierDetail() {
   )
   const contact = (url: string) =>
     Linking.openURL(url).catch(() => Alert.alert("Couldn’t open this contact."))
+  const assign = (project?: string) =>
+    router.push({
+      pathname: "/suppliers/[id]/assign",
+      params: { id, project },
+    })
   return (
     <Dashboard
       header={
@@ -145,7 +66,7 @@ export default function SupplierDetail() {
               <Text
                 style={[
                   p.title,
-                  { fontFamily: "Geist_400Regular", color: c.muted },
+                  { fontFamily: "Geist-Regular", color: c.muted },
                 ]}
               >
                 {label(s.category)} supplier
@@ -252,7 +173,7 @@ export default function SupplierDetail() {
       <View style={p.between}>
         <Text style={[p.title, { fontSize: 18 }]}>Assigned projects</Text>
         {data.canRecordExpenses && (
-          <Text style={p.link} onPress={() => open("")}>
+          <Text style={p.link} onPress={() => assign()}>
             ＋ Assign
           </Text>
         )}
@@ -274,7 +195,7 @@ export default function SupplierDetail() {
             style={[p.between, p.rule]}
             onPress={() =>
               data.canRecordExpenses && q.status === "active"
-                ? open(q.id)
+                ? assign(q.id)
                 : router.push(`/projects/${q.id}`)
             }
           >
@@ -299,7 +220,15 @@ export default function SupplierDetail() {
                 {i ? "Settled" : "Unpaid receipts"}
               </Text>
               {!i && data.canRecordExpenses && (
-                <Text style={p.link} onPress={() => show(true)}>
+                <Text
+                  style={p.link}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/expenses/pay",
+                      params: { supplierId: id },
+                    })
+                  }
+                >
                   Pay all
                 </Text>
               )}
@@ -328,12 +257,6 @@ export default function SupplierDetail() {
             ))}
           </View>
         ) : null
-      )}
-      {assign !== null && (
-        <Assign supplier={s} initial={assign} close={() => open(null)} />
-      )}
-      {pay && !!unpaid.length && (
-        <PaymentSheet rows={unpaid} close={() => show(false)} />
       )}
     </Dashboard>
   )

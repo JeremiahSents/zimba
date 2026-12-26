@@ -2,18 +2,11 @@ import Arrow from "@hugeicons/core-free-icons/ArrowLeft01Icon"
 import Report from "@hugeicons/core-free-icons/ChartHistogramIcon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
 import { router, useLocalSearchParams } from "expo-router"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import { ExpenseList } from "@/components/expenses/expense-list"
-import { LineSheet } from "@/components/projects/line-sheet"
-import {
-  compact,
-  Dashboard,
-  health,
-  Meter,
-  Pills,
-  p,
-} from "@/components/projects/project"
+import { LineEditor } from "@/components/projects/line-editor"
+import { compact, health, Meter, Pills, p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { colors as c, Missing } from "@/components/shared/ui"
 import { saveProject } from "@/core/auth/client"
@@ -26,14 +19,29 @@ export default function ProjectDetail() {
   const q = data.projects.find((item) => item.id === id)
   const [tab, set] = useState("Budget")
   const [adding, show] = useState(false)
+  const lines = useMemo(
+    () => [...(q?.lines ?? [])].sort((x, y) => health(y).pct - health(x).pct),
+    [q?.lines]
+  )
+  const assigned = useMemo(
+    () => lines.reduce((s, l) => s + l.spent, 0),
+    [lines]
+  )
+  const records = useMemo(
+    () => data.expenses.filter((e) => e.projectId === id),
+    [data.expenses, id]
+  )
+  const outstanding = useMemo(
+    () => records.filter((e) => e.paid < e.amount).length,
+    [records]
+  )
   if (!q) return <Missing />
-  const records = data.expenses.filter((e) => e.projectId === id)
   const canEdit = q.status === "active" && data.canManageProjects
   const left = q.budget - q.spent
-  const outstanding = records.filter((e) => e.paid < e.amount)
-  const unassigned = q.spent - q.lines.reduce((s, l) => s + l.spent, 0)
+  const unassigned = q.spent - assigned
   return (
-    <Dashboard
+    <ExpenseList
+      items={tab === "Expenses" ? records : []}
       header={
         <>
           <View style={p.between}>
@@ -123,9 +131,9 @@ export default function ProjectDetail() {
               >
                 {money(Math.abs(left), q.currency)} {left < 0 ? "over" : "left"}
               </Text>
-              {outstanding.length > 0 && (
+              {outstanding > 0 && (
                 <Text style={[p.small, { color: "#a04f09" }]}>
-                  {outstanding.length} unpaid receipts
+                  {outstanding} unpaid receipts
                 </Text>
               )}
             </View>
@@ -134,62 +142,56 @@ export default function ProjectDetail() {
       }
     >
       <Pills items={["Budget", "Expenses"]} value={tab} change={set} />
-      {tab === "Budget" ? (
-        <>
-          <View style={p.between}>
-            <Text style={[a.label, { fontSize: 16 }]}>
-              Budget lines · {q.lines.length}
-            </Text>
-            {canEdit && (
-              <Text role="button" style={p.link} onPress={() => show(true)}>
-                Add line
-              </Text>
-            )}
-          </View>
-          {[...q.lines]
-            .sort((x, y) => health(y).pct - health(x).pct)
-            .map((l) => (
-              <View style={{ gap: 9, paddingVertical: 7 }} key={l.id}>
-                <View style={p.between}>
-                  <Text style={[a.label, { flex: 1 }]}>{l.name}</Text>
-                  <Text
-                    style={p.small}
-                    accessibilityLabel={
-                      money(l.spent, q.currency) +
-                      " of " +
-                      money(l.budget, q.currency)
-                    }
-                  >
-                    {compact(l.spent)} / {compact(l.budget)}
-                  </Text>
-                </View>
-                <Meter item={l} />
-              </View>
-            ))}
-          {Math.abs(unassigned) >= 0.01 && (
-            <Text style={a.copy}>
-              Outside budget lines · {money(unassigned, q.currency)}
+      {tab === "Expenses" && !records.length && (
+        <Text style={a.copy}>No receipts to show.</Text>
+      )}
+      {/* Hidden rather than unmounted, so a half-typed line survives a look at the receipts. */}
+      <View style={{ gap: 10, display: tab === "Budget" ? "flex" : "none" }}>
+        <View style={p.between}>
+          <Text style={[a.label, { fontSize: 16 }]}>
+            Budget lines · {q.lines.length}
+          </Text>
+          {canEdit && !adding && (
+            <Text role="button" style={p.link} onPress={() => show(true)}>
+              Add line
             </Text>
           )}
-        </>
-      ) : (
-        <ExpenseList items={records} />
-      )}
-      {adding && (
-        <LineSheet
-          currency={q.currency}
-          total={q.budget}
-          close={() => show(false)}
-          save={async (line) => {
-            await saveProject(data.slug, {
-              action: "addLine",
-              projectId: id,
-              line,
-            })
-            await afterSave()
-          }}
-        />
-      )}
-    </Dashboard>
+        </View>
+        {adding && (
+          <LineEditor
+            currency={q.currency}
+            total={q.budget}
+            close={() => show(false)}
+            save={async (line) => {
+              await saveProject(data.slug, {
+                action: "addLine",
+                projectId: id,
+                line,
+              })
+              await afterSave()
+            }}
+          />
+        )}
+        {lines.map((l) => (
+          <View style={{ gap: 9, paddingVertical: 7 }} key={l.id}>
+            <View style={p.between}>
+              <Text style={[a.label, { flex: 1 }]}>{l.name}</Text>
+              <Text
+                style={p.small}
+                accessibilityLabel={`${money(l.spent, q.currency)} of ${money(l.budget, q.currency)}`}
+              >
+                {compact(l.spent)} / {compact(l.budget)}
+              </Text>
+            </View>
+            <Meter item={l} />
+          </View>
+        ))}
+        {Math.abs(unassigned) >= 0.01 && (
+          <Text style={a.copy}>
+            Outside budget lines · {money(unassigned, q.currency)}
+          </Text>
+        )}
+      </View>
+    </ExpenseList>
   )
 }

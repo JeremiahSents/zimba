@@ -18,6 +18,7 @@ export default function Layout() {
               headerTitleStyle: { color: colors.ink },
               headerShadowVisible: false,
               contentStyle: { backgroundColor: "white" },
+              freezeOnBlur: true,
             }}
           >
             <Stack.Screen
@@ -37,6 +38,10 @@ export default function Layout() {
               options={{ headerShown: false }}
             />
             <Stack.Screen
+              name="suppliers/[id]/assign"
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
               name="suppliers/new"
               options={{ headerShown: false }}
             />
@@ -50,6 +55,10 @@ export default function Layout() {
             />
             <Stack.Screen
               name="expenses/quick"
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="expenses/pay"
               options={{ headerShown: false }}
             />
             <Stack.Screen
@@ -78,11 +87,19 @@ export default function Layout() {
               options={{ headerShown: false }}
             />
             <Stack.Screen
+              name="payroll/run/prepare"
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
               name="payroll/worker/[id]"
               options={{ headerShown: false }}
             />
             <Stack.Screen
               name="payroll/worker/edit"
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="payroll/salary"
               options={{ headerShown: false }}
             />
           </Stack>

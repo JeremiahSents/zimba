@@ -2,13 +2,15 @@ import { projectDetailsSchema } from "@workspace/api/schemas"
 import { router, useLocalSearchParams } from "expo-router"
 import { useRef, useState } from "react"
 import { Pressable, Text, View } from "react-native"
-import { type Line, LineSheet } from "@/components/projects/line-sheet"
+import { type Line, LineEditor } from "@/components/projects/line-editor"
 import { p } from "@/components/projects/project"
 import { Action, a, Field, Screen } from "@/components/shared/controls"
 import { colors as c, Missing } from "@/components/shared/ui"
 import { saveProject } from "@/core/auth/client"
 import { useWorkspace } from "@/core/workspace/context"
 import { money } from "@/lib/format"
+
+const mostLines = 200
 
 export default function NewProject() {
   const { data, afterSave } = useWorkspace()
@@ -26,7 +28,8 @@ export default function NewProject() {
   })
   const nextKey = useRef(0)
   const [lines, update] = useState<(Line & { key: number })[]>([])
-  const [index, open] = useState<number | null>(null)
+  /** The key of the line being edited, or "new" while adding one. */
+  const [editing, open] = useState<number | "new" | null>(null)
   const [error, fail] = useState("")
   const [busy, sending] = useState(false)
   if (!data.canManageProjects || (edit && !project)) return <Missing />
@@ -91,7 +94,8 @@ export default function NewProject() {
       back={() => {
         if (!busy) {
           fail("")
-          if (step === 2) setStep(1)
+          if (editing !== null) open(null)
+          else if (step === 2) setStep(1)
           else router.back()
         }
       }}
@@ -115,7 +119,7 @@ export default function NewProject() {
             <Text
               style={[
                 p.small,
-                { color: c.green, fontFamily: "Geist_600SemiBold" },
+                { color: c.green, fontFamily: "Geist-SemiBold" },
               ]}
             >
               STEP {step} OF 2 · {step === 1 ? "DETAILS" : "BUDGET"}
@@ -144,22 +148,57 @@ export default function NewProject() {
               running over.
             </Text>
             <View>
-              {lines.map((line, i) => (
-                <Pressable
-                  key={line.key}
-                  onPress={() => open(i)}
-                  style={[p.rule, p.between]}
-                >
-                  <Text style={[a.label, { flex: 1 }]}>{line.name}</Text>
-                  <Text style={a.label}>
-                    {line.budget.toLocaleString("en-US")}
-                  </Text>
-                </Pressable>
-              ))}
+              {lines.map((line) =>
+                line.key === editing ? (
+                  <View key={line.key} style={{ paddingVertical: 10 }}>
+                    <LineEditor
+                      currency="UGX"
+                      total={total}
+                      initial={line}
+                      close={() => open(null)}
+                      remove={() => {
+                        update(lines.filter((l) => l.key !== line.key))
+                        open(null)
+                      }}
+                      save={async (saved) =>
+                        update(
+                          lines.map((l) =>
+                            l.key === line.key ? { ...saved, key: l.key } : l
+                          )
+                        )
+                      }
+                    />
+                  </View>
+                ) : (
+                  <Pressable
+                    key={line.key}
+                    accessibilityRole="button"
+                    accessibilityHint="Edits this budget line"
+                    onPress={() => open(line.key)}
+                    style={[p.rule, p.between]}
+                  >
+                    <Text style={[a.label, { flex: 1 }]}>{line.name}</Text>
+                    <Text style={a.label}>
+                      {line.budget.toLocaleString("en-US")}
+                    </Text>
+                  </Pressable>
+                )
+              )}
             </View>
-            {lines.length < 200 && (
+            {editing === "new" ? (
+              <LineEditor
+                currency="UGX"
+                total={total}
+                close={() => open(null)}
+                save={async (line) => {
+                  update([...lines, { ...line, key: nextKey.current++ }])
+                  if (lines.length + 1 === mostLines) open(null)
+                }}
+              />
+            ) : lines.length < mostLines ? (
               <Pressable
-                onPress={() => open(lines.length)}
+                accessibilityRole="button"
+                onPress={() => open("new")}
                 style={[
                   a.row,
                   {
@@ -183,7 +222,7 @@ export default function NewProject() {
                   </Text>
                 </View>
               </Pressable>
-            )}
+            ) : null}
           </>
         )}
         {error && <Text style={a.error}>{error}</Text>}
@@ -195,6 +234,11 @@ export default function NewProject() {
             <Text style={p.title}>{money(total, "UGX")}</Text>
           </View>
         )}
+        {editing !== null && (
+          <Text style={p.small}>
+            Finish or cancel the open budget line to create the project.
+          </Text>
+        )}
         <Action
           label={
             busy
@@ -205,36 +249,10 @@ export default function NewProject() {
                   ? "Next: set the budget"
                   : "Create project"
           }
-          disabled={busy || (step === 2 && !lines.length)}
+          disabled={busy || (step === 2 && (!lines.length || editing !== null))}
           onPress={next}
         />
       </View>
-      {index !== null && (
-        <LineSheet
-          currency="UGX"
-          total={total}
-          initial={lines[index]}
-          close={() => open(null)}
-          remove={
-            lines[index]
-              ? () => {
-                  update(lines.filter((_, i) => i !== index))
-                  open(null)
-                }
-              : undefined
-          }
-          save={async (line) => {
-            if (lines[index])
-              update(
-                lines.map((l, i) => (i === index ? { ...line, key: l.key } : l))
-              )
-            else {
-              update([...lines, { ...line, key: nextKey.current++ }])
-              open(lines.length + 1)
-            }
-          }}
-        />
-      )}
     </Screen>
   )
 }

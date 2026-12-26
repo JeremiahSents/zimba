@@ -17,7 +17,7 @@ Run `pnpm install` and `pnpm mobile` from the workspace root. Use Expo Go for SD
 | Documents | Receipts, vouchers and payroll sheets as PDFs; project reports for any period with payroll and payslips | Saved report settings |
 | Members | Roles, pending invitations and inviting people, from Profile | Changing roles |
 
-Use Profile to switch workspace or sign out. On launch, the app checks current access before opening a sole workspace or the last selection for that email. Refresh loads a fresh snapshot. The same check runs on foregrounding. A failed refresh clears the visible workspace. No offline financial records are stored.
+Use Profile to switch workspace or sign out. On launch, the app shows the last data saved for the open workspace while it loads the current data. Returning to the app reloads data older than 45 seconds. If that background load fails for lack of a connection, the saved data stays on screen; if access has ended, the app leaves the workspace. The saved copy of workspace and payroll data is an unencrypted file in the app's private cache folder. Signing out, deleting the account or an ended session removes it.
 
 Access requests use `POST /api/mobile/applications` on the web app. Deploy that route before distributing the mobile client. A successful submission shows the review steps. Approval instructions arrive by email.
 

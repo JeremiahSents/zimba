@@ -1,61 +1,49 @@
-import { useEffect } from "react"
-import { Text, View } from "react-native"
-import Animated, {
-  cancelAnimation,
-  Easing,
-  interpolate,
-  useAnimatedProps,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated"
+import { useEffect, useState } from "react"
+import { AccessibilityInfo, Animated, Easing, Text, View } from "react-native"
 import Svg, { G, Path, Rect, Text as SvgText } from "react-native-svg"
 import { Action, a, Logo, Screen } from "@/components/shared/controls"
 import { colors as c } from "@/components/shared/ui"
 import type { SocialProvider } from "@/core/auth/social"
 import { SocialButtons } from "./social-buttons"
 
-const CraneGroup = Animated.createAnimatedComponent(G<{ matrix?: number[] }>)
+const CraneGroup = Animated.createAnimatedComponent(G)
 function Construction() {
-  const phase = useSharedValue(0)
-  const still = useReducedMotion()
+  const [phase] = useState(() => new Animated.Value(0))
   useEffect(() => {
-    if (!still)
-      phase.value = withRepeat(
-        withTiming(100, { duration: 9000, easing: Easing.linear }),
-        -1
-      )
-    return () => cancelAnimation(phase)
-  }, [phase, still])
-  const trolley = useAnimatedProps(() => ({
-    matrix: [
-      1,
-      0,
-      0,
-      1,
-      interpolate(
-        phase.value,
-        [0, 20, 45, 65, 85, 100],
-        [0, -34, -34, 26, 26, 0]
-      ),
-      0,
-    ],
-  }))
-  const load = useAnimatedProps(() => ({
-    matrix: [
-      1,
-      0,
-      0,
-      1,
-      0,
-      interpolate(
-        phase.value,
-        [0, 20, 30, 35, 45, 65, 73, 78, 85, 100],
-        [0, 0, 14, 14, 0, 0, 14, 14, 0, 0]
-      ),
-    ],
-  }))
+    let mounted = true
+    const loop = Animated.loop(
+      Animated.timing(phase, {
+        toValue: 100,
+        duration: 9000,
+        easing: Easing.linear,
+        // The native driver can't move SVG groups.
+        useNativeDriver: false,
+      })
+    )
+    const animate = (still: boolean) => {
+      if (!mounted) return
+      loop.reset()
+      if (!still) loop.start()
+    }
+    void AccessibilityInfo.isReduceMotionEnabled().then(animate)
+    const subscription = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      animate
+    )
+    return () => {
+      mounted = false
+      subscription.remove()
+      loop.stop()
+    }
+  }, [phase])
+  const trolley = phase.interpolate({
+    inputRange: [0, 20, 45, 65, 85, 100],
+    outputRange: [0, -34, -34, 26, 26, 0],
+  })
+  const load = phase.interpolate({
+    inputRange: [0, 20, 30, 35, 45, 65, 73, 78, 85, 100],
+    outputRange: [0, 0, 14, 14, 0, 0, 14, 14, 0, 0],
+  })
   return (
     <View
       style={{ width: "100%", aspectRatio: 342 / 250 }}
@@ -77,10 +65,10 @@ function Construction() {
             d="M108 249L122 228L108 207L122 186L108 165L122 144L108 123L122 102L108 81L122 60L108 39L122 18"
           />
           <Rect x={48} y={26} width={22} height={14} rx={2} fill={c.soft} />
-          <CraneGroup animatedProps={trolley}>
+          <CraneGroup x={trolley}>
             <Path d="M232 18V50" />
             <Rect x={224} y={15} width={16} height={6} rx={1.5} fill="white" />
-            <CraneGroup animatedProps={load}>
+            <CraneGroup y={load}>
               <Path d="M232 36V70" />
               <Rect
                 x={204}

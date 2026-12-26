@@ -27,6 +27,49 @@
       "expo-router",
       "expo-apple-authentication",
       [
+        "expo-font",
+        {
+          "ios": {
+            "fonts": [
+              "./node_modules/@expo-google-fonts/geist/400Regular/Geist_400Regular.ttf",
+              "./node_modules/@expo-google-fonts/geist/600SemiBold/Geist_600SemiBold.ttf",
+              "./node_modules/@expo-google-fonts/geist/700Bold/Geist_700Bold.ttf"
+            ]
+          },
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Geist-Regular",
+                "fontDefinitions": [
+                  {
+                    "path": "./node_modules/@expo-google-fonts/geist/400Regular/Geist_400Regular.ttf",
+                    "weight": 400
+                  }
+                ]
+              },
+              {
+                "fontFamily": "Geist-SemiBold",
+                "fontDefinitions": [
+                  {
+                    "path": "./node_modules/@expo-google-fonts/geist/600SemiBold/Geist_600SemiBold.ttf",
+                    "weight": 600
+                  }
+                ]
+              },
+              {
+                "fontFamily": "Geist-Bold",
+                "fontDefinitions": [
+                  {
+                    "path": "./node_modules/@expo-google-fonts/geist/700Bold/Geist_700Bold.ttf",
+                    "weight": 700
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "cameraPermission": "Photograph a supplier receipt to attach it to an expense.",

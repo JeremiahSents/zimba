@@ -4,9 +4,12 @@ import { Pressable, Text, View } from "react-native"
 import { Action, a, Field } from "@/components/shared/controls"
 import { colors as c } from "@/components/shared/ui"
 import { money } from "@/lib/format"
-import { p, Sheet } from "./project"
+import { p } from "./project"
+
 export type Line = { name: string; budget: number }
-export function LineSheet({
+
+/** Adds or edits one budget line in place. */
+export function LineEditor({
   close,
   total,
   currency,
@@ -48,12 +51,29 @@ export function LineSheet({
     }
   }
   return (
-    <Sheet
-      title={initial ? "Edit budget line" : "Add budget line"}
-      close={() => {
-        if (!busy) close()
+    <View
+      style={{
+        borderWidth: 1,
+        borderColor: c.line,
+        borderRadius: 14,
+        padding: 14,
+        gap: 14,
       }}
     >
+      <View style={p.between}>
+        <Text style={[a.label, { fontSize: 16, flex: 1 }]}>
+          {initial ? "Edit budget line" : "Add budget line"}
+        </Text>
+        <Text
+          accessibilityRole="button"
+          accessibilityState={{ disabled: busy }}
+          disabled={busy}
+          style={p.link}
+          onPress={close}
+        >
+          Cancel
+        </Text>
+      </View>
       <Text style={a.copy}>Expenses and wages get charged to this line.</Text>
       <Field
         label="Line name"
@@ -115,7 +135,7 @@ export function LineSheet({
         onPress={() => submit()}
       />
       {remove ? (
-        <Action label="Remove line" quiet onPress={remove} />
+        <Action label="Remove line" quiet disabled={busy} onPress={remove} />
       ) : (
         !initial &&
         !suggested && (
@@ -127,6 +147,6 @@ export function LineSheet({
           />
         )
       )}
-    </Sheet>
+    </View>
   )
 }

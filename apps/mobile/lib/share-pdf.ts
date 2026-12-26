@@ -10,7 +10,7 @@ export async function sharePdfBytes(name: string, bytes: ArrayBuffer) {
   const file = new File(Paths.cache, `${name.replace(/[^\w.-]+/g, "-")}.pdf`)
   file.create({ overwrite: true })
   try {
-    file.write(new Uint8Array(bytes))
+    await file.write(new Uint8Array(bytes))
     await Sharing.shareAsync(file.uri, {
       mimeType: "application/pdf",
       UTI: "com.adobe.pdf",

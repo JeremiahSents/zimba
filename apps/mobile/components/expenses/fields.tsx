@@ -1,8 +1,8 @@
 import { useRef, useState } from "react"
-import { Pressable, Text, View } from "react-native"
-import { p, Sheet } from "@/components/projects/project"
+import { Pressable, ScrollView, Text, View } from "react-native"
+import { p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
-import { colors as c } from "@/components/shared/ui"
+import { colors as c, Search } from "@/components/shared/ui"
 import { due, type Receipt } from "@/lib/ledger"
 
 export function useSubmission() {
@@ -27,6 +27,10 @@ export function useSubmission() {
   }
   return { busy, error, run, fail }
 }
+const mostChips = 5
+const mostUnsearched = 6
+
+/** Picks one item in place: chips for a short list, one that opens below for a long one. */
 export function Choice({
   title,
   items,
@@ -39,39 +43,109 @@ export function Choice({
   onChange: (id: string) => void
 }) {
   const [open, show] = useState(false)
+  const [query, search] = useState("")
+  function toggle(next: boolean) {
+    show(next)
+    search("")
+  }
+  function pick(id: string) {
+    toggle(false)
+    if (id !== value) onChange(id)
+  }
+  if (items.length <= mostChips)
+    return (
+      <View style={{ gap: 6 }}>
+        <Text style={a.label}>{title}</Text>
+        {!items.length && <Text style={a.copy}>No options available yet.</Text>}
+        <View style={[p.row, { flexWrap: "wrap" }]}>
+          {items.map((item) => {
+            const selected = item.id === value
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${title}, ${item.name}`}
+                accessibilityState={{ selected }}
+                onPress={() => pick(item.id)}
+                style={[
+                  p.pill,
+                  {
+                    maxWidth: "100%",
+                    minHeight: 40,
+                    borderWidth: 1,
+                    borderColor: selected ? c.green : c.line,
+                    backgroundColor: selected ? c.mint : "white",
+                  },
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[a.label, { color: selected ? c.green : c.ink }]}
+                >
+                  {item.name}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      </View>
+    )
+  const text = query.trim().toLowerCase()
+  const found = items.filter((i) => i.name.toLowerCase().includes(text))
   return (
     <View style={{ gap: 6 }}>
       <Text style={a.label}>{title}</Text>
       <Pressable
         accessibilityRole="button"
-        onPress={() => show(true)}
-        style={[a.field, p.between]}
+        accessibilityState={{ expanded: open }}
+        onPress={() => toggle(!open)}
+        style={[a.field, p.between, open && { borderColor: c.green }]}
       >
         <Text style={[a.copy, { flex: 1, color: value ? c.ink : c.muted }]}>
           {items.find((i) => i.id === value)?.name ??
             `Choose ${title.toLowerCase()}`}
         </Text>
-        <Text style={a.copy}>⌄</Text>
+        <Text style={a.copy}>{open ? "⌃" : "⌄"}</Text>
       </Pressable>
       {open && (
-        <Sheet title={title} close={() => show(false)}>
-          {!items.length && (
-            <Text style={a.copy}>No options available yet.</Text>
+        <View
+          style={{
+            borderWidth: 1,
+            borderColor: c.line,
+            borderRadius: 12,
+            padding: 8,
+            gap: 4,
+          }}
+        >
+          {items.length > mostUnsearched && (
+            <Search
+              value={query}
+              onChange={search}
+              placeholder={`Search ${title.toLowerCase()}`}
+            />
           )}
-          {items.map((item) => (
-            <Pressable
-              style={[p.between, p.rule]}
-              key={item.id}
-              onPress={() => {
-                onChange(item.id)
-                show(false)
-              }}
-            >
-              <Text style={[a.label, { flex: 1 }]}>{item.name}</Text>
-              {item.id === value && <Text style={{ color: c.green }}>✓</Text>}
-            </Pressable>
-          ))}
-        </Sheet>
+          <ScrollView
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            style={{ maxHeight: 280 }}
+          >
+            {!found.length && (
+              <Text style={[a.copy, { padding: 8 }]}>No matches.</Text>
+            )}
+            {found.map((item) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: item.id === value }}
+                onPress={() => pick(item.id)}
+                style={[p.between, { minHeight: 46, paddingHorizontal: 8 }]}
+              >
+                <Text style={[a.label, { flex: 1 }]}>{item.name}</Text>
+                {item.id === value && <Text style={{ color: c.green }}>✓</Text>}
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
       )}
     </View>
   )
@@ -83,7 +157,7 @@ export function Due({ row }: { row: Receipt }) {
       style={[
         p.small,
         {
-          fontFamily: "Geist_600SemiBold",
+          fontFamily: "Geist-SemiBold",
           color:
             text === "Overdue"
               ? "#ac241c"

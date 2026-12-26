@@ -2,12 +2,11 @@ import { formatReceiptNumber } from "@workspace/api/schemas"
 import { router, useLocalSearchParams } from "expo-router"
 import { useState } from "react"
 import { Image, Linking, Pressable, Text, View } from "react-native"
+import { DatesEditor } from "@/components/expenses/dates-editor"
 import { Info, useSubmission } from "@/components/expenses/fields"
-import { PaymentSheet } from "@/components/expenses/payment-sheet"
-import { p, Sheet } from "@/components/projects/project"
-import { Action, a, Field, Screen } from "@/components/shared/controls"
+import { p } from "@/components/projects/project"
+import { Action, a, Screen } from "@/components/shared/controls"
 import { colors as c, Missing } from "@/components/shared/ui"
-import { saveExpenseChange } from "@/core/auth/client"
 import { useWorkspace } from "@/core/workspace/context"
 import { day, label, money } from "@/lib/format"
 import { balance, due } from "@/lib/ledger"
@@ -15,12 +14,10 @@ import { sharePdf } from "@/lib/share-pdf"
 
 export default function Expense() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { data, afterSave } = useWorkspace()
+  const { data } = useWorkspace()
   const row = data.expenses.find((e) => e.id === id)
-  const [sheet, show] = useState("")
-  const [date, change] = useState(row?.date.slice(0, 10) ?? "")
-  const [deadline, set] = useState(row?.dueDate?.slice(0, 10) ?? "")
-  const { busy, error, run, fail } = useSubmission()
+  const [editing, edit] = useState(false)
+  const { busy, error, run } = useSubmission()
   if (!row) return <Missing />
   const receipt = row.source === "expense"
   const outstanding = balance(row)
@@ -38,19 +35,19 @@ export default function Expense() {
       back={() => router.back()}
     >
       <View style={{ gap: 14 }}>
-        {receipt && data.canRecordExpenses && (
-          <Text
-            style={[p.link, { alignSelf: "flex-end", marginTop: -12 }]}
-            onPress={() => {
-              fail("")
-              change(row.date.slice(0, 10))
-              set(row.dueDate?.slice(0, 10) ?? "")
-              show("dates")
-            }}
-          >
-            Edit dates
-          </Text>
-        )}
+        {receipt &&
+          data.canRecordExpenses &&
+          (editing ? (
+            <DatesEditor row={row} close={() => edit(false)} />
+          ) : (
+            <Text
+              accessibilityRole="button"
+              style={[p.link, { alignSelf: "flex-end", marginTop: -12 }]}
+              onPress={() => edit(true)}
+            >
+              Edit dates
+            </Text>
+          ))}
         <View style={{ alignItems: "center", gap: 6, paddingBottom: 10 }}>
           <Text
             style={[
@@ -178,7 +175,7 @@ export default function Expense() {
             </Text>
           </View>
         ))}
-        {!sheet && error && <Text style={a.error}>{error}</Text>}
+        {error && <Text style={a.error}>{error}</Text>}
       </View>
       <View style={[a.footer, p.row]}>
         {receipt && (
@@ -200,39 +197,15 @@ export default function Expense() {
         )}
         {outstanding > 0 && data.canRecordExpenses && row.supplierId && (
           <View style={{ flex: 1.25 }}>
-            <Action label="Mark as paid" onPress={() => show("pay")} />
+            <Action
+              label="Mark as paid"
+              onPress={() =>
+                router.push({ pathname: "/expenses/pay", params: { id } })
+              }
+            />
           </View>
         )}
       </View>
-      {sheet === "pay" && <PaymentSheet rows={[row]} close={() => show("")} />}
-      {sheet === "dates" && (
-        <Sheet title="Edit dates" close={() => show("")}>
-          <Field label="Expense date" value={date} onChangeText={change} />
-          <Field
-            label="Due date"
-            value={deadline}
-            onChangeText={set}
-            placeholder="YYYY-MM-DD"
-          />
-          {error && <Text style={a.error}>{error}</Text>}
-          <Action
-            disabled={busy}
-            label="Save dates"
-            onPress={() =>
-              run(async () => {
-                await saveExpenseChange(data.slug, {
-                  action: "dates",
-                  id,
-                  date,
-                  dueDate: deadline || undefined,
-                })
-                show("")
-                await afterSave()
-              })
-            }
-          />
-        </Sheet>
-      )}
     </Screen>
   )
 }

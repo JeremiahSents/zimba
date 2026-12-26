@@ -18,7 +18,7 @@ export function usePaymentFields() {
   const [method, setMethod] = useState<Method>("mobile_money")
   const [paymentDate, setPaymentDate] = useState(today())
   const [reference, setReference] = useState("")
-  // One key per sheet, so a second tap can't record the wages twice.
+  // One key per opened form, so a second tap or a retry can't record the wages twice.
   const [idempotencyKey] = useState(randomUUID)
   const fields = (
     <>

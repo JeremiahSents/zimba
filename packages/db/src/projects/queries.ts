@@ -104,6 +104,17 @@ export function listArchivedProjectsForOrganization(
     .orderBy(desc(project.archivedAt))
 }
 
+export function listAllocationsForOrganization(
+  executor: DatabaseExecutor,
+  organizationId: string
+) {
+  return executor
+    .select()
+    .from(budgetItem)
+    .where(eq(budgetItem.organizationId, organizationId))
+    .orderBy(desc(budgetItem.createdAt))
+}
+
 export function listAllocationsForProject(
   executor: DatabaseExecutor,
   organizationId: string,

@@ -20,6 +20,7 @@ vi.mock("expo-secure-store", () => ({
   setItemAsync: async (k: string, v: string) => store.set(k, v),
   deleteItemAsync: (k: string) => store.delete(k),
 }))
+vi.mock("expo-file-system", () => import("../file-system"))
 afterEach(() => {
   store.clear()
   vi.unstubAllGlobals()

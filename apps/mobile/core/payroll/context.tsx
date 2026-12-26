@@ -10,11 +10,11 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react"
-import { loadPayroll } from "@/core/auth/client"
+import { loadPayroll, snapshots } from "@/core/auth/client"
 import { useWorkspace } from "@/core/workspace/context"
+import { type Load, latestWins, startLoad } from "@/core/workspace/load"
 import { today } from "@/lib/ledger"
 
 type State = {
@@ -26,39 +26,42 @@ type State = {
 }
 const PayrollContext = createContext<State | null>(null)
 
-/** Loads crew, days and pay runs with the workspace; screens call refresh after a save. */
+/** Shows the payroll loaded with the workspace; screens call refresh after a save. */
 export function PayrollProvider({ children }: { children: ReactNode }) {
-  const { data: workspace } = useWorkspace()
-  const [data, set] = useState<MobilePayroll | null>(null)
-  const [error, fail] = useState("")
-  const latest = useRef(0)
+  const { data: workspace, payrollLoad } = useWorkspace()
   const { slug } = workspace
-  const refresh = useCallback(async () => {
-    latest.current += 1
-    const request = latest.current
-    try {
-      const loaded = await loadPayroll(slug)
-      if (request !== latest.current) return
-      set(loaded)
-      fail("")
-    } catch (e) {
-      if (request !== latest.current) return
-      fail(e instanceof Error ? e.message : "Couldn’t load payroll.")
-    }
-  }, [slug])
-  // `workspace` is replaced on pull-to-refresh and when the app is reopened.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reload with it
+  const [data, set] = useState(() => snapshots.read("payroll", slug))
+  const [error, fail] = useState("")
+  const [settle] = useState(() => latestWins<MobilePayroll>())
+  const follow = useCallback(
+    (load: Load<MobilePayroll>) =>
+      settle(
+        load,
+        (loaded) => {
+          set(loaded)
+          fail("")
+        },
+        (e) => fail(e instanceof Error ? e.message : "Couldn’t load payroll.")
+      ),
+    [settle]
+  )
+  const refresh = useCallback(
+    () => follow(startLoad(loadPayroll(slug))),
+    [follow, slug]
+  )
   useEffect(() => {
-    void refresh()
-  }, [refresh, workspace])
+    void follow(payrollLoad)
+  }, [follow, payrollLoad])
   const periods = useMemo(
     () => (data ? wagePeriods(data, workspace.projects, today()) : []),
     [data, workspace.projects]
   )
+  const value = useMemo(
+    () => ({ data, periods, error, refresh }),
+    [data, periods, error, refresh]
+  )
   return (
-    <PayrollContext.Provider value={{ data, periods, error, refresh }}>
-      {children}
-    </PayrollContext.Provider>
+    <PayrollContext.Provider value={value}>{children}</PayrollContext.Provider>
   )
 }
 

@@ -1,5 +1,6 @@
+import { useFocusEffect } from "expo-router"
 import type { ReactNode } from "react"
-import { useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 import {
   BackHandler,
   Image,
@@ -19,19 +20,19 @@ import { colors as c } from "@/components/shared/ui"
 
 export const a = StyleSheet.create({
   title: {
-    fontFamily: "Geist_700Bold",
+    fontFamily: "Geist-Bold",
     fontSize: 28,
     lineHeight: 33,
     letterSpacing: -1,
     color: c.ink,
   },
   copy: {
-    fontFamily: "Geist_400Regular",
+    fontFamily: "Geist-Regular",
     fontSize: 15,
     lineHeight: 21,
     color: c.muted,
   },
-  label: { fontFamily: "Geist_600SemiBold", fontSize: 14, color: c.ink },
+  label: { fontFamily: "Geist-SemiBold", fontSize: 14, color: c.ink },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   footer: { marginTop: "auto", paddingTop: 24, gap: 8 },
   error: { color: "#983621", fontSize: 15, lineHeight: 21 },
@@ -54,14 +55,16 @@ export function Screen({
   back?: () => void
   title?: string
 }) {
-  useEffect(() => {
-    if (!back) return
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      back()
-      return true
-    })
-    return () => sub.remove()
-  }, [back])
+  useFocusEffect(
+    useCallback(() => {
+      if (!back) return
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        back()
+        return true
+      })
+      return () => sub.remove()
+    }, [back])
+  )
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "white" }}>
       <KeyboardAvoidingView
@@ -199,7 +202,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
           placeholderTextColor={c.muted}
           style={{
             flex: 1,
-            fontFamily: "Geist_400Regular",
+            fontFamily: "Geist-Regular",
             color: c.ink,
             fontSize: 16,
             paddingVertical: 12,

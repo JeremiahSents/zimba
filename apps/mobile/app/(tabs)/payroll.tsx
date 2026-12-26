@@ -3,13 +3,9 @@ import Calendar from "@hugeicons/core-free-icons/Calendar03Icon"
 import Clock from "@hugeicons/core-free-icons/Clock01Icon"
 import Invoice from "@hugeicons/core-free-icons/Invoice01Icon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
-import {
-  type PeriodType,
-  payPeriodOf,
-  periodName,
-  periodRange,
-} from "@workspace/api/schemas"
-import { router, useLocalSearchParams } from "expo-router"
+import { payPeriodOf, periodName, periodRange } from "@workspace/api/schemas"
+import { router, useLocalSearchParams, useNavigation } from "expo-router"
+import { useEffect, useMemo, useState } from "react"
 import { ActivityIndicator, Pressable, Text, View } from "react-native"
 import { useSubmission } from "@/components/expenses/fields"
 import { CrewList } from "@/components/payroll/crew-list"
@@ -31,20 +27,28 @@ export default function Payroll() {
   const { data } = useWorkspace()
   const payroll = usePayroll()
   const params = useLocalSearchParams<{ view?: PayrollView }>()
-  const view = params.view ?? "crew"
-  const show = (key: PayrollView) => router.setParams({ view: key })
+  const navigation = useNavigation<{
+    setParams: (params: { view?: PayrollView }) => void
+  }>()
+  const [view, show] = useState<PayrollView>(params.view ?? "crew")
+  // Cleared once applied, so the same link works a second time.
+  useEffect(() => {
+    if (!params.view) return
+    show(params.view)
+    navigation.setParams({ view: undefined })
+  }, [params.view, navigation])
   const opener = usePayRunOpener()
   const retry = useSubmission()
   const week = payPeriodOf("weekly", today())
   const month = payPeriodOf("monthly", today())
   const hasCrew = Boolean(payroll.data?.workers.some((w) => !w.archived))
-  const due = payroll.periods.filter((w) => w.status === "due")
-  const missed = payroll.periods.filter((w) => w.status === "missed")
-  const owed = (type: PeriodType) =>
-    due
-      .filter((w) => w.periodType === type)
-      .reduce((sum, w) => sum + w.amount, 0)
-  const waiting = [...due, ...missed]
+  const { due, missed, waiting, owed } = useMemo(() => {
+    const due = payroll.periods.filter((w) => w.status === "due")
+    const missed = payroll.periods.filter((w) => w.status === "missed")
+    const owed = { weekly: 0, monthly: 0 }
+    for (const w of due) owed[w.periodType] += w.amount
+    return { due, missed, waiting: [...due, ...missed], owed }
+  }, [payroll.periods])
   const summary = [
     due.length && `${due.length} pay ${due.length === 1 ? "run" : "runs"} due`,
     missed.length && `${missed.length} missed`,
@@ -74,11 +78,11 @@ export default function Payroll() {
             <Text style={p.small}>
               Owed this week · {periodName(week)} · {periodRange(week)}
             </Text>
-            <Big value={compact(owed("weekly"))} unit="UGX" />
-            {owed("monthly") > 0 && (
+            <Big value={compact(owed.weekly)} unit="UGX" />
+            {owed.monthly > 0 && (
               <Text style={p.small}>
                 Monthly staff · {periodName(month)} ·{" "}
-                <Text style={a.label}>UGX {compact(owed("monthly"))}</Text>
+                <Text style={a.label}>UGX {compact(owed.monthly)}</Text>
               </Text>
             )}
             {summary !== "" && (
@@ -165,7 +169,6 @@ export default function Payroll() {
       ) : (
         <ActivityIndicator color={c.green} style={{ marginTop: 32 }} />
       )}
-      {opener.sheet}
     </Dashboard>
   )
 }

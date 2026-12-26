@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest"
+import { beforeEach, expect, it, vi } from "vitest"
 import { readMobileWorkspaceUseCase } from "../../src/mobile/read-workspace"
 import { mobileWorkspaceSchema } from "../../src/mobile/schemas"
 
@@ -13,7 +13,10 @@ vi.mock("@workspace/db/project_supplier", () => ({
 }))
 
 const mocks = vi.hoisted(() => ({
+  allocations: vi.fn(),
+  archivedProjects: vi.fn(),
   ledger: vi.fn(),
+  projectAllocations: vi.fn(),
   projects: vi.fn(),
   suppliers: vi.fn(),
   team: vi.fn(),
@@ -21,26 +24,50 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../src/receipts/financial-expenses", () => ({
   readExpenseLedger: mocks.ledger,
 }))
-vi.mock("../../src/projects/read-projects", () => ({
-  listProjectSummariesUseCase: mocks.projects,
-  listArchivedProjectSummariesUseCase: async () => [],
+vi.mock("@workspace/db/projects", () => ({
+  listAllocationsForOrganization: mocks.allocations,
+  listAllocationsForProject: mocks.projectAllocations,
+  listArchivedProjectsForOrganization: mocks.archivedProjects,
+  listProjectsForOrganization: mocks.projects,
 }))
 vi.mock("../../src/suppliers", () => ({
   listSupplierSummariesUseCase: mocks.suppliers,
 }))
 vi.mock("../../src/team/read-team", () => ({ listTeamUseCase: mocks.team }))
 
+const ctx = {
+  userId: "user",
+  organizationId: "org",
+  role: "viewer" as const,
+  organizationName: "Site",
+  slug: "site",
+}
+const project = {
+  id: "p",
+  name: "Office",
+  location: "Town",
+  status: "active",
+  currency: "UGX",
+  clientName: null,
+  buildingType: null,
+  landSize: null,
+  archivedAt: null,
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  mocks.projects.mockResolvedValue([project])
+  mocks.archivedProjects.mockResolvedValue([])
+  mocks.allocations.mockResolvedValue([
+    { id: "line", projectId: "p", name: "Roof", budgetCents: 9000 },
+  ])
+})
+
 it("groups lines once per receipt, keeps payment history separate and omits private fields", async () => {
-  const ctx = {
-    userId: "user",
-    organizationId: "org",
-    role: "viewer" as const,
-    organizationName: "Site",
-    slug: "site",
-  }
   const date = new Date("2026-06-10")
   const line = {
     receiptId: "a",
+    projectId: "p",
     id: "first",
     itemDescription: "Cement",
     taskName: "Roof",
@@ -74,21 +101,6 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
     ]),
     paymentsByPayableId: new Map(),
   })
-  mocks.projects.mockResolvedValue([
-    {
-      id: "p",
-      name: "Office",
-      location: "Town",
-      status: "active",
-      currency: "UGX",
-      clientName: null,
-      buildingType: null,
-      landSize: null,
-      budgetCents: 9000,
-      spentCents: 5500,
-      allocations: [{ id: "line", name: "Roof", budgetCents: 9000 }],
-    },
-  ])
   mocks.suppliers.mockResolvedValue([
     {
       id: "s",
@@ -131,7 +143,6 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
     ],
   })
   const payload = await readMobileWorkspaceUseCase(ctx)
-  expect(mocks.projects).toHaveBeenCalledWith(ctx, rows)
   for (const fn of [mocks.ledger, mocks.suppliers, mocks.team])
     expect(fn).toHaveBeenCalledWith(ctx)
   expect(mobileWorkspaceSchema.parse(payload)).toEqual(payload)
@@ -141,6 +152,7 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
     userImage: "https://photos.example/me",
     signInMethods: ["google"],
   })
+  expect(payload.projects[0]).toMatchObject({ budget: 90, spent: 55 })
   expect(payload.projects[0]?.lines[0]).toMatchObject({ budget: 90, spent: 55 })
   expect(payload.canManageProjects).toBe(false)
   expect(payload.members.map((m) => m.image)).toEqual([
@@ -169,4 +181,47 @@ it("groups lines once per receipt, keeps payment history separate and omits priv
     totalSpent: 40,
   })
   expect(JSON.stringify(payload)).not.toContain("secret")
+})
+
+it("reads projects and allocations once each without waiting for the ledger", async () => {
+  let resolveLedger: (ledger: unknown) => void = () => {}
+  mocks.ledger.mockReturnValue(
+    new Promise((resolve) => {
+      resolveLedger = resolve
+    })
+  )
+  mocks.suppliers.mockResolvedValue([])
+  mocks.team.mockResolvedValue({ members: [], invitations: [] })
+  mocks.archivedProjects.mockResolvedValue([
+    { ...project, id: "old", archivedAt: new Date("2026-01-01") },
+  ])
+  mocks.allocations.mockResolvedValue([
+    { id: "old-line", projectId: "old", name: "Walls", budgetCents: 4000 },
+    { id: "line", projectId: "p", name: "Roof", budgetCents: 9000 },
+  ])
+
+  const reading = readMobileWorkspaceUseCase(ctx)
+
+  for (const query of [
+    mocks.projects,
+    mocks.archivedProjects,
+    mocks.allocations,
+  ])
+    expect(query.mock.calls).toEqual([[{}, "org"]])
+
+  resolveLedger({
+    rows: [],
+    paymentsByExpenseId: new Map(),
+    paymentsByPayableId: new Map(),
+  })
+  const { projects } = await reading
+
+  expect(
+    projects.map((p) => [p.id, p.status, p.lines.map((line) => line.id)])
+  ).toEqual([
+    ["p", "active", ["line"]],
+    ["old", "archived", ["old-line"]],
+  ])
+  expect(mocks.allocations).toHaveBeenCalledTimes(1)
+  expect(mocks.projectAllocations).not.toHaveBeenCalled()
 })

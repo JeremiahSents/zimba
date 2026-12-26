@@ -1,5 +1,7 @@
 import Building from "@hugeicons/core-free-icons/Building03Icon"
+import Report from "@hugeicons/core-free-icons/ChartHistogramIcon"
 import Delete from "@hugeicons/core-free-icons/Delete02Icon"
+import Documents from "@hugeicons/core-free-icons/File02Icon"
 import Lock from "@hugeicons/core-free-icons/LockPasswordIcon"
 import Logout from "@hugeicons/core-free-icons/Logout03Icon"
 import Mail from "@hugeicons/core-free-icons/Mail01Icon"
@@ -135,6 +137,20 @@ export default function Profile() {
         )}
       </Group>
 
+      <Group title="Records">
+        <Row
+          icon={Documents}
+          title="Documents"
+          onPress={() => router.push("/documents")}
+        />
+        <Row
+          icon={Report}
+          title="Reports"
+          onPress={() => router.push("/documents/report")}
+          last
+        />
+      </Group>
+
       <View style={{ marginTop: 20, borderTopWidth: 1, borderColor: c.line }}>
         <Row icon={Logout} title="Sign out" tone={red} onPress={logout} />
         <Row
@@ -156,9 +172,7 @@ export default function Profile() {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={{ marginTop: 16 }}>
-      <Text style={[p.small, { fontFamily: "Geist_600SemiBold" }]}>
-        {title}
-      </Text>
+      <Text style={[p.small, { fontFamily: "Geist-SemiBold" }]}>{title}</Text>
       {children}
     </View>
   )

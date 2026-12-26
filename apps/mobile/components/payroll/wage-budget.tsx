@@ -1,4 +1,5 @@
 import { type MobilePayroll, netOf, wageLine } from "@workspace/api/schemas"
+import { useMemo, useState } from "react"
 import { Text, View } from "react-native"
 import { CreateLabourLine } from "@/components/payroll/budget-line-field"
 import { Bar, Big, Callout } from "@/components/payroll/ui"
@@ -15,14 +16,24 @@ export function WageBudget({ payroll }: { payroll: MobilePayroll }) {
   const paid = payroll.payRuns
     .filter((r) => r.status === "paid" && r.periodStart.startsWith(year))
     .reduce((sum, r) => sum + netOf(r), 0)
-  const active = data.projects.filter((q) => q.status === "active")
-  const withoutLine = active.filter((q) => !wageLine(payroll, q))
-  const projects = active
-    .flatMap((project) => {
-      const line = wageLine(payroll, project)
-      return line ? [{ project, line, ...health(line) }] : []
-    })
-    .sort((x, y) => y.pct - x.pct)
+  // The project whose Labour line is being added.
+  const [adding, add] = useState("")
+  const { active, withoutLine, projects } = useMemo(() => {
+    const active = data.projects.filter((q) => q.status === "active")
+    const lines = active.map((project) => ({
+      project,
+      line: wageLine(payroll, project),
+    }))
+    return {
+      active,
+      withoutLine: lines.flatMap((x) => (x.line ? [] : [x.project])),
+      projects: lines
+        .flatMap(({ project, line }) =>
+          line ? [{ project, line, ...health(line) }] : []
+        )
+        .sort((x, y) => y.pct - x.pct),
+    }
+  }, [payroll, data.projects])
   const budget = projects.reduce((sum, x) => sum + x.line.budget, 0)
   return (
     <>
@@ -67,7 +78,13 @@ export function WageBudget({ payroll }: { payroll: MobilePayroll }) {
         <View key={project.id} style={{ gap: 4, paddingVertical: 8 }}>
           <Text style={a.label}>{project.name}</Text>
           <Text style={p.small}>No labour budget to track wages against</Text>
-          {data.canRecordExpenses && <CreateLabourLine project={project} />}
+          {data.canRecordExpenses && (
+            <CreateLabourLine
+              project={project}
+              open={adding === project.id}
+              show={(open) => add(open ? project.id : "")}
+            />
+          )}
         </View>
       ))}
     </>

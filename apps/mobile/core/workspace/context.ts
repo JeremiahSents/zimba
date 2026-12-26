@@ -1,8 +1,11 @@
-import type { MobileWorkspace } from "@workspace/api/schemas"
+import type { MobilePayroll, MobileWorkspace } from "@workspace/api/schemas"
 import { createContext, useContext } from "react"
+import type { Load } from "./load"
 
 export const WorkspaceContext = createContext<{
   data: MobileWorkspace
+  /** Started together with the request for `data`; PayrollProvider shows it. */
+  payrollLoad: Load<MobilePayroll>
   lastProject: string
   selectProject: (id: string) => void
   switchWorkspace: () => void

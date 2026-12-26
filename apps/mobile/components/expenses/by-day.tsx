@@ -91,7 +91,7 @@ export function ByDay({ rows }: { rows: Receipt[] }) {
       {Array.from(projects, ([project, items]) => (
         <View key={project}>
           <View style={[p.between, { paddingTop: 4 }]}>
-            <Text style={[p.small, { fontFamily: "Geist_600SemiBold" }]}>
+            <Text style={[p.small, { fontFamily: "Geist-SemiBold" }]}>
               {project}
             </Text>
             <Text style={p.small}>{total(items)}</Text>

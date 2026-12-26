@@ -1,44 +1,56 @@
+import ArrowDown from "@hugeicons/core-free-icons/ArrowDown01Icon"
 import Invoice from "@hugeicons/core-free-icons/Invoice01Icon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
 import { router } from "expo-router"
-import { useState } from "react"
-import { Pressable, Text, View } from "react-native"
+import { useMemo, useState } from "react"
+import { Pressable, ScrollView, Text, View } from "react-native"
 import { Attention } from "@/components/projects/attention"
-import {
-  compact,
-  Dashboard,
-  Pills,
-  p,
-  Sheet,
-} from "@/components/projects/project"
-import { AllSectionsButton } from "@/components/shared/all-sections-sheet"
+import { compact, Dashboard, Pills, p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { Photo } from "@/components/shared/photo"
 import { colors as c } from "@/components/shared/ui"
 import { useWorkspace } from "@/core/workspace/context"
 import { day, money } from "@/lib/format"
+import type { Receipt } from "@/lib/ledger"
+
+const status = (e: Receipt) =>
+  e.paid >= e.amount ? "Done" : e.paid > 0 ? "Partial" : "Unpaid"
 
 export default function Home() {
-  const { data, selectProject } = useWorkspace()
+  const { data, selectProject, switchWorkspace } = useWorkspace()
   const [selected, select] = useState("")
-  const [menu, show] = useState(false)
   const [filter, set] = useState("All")
   const project = data.projects.find((q) => q.id === selected)
+  const projectId = project?.id ?? ""
   const now = new Date()
-  const records = data.expenses
-    .filter((e) => !project || e.projectId === selected)
-    .sort((x, y) => y.date.localeCompare(x.date))
-  const month = records.filter((e) => {
-    const d = new Date(e.date)
-    return (
-      d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
-    )
-  })
-  const currencies = Array.from(new Set(month.map((e) => e.currency)))
-  const status = (e: (typeof records)[number]) =>
-    e.paid >= e.amount ? "Done" : e.paid > 0 ? "Partial" : "Unpaid"
-  const activity = records.filter(
-    (e) => filter === "All" || filter === status(e)
+  const year = now.getFullYear()
+  const month = now.getMonth()
+  const records = useMemo(
+    () =>
+      data.expenses
+        .filter((e) => !projectId || e.projectId === projectId)
+        .sort((x, y) => y.date.localeCompare(x.date)),
+    [data.expenses, projectId]
+  )
+  const spent = useMemo(() => {
+    const sums = new Map<string, number>()
+    for (const e of records) {
+      const d = new Date(e.date)
+      if (d.getFullYear() === year && d.getMonth() === month)
+        sums.set(e.currency, (sums.get(e.currency) ?? 0) + e.amount)
+    }
+    return Array.from(sums)
+  }, [records, year, month])
+  const outstanding = useMemo(
+    () => records.filter((e) => e.amount > e.paid).length,
+    [records]
+  )
+  const activity = useMemo(
+    () =>
+      records
+        .filter((e) => filter === "All" || filter === status(e))
+        .slice(0, 10),
+    [records, filter]
   )
   const name = data.userName.trim().split(" ")[0]
   return (
@@ -50,7 +62,7 @@ export default function Home() {
               <Text
                 style={[
                   p.title,
-                  { color: c.muted, fontFamily: "Geist_400Regular" },
+                  { color: c.muted, fontFamily: "Geist-Regular" },
                 ]}
               >
                 Good{" "}
@@ -60,9 +72,23 @@ export default function Home() {
                     ? "afternoon"
                     : "evening"}
               </Text>
-              <Text style={p.title}>{name ? `${name}!` : data.name}</Text>
+              {name ? <Text style={p.title}>{name}!</Text> : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${data.name}, switch workspace`}
+                hitSlop={{ bottom: 8, right: 16 }}
+                onPress={switchWorkspace}
+                style={[
+                  p.row,
+                  { gap: 4, minHeight: 32, alignSelf: "flex-start" },
+                ]}
+              >
+                <Text numberOfLines={1} style={[p.small, { flexShrink: 1 }]}>
+                  {data.name}
+                </Text>
+                <HugeiconsIcon icon={ArrowDown} size={14} color={c.muted} />
+              </Pressable>
             </View>
-            <AllSectionsButton />
             <Pressable
               accessibilityLabel="Profile"
               onPress={() => router.push("/profile")}
@@ -77,55 +103,62 @@ export default function Home() {
               <Photo uri={data.userImage} />
             </Pressable>
           </View>
-          <View style={p.between}>
-            <View style={{ flex: 1 }}>
-              <Text style={p.small}>Spent this month</Text>
-              {currencies.length ? (
-                currencies.map((cur) => (
-                  <Text key={cur} style={p.num}>
-                    {compact(
-                      month
-                        .filter((e) => e.currency === cur)
-                        .reduce((s, e) => s + e.amount, 0)
-                    )}{" "}
-                    <Text style={p.unit}>{cur}</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginHorizontal: -16, flexGrow: 0 }}
+            contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
+          >
+            {[{ id: "", name: "All projects" }, ...data.projects].map((q) => {
+              const on = q.id === projectId
+              return (
+                <Pressable
+                  key={q.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => {
+                    select(q.id)
+                    selectProject(q.id)
+                    set("All")
+                  }}
+                  style={[
+                    p.pill,
+                    { maxWidth: 220 },
+                    on && { backgroundColor: c.ink },
+                  ]}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      a.label,
+                      { fontSize: 13, color: on ? "white" : c.ink },
+                    ]}
+                  >
+                    {q.name}
                   </Text>
-                ))
-              ) : (
-                <Text style={p.num}>0</Text>
-              )}
-              <Text style={[p.small, { color: c.green }]}>
-                {records.filter((e) => e.amount > e.paid).length} outstanding
-                receipts
-              </Text>
-            </View>
-            <Pressable
-              onPress={() => show(true)}
-              style={[
-                p.row,
-                {
-                  backgroundColor: "white",
-                  borderRadius: 14,
-                  padding: 12,
-                  width: "42%",
-                },
-              ]}
-            >
-              <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={p.small}>
-                  {data.name}
+                </Pressable>
+              )
+            })}
+          </ScrollView>
+          <View>
+            <Text style={p.small}>Spent this month</Text>
+            {spent.length ? (
+              spent.map(([currency, amount]) => (
+                <Text key={currency} style={p.num}>
+                  {compact(amount)} <Text style={p.unit}>{currency}</Text>
                 </Text>
-                <Text numberOfLines={1} style={a.label}>
-                  {project?.name ?? "All projects"}
-                </Text>
-              </View>
-              <Text>⌄</Text>
-            </Pressable>
+              ))
+            ) : (
+              <Text style={p.num}>0</Text>
+            )}
+            <Text style={[p.small, { color: c.green }]}>
+              {outstanding} outstanding receipts
+            </Text>
           </View>
         </>
       }
     >
-      <Attention projectId={selected} />
+      <Attention projectId={projectId} />
       <View style={p.between}>
         <Text style={[a.label, { fontSize: 17 }]}>Recent activity</Text>
         <Text
@@ -148,7 +181,7 @@ export default function Home() {
       {!activity.length && (
         <Text style={a.copy}>No matching receipts yet.</Text>
       )}
-      {activity.slice(0, 10).map((e) => (
+      {activity.map((e) => (
         <Pressable
           key={e.id}
           style={[p.row, { paddingVertical: 6 }]}
@@ -185,32 +218,6 @@ export default function Home() {
           </View>
         </Pressable>
       ))}
-      {menu && (
-        <Sheet title="Choose project" close={() => show(false)}>
-          {[{ id: "", name: "All projects" }, ...data.projects].map((q) => (
-            <Text
-              accessibilityRole="button"
-              key={q.id}
-              style={[
-                a.label,
-                {
-                  paddingVertical: 12,
-                  color: q.id === selected ? c.green : c.ink,
-                },
-              ]}
-              onPress={() => {
-                select(q.id)
-                selectProject(q.id)
-                show(false)
-                set("All")
-              }}
-            >
-              {q.name}
-              {q.id === selected ? "  ✓" : ""}
-            </Text>
-          ))}
-        </Sheet>
-      )}
     </Dashboard>
   )
 }

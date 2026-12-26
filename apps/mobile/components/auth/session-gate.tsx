@@ -1,17 +1,18 @@
-import { Geist_400Regular } from "@expo-google-fonts/geist/400Regular"
-import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold"
-import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold"
-import type { MobileWorkspace, MobileWorkspaces } from "@workspace/api/schemas"
-import { useFonts } from "expo-font"
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
+import type { MobileWorkspaces } from "@workspace/api/schemas"
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { ActivityIndicator, AppState, View } from "react-native"
 import { colors } from "@/components/shared/ui"
 import {
   AccessError,
   deleteAccount,
   listWorkspaces,
-  loadWorkspace,
-  preferredWorkspace,
   rememberWorkspace,
   SessionError,
   signIn,
@@ -25,6 +26,16 @@ import {
   signInWithGoogle,
 } from "@/core/auth/social"
 import { WorkspaceContext } from "@/core/workspace/context"
+import {
+  cachedWorkspace,
+  latestWins,
+  launch,
+  type OpenWorkspace,
+  openWorkspace,
+  resumeAccount,
+  startWorkspace,
+  type WorkspaceLoads,
+} from "@/core/workspace/load"
 import { Login } from "./login"
 import { WorkspacePicker } from "./workspace-picker"
 
@@ -32,61 +43,95 @@ type Screen =
   | { kind: "loading" }
   | { kind: "login"; message: string }
   | { kind: "picker"; account: MobileWorkspaces }
-  | { kind: "ready"; data: MobileWorkspace }
+  | OpenWorkspace
   | { kind: "error"; message: string }
+
+const staleAfter = 45_000
+
+function failure(error: unknown): Screen {
+  if (error instanceof SessionError)
+    return { kind: "login", message: error.message }
+  return {
+    kind: "error",
+    message:
+      error instanceof AccessError
+        ? error.message
+        : "Couldn’t load Zimba. Check your connection and try again.",
+  }
+}
+
+function createVisit(slug: string) {
+  return { slug, settle: latestWins<OpenWorkspace["data"]>() }
+}
 
 export function SessionGate({ children }: { children: ReactNode }) {
   const [screen, setScreen] = useState<Screen>({ kind: "loading" })
-  const [loaded, fontError] = useFonts({
-    Geist_400Regular,
-    Geist_600SemiBold,
-    Geist_700Bold,
-  })
   const last = useRef<string | undefined>(undefined)
   const busy = useRef(false)
+  /** The open workspace. Responses that belong to an earlier visit are ignored. */
+  const visit = useRef<ReturnType<typeof createVisit> | null>(null)
+  const loadedAt = useRef(0)
   const [lastProject, selectProject] = useState("")
+
+  const show = useCallback((next: Screen) => {
+    if (next.kind === "ready") {
+      last.current = next.data.slug
+      visit.current = createVisit(next.data.slug)
+      loadedAt.current = Date.now()
+    } else visit.current = null
+    setScreen(next)
+  }, [])
+  /** Leaves the current screen for the one `action` resolves. */
   const run = useCallback(
-    async (action: () => Promise<Screen>, keepScreen = false) => {
+    async (action: () => Promise<Screen>) => {
       if (busy.current) return
       busy.current = true
-      if (!keepScreen) setScreen({ kind: "loading" })
+      show({ kind: "loading" })
       try {
-        setScreen(await action())
+        show(await action())
       } catch (error) {
-        if (error instanceof SessionError)
-          setScreen({ kind: "login", message: error.message })
-        else
-          setScreen({
-            kind: "error",
-            message:
-              error instanceof AccessError
-                ? error.message
-                : "Couldn’t load Zimba. Check your connection and try again.",
-          })
+        show(failure(error))
       } finally {
         busy.current = false
       }
     },
-    []
+    [show]
   )
-  const resume = useCallback(async (): Promise<Screen> => {
-    const account = await listWorkspaces()
-    last.current = await preferredWorkspace(account)
-    if (last.current)
-      return { kind: "ready", data: await loadWorkspace(last.current) }
-    return { kind: "picker", account }
-  }, [])
+  /** Updates the open workspace in place once `loads` arrive. */
+  const update = useCallback(
+    async (loads: WorkspaceLoads, background: boolean) => {
+      const current = visit.current
+      if (!current) return
+      loadedAt.current = Date.now()
+      await current.settle(
+        loads.workspace,
+        (data) => {
+          if (visit.current !== current) return
+          loadedAt.current = Date.now()
+          setScreen({ kind: "ready", data, payrollLoad: loads.payroll })
+        },
+        (error) => {
+          if (visit.current !== current) return
+          loadedAt.current = 0
+          if (!background || error instanceof SessionError) show(failure(error))
+          else if (error instanceof AccessError) void run(resumeAccount)
+        }
+      )
+    },
+    [run, show]
+  )
+  const reload = useCallback(
+    async (background: boolean) => {
+      if (visit.current)
+        await update(startWorkspace(visit.current.slug), background)
+    },
+    [update]
+  )
+  const refresh = useCallback(() => void reload(false), [reload])
+  const afterSave = useCallback(() => reload(false), [reload])
   const choose = useCallback(
     () =>
       run(async () => ({ kind: "picker", account: await listWorkspaces() })),
-    [run]
-  )
-  const open = useCallback(
-    (slug: string) =>
-      run(
-        async () => ({ kind: "ready", data: await loadWorkspace(slug) }),
-        true
-      ),
     [run]
   )
   const social = useCallback(
@@ -111,80 +156,82 @@ export function SessionGate({ children }: { children: ReactNode }) {
       if (!identity) return
       await run(async () => {
         await signInWithSocial(identity)
-        return resume()
+        return resumeAccount()
       })
     },
-    [run, resume]
+    [run]
   )
-  const logout = () =>
-    run(async () => {
-      try {
-        await signOut()
-        return { kind: "login", message: "" }
-      } catch {
-        return {
-          kind: "login",
-          message:
-            "Could not confirm server sign-out. Check your connection and revoke the session from your account.",
+  const logout = useCallback(
+    () =>
+      run(async () => {
+        try {
+          await signOut()
+          return { kind: "login", message: "" }
+        } catch {
+          return {
+            kind: "login",
+            message:
+              "Could not confirm server sign-out. Check your connection and revoke the session from your account.",
+          }
         }
-      }
-    })
+      }),
+    [run]
+  )
+  const removeAccount = useCallback(async () => {
+    await deleteAccount()
+    show({ kind: "login", message: "Your account has been deleted." })
+  }, [show])
   useEffect(() => {
-    void run(resume)
-  }, [run, resume])
-  useEffect(() => {
-    if (screen.kind !== "ready") return
-    const { slug, grantExpiresAt } = screen.data
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void open(slug)
-    })
-    const timer = grantExpiresAt
-      ? setTimeout(
-          choose,
-          Math.max(
-            0,
-            Math.min(2147483647, Date.parse(grantExpiresAt) - Date.now())
-          )
-        )
-      : undefined
-    return () => {
-      subscription.remove()
-      clearTimeout(timer)
+    const start = async () => {
+      const cached = await cachedWorkspace().catch(() => null)
+      if (!cached) return run(launch)
+      const loads = startWorkspace(cached.slug)
+      show({ kind: "ready", data: cached, payrollLoad: loads.payroll })
+      await update(loads, true)
     }
-  }, [screen, open, choose])
+    void start()
+  }, [run, show, update])
 
-  if (screen.kind === "ready")
+  const ready = screen.kind === "ready" ? screen : null
+  const grantExpiresAt = ready?.data.grantExpiresAt
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active" && Date.now() - loadedAt.current >= staleAfter)
+        void reload(true)
+    })
+    return () => subscription.remove()
+  }, [reload])
+  useEffect(() => {
+    if (!grantExpiresAt) return
+    const timer = setTimeout(
+      choose,
+      Math.max(0, Math.min(2147483647, Date.parse(grantExpiresAt) - Date.now()))
+    )
+    return () => clearTimeout(timer)
+  }, [grantExpiresAt, choose])
+
+  const value = useMemo(
+    () =>
+      ready && {
+        data: ready.data,
+        payrollLoad: ready.payrollLoad,
+        lastProject,
+        selectProject,
+        switchWorkspace: choose,
+        refresh,
+        afterSave,
+        logout,
+        deleteAccount: removeAccount,
+      },
+    [ready, lastProject, choose, refresh, afterSave, logout, removeAccount]
+  )
+  if (value)
     return (
-      <WorkspaceContext.Provider
-        key={screen.data.slug}
-        value={{
-          data: screen.data,
-          lastProject,
-          selectProject,
-          switchWorkspace: choose,
-          logout,
-          deleteAccount: async () => {
-            await deleteAccount()
-            setScreen({
-              kind: "login",
-              message: "Your account has been deleted.",
-            })
-          },
-          afterSave: () =>
-            run(
-              async () => ({
-                kind: "ready",
-                data: await loadWorkspace(screen.data.slug),
-              }),
-              true
-            ),
-          refresh: () => open(screen.data.slug),
-        }}
-      >
+      <WorkspaceContext.Provider key={value.data.slug} value={value}>
         {children}
       </WorkspaceContext.Provider>
     )
-  if (screen.kind === "loading" || (!loaded && !fontError))
+  if (screen.kind === "loading")
     return (
       <View
         style={{ flex: 1, justifyContent: "center", backgroundColor: "white" }}
@@ -205,7 +252,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
         submit={(email, password) =>
           run(async () => {
             await signIn(email, password)
-            return resume()
+            return resumeAccount()
           })
         }
       />
@@ -220,10 +267,9 @@ export function SessionGate({ children }: { children: ReactNode }) {
       open={(slug) => {
         if (screen.kind !== "picker") return
         void run(async () => {
-          const data = await loadWorkspace(slug)
-          last.current = slug
+          const opened = await openWorkspace(slug)
           await rememberWorkspace(screen.account.email, slug)
-          return { kind: "ready", data }
+          return opened
         })
       }}
     />

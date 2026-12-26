@@ -3,6 +3,7 @@ import Invoice from "@hugeicons/core-free-icons/Invoice01Icon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
 import type { WagePeriod } from "@workspace/api/schemas"
 import { router } from "expo-router"
+import { memo } from "react"
 import { Pressable, Text, View } from "react-native"
 import { sumText } from "@/components/expenses/bills"
 import { amber, red } from "@/components/payroll/ui"
@@ -16,7 +17,11 @@ import { balance, due } from "@/lib/ledger"
 import { dueText } from "@/lib/payroll"
 
 /** Wages and bills waiting to be paid, for one project or all of them. */
-export function Attention({ projectId }: { projectId: string }) {
+export const Attention = memo(function Attention({
+  projectId,
+}: {
+  projectId: string
+}) {
   const { data } = useWorkspace()
   const { periods } = usePayroll()
   const here = (row: { projectId?: string }) =>
@@ -92,4 +97,4 @@ export function Attention({ projectId }: { projectId: string }) {
       ))}
     </View>
   )
-}
+})

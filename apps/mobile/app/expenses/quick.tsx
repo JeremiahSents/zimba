@@ -1,5 +1,3 @@
-import Camera from "@hugeicons/core-free-icons/Camera01Icon"
-import { HugeiconsIcon } from "@hugeicons/react-native"
 import { randomUUID } from "expo-crypto"
 import { router, useLocalSearchParams } from "expo-router"
 import { useState } from "react"
@@ -46,6 +44,12 @@ export default function QuickExpense() {
   const { run, busy, error } = useSubmission()
   if (!data.canRecordExpenses) return <Missing />
   const amount = Number(digits || 0)
+  const projectParam = encodeURIComponent(projectId)
+  const forms = [
+    ["Full receipt", `/expenses/new?project=${projectParam}`],
+    ["Snap photo", `/expenses/new?camera=1&project=${projectParam}`],
+    ["Log crew days", `/payroll/days?project=${projectParam}`],
+  ] as const
   const valid = project && line && supplier && amount > 0
 
   function press(k: string) {
@@ -80,7 +84,34 @@ export default function QuickExpense() {
 
   return (
     <Screen title="Quick expense" back={() => !busy && router.back()}>
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: 10 }}>
+        <View style={p.row}>
+          {forms.map(([title, url]) => (
+            <Pressable
+              key={title}
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={() => router.replace(url)}
+              style={[
+                p.pill,
+                {
+                  flex: 1,
+                  minHeight: 40,
+                  paddingHorizontal: 6,
+                  backgroundColor: c.soft,
+                },
+              ]}
+            >
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[a.label, { fontSize: 13 }]}
+              >
+                {title}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
         <Choice
           title="Project"
           items={projects}
@@ -94,7 +125,7 @@ export default function QuickExpense() {
           accessibilityLabel={`${amount.toLocaleString("en-US")} ${project?.currency ?? "UGX"}`}
           style={[
             p.num,
-            { textAlign: "center", fontSize: 44, marginVertical: 6 },
+            { textAlign: "center", fontSize: 40, marginVertical: 2 },
           ]}
         >
           {amount.toLocaleString("en-US")}
@@ -121,48 +152,18 @@ export default function QuickExpense() {
               : setSupplier(suppliers.find((s) => s.name === name)?.id ?? "")
           }
         />
-        <View style={[p.row, { gap: 10 }]}>
-          <TextInput
-            accessibilityLabel="Note"
-            placeholder="What was it for? (optional)"
-            placeholderTextColor={c.muted}
-            value={note}
-            onChangeText={setNote}
-            style={[
-              a.field,
-              a.copy,
-              {
-                flex: 1,
-                color: c.ink,
-                backgroundColor: c.soft,
-                borderWidth: 0,
-              },
-            ]}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add a receipt photo in the full form"
-            onPress={() =>
-              router.replace(
-                `/expenses/new?camera=1&project=${encodeURIComponent(projectId)}`
-              )
-            }
-            style={[p.circle, { width: 50, height: 50, borderRadius: 12 }]}
-          >
-            <HugeiconsIcon icon={Camera} size={20} color={c.ink} />
-          </Pressable>
-        </View>
-        <Text
-          accessibilityRole="button"
-          style={[p.link, { alignSelf: "flex-end" }]}
-          onPress={() =>
-            router.replace(
-              `/expenses/new?project=${encodeURIComponent(projectId)}`
-            )
-          }
-        >
-          Full form with items and photo
-        </Text>
+        <TextInput
+          accessibilityLabel="Note"
+          placeholder="What was it for? (optional)"
+          placeholderTextColor={c.muted}
+          value={note}
+          onChangeText={setNote}
+          style={[
+            a.field,
+            a.copy,
+            { color: c.ink, backgroundColor: c.soft, borderWidth: 0 },
+          ]}
+        />
         <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
           {keys.map((k) => (
             <Pressable
@@ -172,7 +173,7 @@ export default function QuickExpense() {
               onPress={() => press(k)}
               style={({ pressed }) => ({
                 width: "33.33%",
-                height: 54,
+                height: 46,
                 alignItems: "center",
                 justifyContent: "center",
                 borderRadius: 12,
@@ -180,10 +181,7 @@ export default function QuickExpense() {
               })}
             >
               <Text
-                style={[
-                  a.label,
-                  { fontSize: 22, fontFamily: "Geist_400Regular" },
-                ]}
+                style={[a.label, { fontSize: 22, fontFamily: "Geist-Regular" }]}
               >
                 {k}
               </Text>
@@ -192,7 +190,9 @@ export default function QuickExpense() {
         </View>
         {error ? <Text style={a.error}>{error}</Text> : null}
       </View>
-      <View style={[a.footer, { flexDirection: "row", gap: 10 }]}>
+      <View
+        style={[a.footer, { flexDirection: "row", gap: 10, paddingTop: 12 }]}
+      >
         <View
           style={{
             flex: 1,

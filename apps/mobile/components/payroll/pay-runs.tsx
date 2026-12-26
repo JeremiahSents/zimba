@@ -4,9 +4,9 @@ import {
   type WagePeriod,
   whoText,
 } from "@workspace/api/schemas"
-import { useState } from "react"
+import { router } from "expo-router"
+import { useMemo, useState } from "react"
 import { Text, View } from "react-native"
-import { SalarySheet } from "@/components/payroll/salary-sheet"
 import {
   amber,
   PeriodBadge,
@@ -34,23 +34,32 @@ export function PayRuns({
 }) {
   const { data } = useWorkspace()
   const { data: payroll, periods } = usePayroll()
-  const [paying, pay] = useState(false)
   const [all, showAll] = useState(false)
-  const paid = periods.filter((w) => w.status === "paid")
+  const { due, missed, paid } = useMemo(
+    () => ({
+      due: periods.filter((w) => w.status === "due"),
+      missed: periods.filter((w) => w.status === "missed"),
+      paid: periods.filter((w) => w.status === "paid"),
+    }),
+    [periods]
+  )
+  const projectNames = useMemo(
+    () => new Map(data.projects.map((q) => [q.id, q.name])),
+    [data.projects]
+  )
   const workers = payroll?.workers ?? []
-  const salaried = payroll?.canPay
-    ? salariedWorkers(payroll, data.projects)
-    : []
+  const hasSalaried =
+    payroll?.canPay && salariedWorkers(payroll, data.projects).length > 0
   const groups = [
     {
       title: "Due",
-      rows: periods.filter((w) => w.status === "due"),
+      rows: due,
       note: dueText,
       color: amber,
     },
     {
       title: "Missed",
-      rows: periods.filter((w) => w.status === "missed"),
+      rows: missed,
       note: () => "Not paid",
       color: red,
     },
@@ -63,7 +72,7 @@ export function PayRuns({
   ]
   return (
     <>
-      {salaried.length > 0 && (
+      {hasSalaried && (
         <View style={[p.between, { marginBottom: 6 }]}>
           <Text style={[p.small, { flex: 1, fontSize: 13 }]}>
             Monthly staff can be paid without logging days.
@@ -71,11 +80,10 @@ export function PayRuns({
           <RowAction
             label="Pay salary"
             hint="Pay a monthly salary"
-            onPress={() => pay(true)}
+            onPress={() => router.push("/payroll/salary")}
           />
         </View>
       )}
-      {paying && <SalarySheet workers={salaried} close={() => pay(false)} />}
       {!periods.length && (
         <Text style={a.copy}>
           No pay runs yet. Log crew days and each week’s or month’s wages show
@@ -102,10 +110,7 @@ export function PayRuns({
                   w.run?.id ?? `${w.projectId}:${w.periodType}:${w.periodStart}`
                 }
                 badge={<PeriodBadge period={w} />}
-                name={
-                  data.projects.find((q) => q.id === w.projectId)?.name ??
-                  "Removed project"
-                }
+                name={projectNames.get(w.projectId) ?? "Removed project"}
                 detail={`${periodRange(w)} · ${whoText(w, workers)}`}
                 amount={Math.round(w.amount).toLocaleString("en-US")}
                 note={note(w)}

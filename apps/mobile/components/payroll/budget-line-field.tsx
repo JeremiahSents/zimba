@@ -2,7 +2,7 @@ import { labourLine } from "@workspace/api/schemas"
 import { useState } from "react"
 import { Text, View } from "react-native"
 import { Choice } from "@/components/expenses/fields"
-import { LineSheet } from "@/components/projects/line-sheet"
+import { LineEditor } from "@/components/projects/line-editor"
 import { type Project, p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { createBudgetLine } from "@/core/auth/client"
@@ -18,6 +18,7 @@ export function BudgetLineField({
   value: string
   onChange: (lineId: string) => void
 }) {
+  const [creating, create] = useState(false)
   return (
     <View style={{ gap: 8 }}>
       {project.lines.length > 0 && (
@@ -29,7 +30,12 @@ export function BudgetLineField({
         />
       )}
       {!labourLine(project.lines) && (
-        <CreateLabourLine project={project} onCreated={onChange} />
+        <CreateLabourLine
+          project={project}
+          open={creating}
+          show={create}
+          onCreated={onChange}
+        />
       )}
     </View>
   )
@@ -37,13 +43,16 @@ export function BudgetLineField({
 
 export function CreateLabourLine({
   project,
+  open,
+  show,
   onCreated,
 }: {
   project: Project
+  open: boolean
+  show: (open: boolean) => void
   onCreated?: (lineId: string) => void
 }) {
   const { data, afterSave } = useWorkspace()
-  const [open, show] = useState(false)
   if (!data.canManageProjects)
     return (
       <Text style={a.copy}>
@@ -51,28 +60,27 @@ export function CreateLabourLine({
         to add one.
       </Text>
     )
-  return (
-    <>
+  if (!open)
+    return (
       <Text
         accessibilityRole="button"
-        style={[p.link, { paddingVertical: 8 }]}
+        style={p.link}
         onPress={() => show(true)}
       >
         ＋ Create Labour budget line
       </Text>
-      {open && (
-        <LineSheet
-          suggested="Labour"
-          total={project.budget}
-          currency={project.currency}
-          close={() => show(false)}
-          save={async (line) => {
-            const lineId = await createBudgetLine(data.slug, project.id, line)
-            await afterSave()
-            onCreated?.(lineId)
-          }}
-        />
-      )}
-    </>
+    )
+  return (
+    <LineEditor
+      suggested="Labour"
+      total={project.budget}
+      currency={project.currency}
+      close={() => show(false)}
+      save={async (line) => {
+        const lineId = await createBudgetLine(data.slug, project.id, line)
+        await afterSave()
+        onCreated?.(lineId)
+      }}
+    />
   )
 }

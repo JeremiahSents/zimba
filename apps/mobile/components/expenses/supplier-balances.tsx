@@ -1,5 +1,5 @@
 import { router } from "expo-router"
-import { useState } from "react"
+import { useMemo } from "react"
 import { Pressable, Text, View } from "react-native"
 import { PersonRow } from "@/components/payroll/ui"
 import { p } from "@/components/projects/project"
@@ -8,39 +8,39 @@ import { colors as c } from "@/components/shared/ui"
 import { Heading } from "@/components/shared/view-tabs"
 import { useWorkspace } from "@/core/workspace/context"
 import { label, money } from "@/lib/format"
-import { balance, type Supplier, totals } from "@/lib/ledger"
+import type { Supplier } from "@/lib/ledger"
 import { initials } from "@/lib/payroll"
 import { Due } from "./fields"
-import { PaymentSheet } from "./payment-sheet"
+import { owedBySupplier } from "./owed"
 
-export function SupplierBalances({ suppliers }: { suppliers: Supplier[] }) {
+export function SupplierBalances({
+  suppliers,
+  filtered,
+}: {
+  suppliers: Supplier[]
+  /** A search is hiding some suppliers, so "Pay all" would pay more than is shown. */
+  filtered: boolean
+}) {
   const { data } = useWorkspace()
-  const [paying, pay] = useState(false)
-  const list = suppliers.map((supplier) => {
-    const unpaid = data.expenses
-      .filter((e) => e.supplierId === supplier.id && balance(e) > 0)
-      .sort((x, y) => (x.dueDate ?? "z").localeCompare(y.dueDate ?? "z"))
-    return { supplier, unpaid, amounts: totals(unpaid) }
-  })
-  const owed = list
-    .filter((v) => v.unpaid.length)
-    .sort(
-      (x, y) =>
-        x.amounts[0].currency.localeCompare(y.amounts[0].currency) ||
-        y.amounts[0].amount - x.amounts[0].amount
-    )
-  const settled = list.filter((v) => !v.unpaid.length)
-  const rows = owed.flatMap((v) => v.unpaid)
+  const { owed, settled } = useMemo(
+    () => owedBySupplier(suppliers, data.expenses),
+    [suppliers, data.expenses]
+  )
   return (
     <>
       <Heading title={`You owe ${owed.length}`}>
         {data.canRecordExpenses && (
           <View style={[p.row, { gap: 16 }]}>
-            {rows.length > 0 && (
+            {owed.length > 0 && !filtered && (
               <Text
                 accessibilityRole="button"
                 style={p.link}
-                onPress={() => pay(true)}
+                onPress={() =>
+                  router.push({
+                    pathname: "/expenses/pay",
+                    params: { all: "1" },
+                  })
+                }
               >
                 Pay all
               </Text>
@@ -109,9 +109,6 @@ export function SupplierBalances({ suppliers }: { suppliers: Supplier[] }) {
             />
           ))}
         </View>
-      )}
-      {paying && rows.length > 0 && (
-        <PaymentSheet rows={rows} close={() => pay(false)} />
       )}
     </>
   )

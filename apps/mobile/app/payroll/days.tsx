@@ -8,7 +8,7 @@ import {
   weekStartOf,
 } from "@workspace/api/schemas"
 import { router, useLocalSearchParams } from "expo-router"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Alert, Text, View } from "react-native"
 import { Choice, useSubmission } from "@/components/expenses/fields"
 import { Avatar, amber, red, Segmented } from "@/components/payroll/ui"
@@ -57,16 +57,22 @@ export default function CrewDays() {
   // Marks not saved yet, kept while moving between days and projects.
   const [edits, setEdits] = useState<Record<string, Mark>>({})
   const { run, busy, error } = useSubmission()
+  const attendance = payroll.data?.attendance
+  const payRuns = payroll.data?.payRuns
+  const saved = useMemo(
+    () =>
+      new Map(
+        attendance?.map((x) => [
+          keyOf(x.date, x.workerId),
+          String(x.halfDays) as Mark,
+        ])
+      ),
+    [attendance]
+  )
+  const paid = useMemo(() => paidLinesOf(payRuns ?? []), [payRuns])
   if (!data.canRecordExpenses || !payroll.data) return <Missing />
 
-  const { since, payRuns, attendance, workers } = payroll.data
-  const paid = paidLinesOf(payRuns)
-  const saved = new Map(
-    attendance.map((x) => [
-      keyOf(x.date, x.workerId),
-      String(x.halfDays) as Mark,
-    ])
-  )
+  const { since, workers } = payroll.data
   const isUnsaved = (key: string) =>
     edits[key] !== undefined && edits[key] !== saved.get(key)
   const crew = workers.filter(
@@ -206,7 +212,7 @@ export default function CrewDays() {
                 style={[
                   p.small,
                   {
-                    fontFamily: "Geist_600SemiBold",
+                    fontFamily: "Geist-SemiBold",
                     color: states[state].color,
                   },
                 ]}

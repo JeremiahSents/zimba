@@ -99,7 +99,7 @@ export function PersonRow({
             <Text
               style={[
                 p.small,
-                { fontFamily: "Geist_600SemiBold", color: noteColor },
+                { fontFamily: "Geist-SemiBold", color: noteColor },
               ]}
             >
               {note}

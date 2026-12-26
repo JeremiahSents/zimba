@@ -7,10 +7,10 @@ import {
   whoText,
 } from "@workspace/api/schemas"
 import { router } from "expo-router"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import { useSubmission } from "@/components/expenses/fields"
-import { Dashboard, Pills, p } from "@/components/projects/project"
+import { DashboardList, Pills, p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { colors as c } from "@/components/shared/ui"
 import { usePayroll } from "@/core/payroll/context"
@@ -34,60 +34,74 @@ export default function Documents() {
   const payroll = usePayroll()
   const [kind, setKind] = useState("All")
   const { run, busy, error } = useSubmission()
-  const number = (id: string) =>
-    formatReceiptNumber({ fallbackId: id, organizationName: data.name })
-      .split("-")
-      .pop()
-  const payRunExpenses = new Set(
-    payroll.data?.payRuns.map((r) => r.expenseId).filter(Boolean)
-  )
-  const docs: Doc[] = [
-    ...data.expenses
-      .filter((e) => e.source === "expense" && !payRunExpenses.has(e.id))
-      .map((e) => ({
+  const docs = useMemo(() => {
+    const number = (id: string) =>
+      formatReceiptNumber({ fallbackId: id, organizationName: data.name })
+        .split("-")
+        .pop()
+    const payRuns = payroll.data?.payRuns ?? []
+    const payRunExpenses = new Set(payRuns.map((r) => r.expenseId))
+    const projects = new Map(data.projects.map((q) => [q.id, q.name]))
+    const receipts: Doc[] = []
+    const vouchers: Doc[] = []
+    for (const e of data.expenses) {
+      if (e.source !== "expense" || payRunExpenses.has(e.id)) continue
+      receipts.push({
         key: `r-${e.id}`,
-        kind: "Receipts" as const,
+        kind: "Receipts",
         title: `Receipt #${number(e.id)} · ${e.supplier}`,
         detail: `${e.projectName} · ${e.amount.toLocaleString("en-US")}`,
         date: e.date,
         share: () => sharePdf(data.slug, e.id),
-      })),
-    ...data.expenses
-      .filter((e) => e.source === "expense" && !payRunExpenses.has(e.id))
-      .flatMap((e) =>
-        e.payments.map((pay) => ({
+      })
+      for (const pay of e.payments)
+        vouchers.push({
           key: `v-${pay.id}`,
-          kind: "Vouchers" as const,
+          kind: "Vouchers",
           title: `Voucher · ${e.supplier}`,
           detail: `${label(pay.method)} · ${pay.amount.toLocaleString("en-US")}`,
           date: pay.date,
           share: () => sharePdf(data.slug, pay.id, true),
-        }))
-      ),
-    ...(payroll.data?.payRuns ?? [])
+        })
+    }
+    const runs = payRuns
       .filter((r) => r.status === "paid")
-      .map((r) => {
-        const project = data.projects.find((q) => q.id === r.projectId)?.name
+      .map((r): Doc => {
+        const project = projects.get(r.projectId)
         return {
           key: `p-${r.id}`,
-          kind: "Pay runs" as const,
+          kind: "Pay runs",
           title: `${r.salaryWorkerId ? "Salary" : "Payroll"} · ${periodName(r)} · ${project ?? "Removed project"}`,
           detail: `Payroll sheet · ${whoText({ workers: r.lines.length, run: r }, payroll.data?.workers ?? [])}`,
           date: r.paidAt ?? r.periodEnd,
           share: () => sharePayRunPdf(data.slug, r, project),
         }
-      }),
-  ]
-    .filter((d) => kind === "All" || d.kind === kind)
-    .sort((x, y) => y.date.localeCompare(x.date))
+      })
+    return [...receipts, ...vouchers, ...runs].sort((x, y) =>
+      y.date.localeCompare(x.date)
+    )
+  }, [data, payroll.data])
   const week = weekStartOf(today())
-  const groups = [
-    ["This week", docs.filter((d) => d.date.slice(0, 10) >= week)],
-    ["Earlier", docs.filter((d) => d.date.slice(0, 10) < week)],
-  ] as const
+  const sections = useMemo(() => {
+    const shown = docs.filter((d) => kind === "All" || d.kind === kind)
+    return [
+      {
+        key: "week",
+        title: "This week",
+        data: shown.filter((d) => d.date.slice(0, 10) >= week),
+      },
+      {
+        key: "earlier",
+        title: "Earlier",
+        data: shown.filter((d) => d.date.slice(0, 10) < week),
+      },
+    ].filter((section) => section.data.length)
+  }, [docs, kind, week])
 
   return (
-    <Dashboard
+    <DashboardList
+      sections={sections}
+      itemKey={(d: Doc) => d.key}
       header={
         <>
           <View style={p.between}>
@@ -126,73 +140,66 @@ export default function Documents() {
           <Pills items={kinds} value={kind} change={setKind} />
         </>
       }
+      renderHeading={({ title, data: rows }) => (
+        <View style={[p.between, { paddingTop: 6 }]}>
+          <Text style={[p.small, { fontFamily: "Geist-SemiBold" }]}>
+            {title}
+          </Text>
+          <Text style={p.small}>{rows.length} files</Text>
+        </View>
+      )}
+      renderItem={(d, last) => (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint="Opens the PDF to preview or share"
+          disabled={busy}
+          onPress={() => run(d.share)}
+          style={({ pressed }) => [
+            p.row,
+            {
+              gap: 12,
+              paddingVertical: 12,
+              borderBottomWidth: last ? 0 : 1,
+              borderColor: c.line,
+              opacity: pressed ? 0.6 : 1,
+            },
+          ]}
+        >
+          <View
+            style={{
+              width: 40,
+              height: 46,
+              borderRadius: 6,
+              backgroundColor: "#fcecea",
+              justifyContent: "flex-end",
+              alignItems: "center",
+              paddingBottom: 6,
+            }}
+          >
+            <Text style={{ fontSize: 9, fontWeight: "700", color: "#ac241c" }}>
+              PDF
+            </Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[a.label, { fontSize: 15 }]} numberOfLines={1}>
+              {d.title}
+            </Text>
+            <Text style={p.small} numberOfLines={1}>
+              {d.detail} · {day(d.date)}
+            </Text>
+          </View>
+          <View style={p.circle}>
+            <HugeiconsIcon icon={Download} size={18} color={c.ink} />
+          </View>
+        </Pressable>
+      )}
     >
       {error ? <Text style={a.error}>{error}</Text> : null}
-      {!docs.length && (
+      {!sections.length && (
         <Text style={a.copy}>
           Receipts, payment vouchers and paid pay runs show here as PDFs.
         </Text>
       )}
-      {groups.map(([title, rows]) =>
-        rows.length ? (
-          <View key={title}>
-            <View style={[p.between, { paddingTop: 6 }]}>
-              <Text style={[p.small, { fontFamily: "Geist_600SemiBold" }]}>
-                {title}
-              </Text>
-              <Text style={p.small}>{rows.length} files</Text>
-            </View>
-            {rows.map((d, i) => (
-              <Pressable
-                key={d.key}
-                accessibilityRole="button"
-                accessibilityHint="Opens the PDF to preview or share"
-                disabled={busy}
-                onPress={() => run(d.share)}
-                style={({ pressed }) => [
-                  p.row,
-                  {
-                    gap: 12,
-                    paddingVertical: 12,
-                    borderBottomWidth: i === rows.length - 1 ? 0 : 1,
-                    borderColor: c.line,
-                    opacity: pressed ? 0.6 : 1,
-                  },
-                ]}
-              >
-                <View
-                  style={{
-                    width: 40,
-                    height: 46,
-                    borderRadius: 6,
-                    backgroundColor: "#fcecea",
-                    justifyContent: "flex-end",
-                    alignItems: "center",
-                    paddingBottom: 6,
-                  }}
-                >
-                  <Text
-                    style={{ fontSize: 9, fontWeight: "700", color: "#ac241c" }}
-                  >
-                    PDF
-                  </Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[a.label, { fontSize: 15 }]} numberOfLines={1}>
-                    {d.title}
-                  </Text>
-                  <Text style={p.small} numberOfLines={1}>
-                    {d.detail} · {day(d.date)}
-                  </Text>
-                </View>
-                <View style={p.circle}>
-                  <HugeiconsIcon icon={Download} size={18} color={c.ink} />
-                </View>
-              </Pressable>
-            ))}
-          </View>
-        ) : null
-      )}
-    </Dashboard>
+    </DashboardList>
   )
 }

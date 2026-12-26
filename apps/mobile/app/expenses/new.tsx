@@ -6,7 +6,11 @@ import { router, useLocalSearchParams } from "expo-router"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Alert, Image, Pressable, Text, View } from "react-native"
 import { Choice, useSubmission } from "@/components/expenses/fields"
-import { ItemSheet } from "@/components/expenses/item-sheet"
+import {
+  draftOf,
+  type ItemDraft,
+  ItemEditor,
+} from "@/components/expenses/item-editor"
 import { Pills, p } from "@/components/projects/project"
 import { Action, a, Field, Screen } from "@/components/shared/controls"
 import { colors as c, Missing } from "@/components/shared/ui"
@@ -14,6 +18,10 @@ import { saveExpenseChange } from "@/core/auth/client"
 import { useWorkspace } from "@/core/workspace/context"
 import { money } from "@/lib/format"
 import { methodKey, methods, today } from "@/lib/ledger"
+
+type Item = MobileItem & { key: string }
+/** The item being edited, or none while adding one. */
+type Editing = { item?: Item; draft: ItemDraft }
 
 export default function NewExpense() {
   const { data, afterSave, lastProject, selectProject } = useWorkspace()
@@ -52,7 +60,7 @@ export default function NewExpense() {
   const [due, setDue] = useState("")
   const [payment, pay] = useState("Pay later")
   const [method, setMethod] = useState("Cash")
-  const [items, update] = useState<(MobileItem & { key: string })[]>(
+  const [items, update] = useState<Item[]>(
     () =>
       source?.items.map((i) => ({
         key: randomUUID(),
@@ -61,7 +69,7 @@ export default function NewExpense() {
         unitRateCents: Math.round(i.unitRate * 100),
       })) ?? []
   )
-  const [index, edit] = useState<number | null>(null)
+  const [editing, edit] = useState<Editing | null>(null)
   const [key] = useState(randomUUID)
   const [photo, attach] = useState<Picker.ImagePickerAsset | null>(null)
   const file = useRef<string | undefined>(undefined)
@@ -98,6 +106,38 @@ export default function NewExpense() {
     }
   }, [params.camera, data.canRecordExpenses, pick])
   if (!data.canRecordExpenses) return <Missing />
+  const original = draftOf(editing?.item)
+  const unsaved =
+    !!editing &&
+    (editing.draft.name !== original.name ||
+      editing.draft.qty !== original.qty ||
+      editing.draft.rate !== original.rate)
+  const locked = busy || unsaved
+  const editor = ({ item, draft }: Editing) => (
+    <ItemEditor
+      draft={draft}
+      change={(next) => edit({ item, draft: next })}
+      currency={currency}
+      close={() => edit(null)}
+      save={(saved) => {
+        update(
+          item
+            ? items.map((i) =>
+                i.key === item.key ? { ...saved, key: item.key } : i
+              )
+            : [...items, { ...saved, key: randomUUID() }]
+        )
+        edit(null)
+      }}
+      remove={
+        item &&
+        (() => {
+          update(items.filter((i) => i.key !== item.key))
+          edit(null)
+        })
+      }
+    />
+  )
   async function save() {
     if (!q || !budget) return
     if (photo && !file.current) {
@@ -227,30 +267,50 @@ export default function NewExpense() {
         />
         <View style={p.between}>
           <Text style={[p.title, { fontSize: 18 }]}>Items</Text>
-          <Text style={p.link} onPress={() => edit(items.length)}>
-            ＋ Add item
-          </Text>
-        </View>
-        {items.map((item, i) => (
-          <Pressable
-            key={item.key}
-            style={[p.between, p.rule, { paddingVertical: 9 }]}
-            onPress={() => edit(i)}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={a.label}>{item.itemDescription}</Text>
-              <Text style={p.small}>
-                {item.quantity} ×{" "}
-                {(item.unitRateCents / 100).toLocaleString("en-US")}
-              </Text>
-            </View>
-            <Text style={a.label}>
-              {((item.quantity * item.unitRateCents) / 100).toLocaleString(
-                "en-US"
-              )}
+          {(!editing || editing.item) && (
+            <Text
+              accessibilityRole="button"
+              accessibilityState={{ disabled: locked }}
+              disabled={locked}
+              style={[p.link, { opacity: locked ? 0.5 : 1 }]}
+              onPress={() => edit({ draft: draftOf() })}
+            >
+              ＋ Add item
             </Text>
-          </Pressable>
-        ))}
+          )}
+        </View>
+        {editing && !editing.item && editor(editing)}
+        {items.map((item) =>
+          editing?.item?.key === item.key ? (
+            <View key={item.key}>{editor(editing)}</View>
+          ) : (
+            <Pressable
+              key={item.key}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: locked }}
+              disabled={locked}
+              style={[
+                p.between,
+                p.rule,
+                { paddingVertical: 9, opacity: locked ? 0.5 : 1 },
+              ]}
+              onPress={() => edit({ item, draft: draftOf(item) })}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={a.label}>{item.itemDescription}</Text>
+                <Text style={p.small}>
+                  {item.quantity} ×{" "}
+                  {(item.unitRateCents / 100).toLocaleString("en-US")}
+                </Text>
+              </View>
+              <Text style={a.label}>
+                {((item.quantity * item.unitRateCents) / 100).toLocaleString(
+                  "en-US"
+                )}
+              </Text>
+            </Pressable>
+          )
+        )}
         <Pills items={["Pay later", "Paid now"]} value={payment} change={pay} />
         {payment === "Paid now" ? (
           <Pills items={methods} value={method} change={setMethod} />
@@ -273,34 +333,25 @@ export default function NewExpense() {
           <Text style={a.copy}>Total · {items.length} items</Text>
           <Text style={p.title}>{money(total / 100, currency)}</Text>
         </View>
+        {unsaved && (
+          <Text style={p.small}>
+            Save or cancel the open item before saving the expense.
+          </Text>
+        )}
         <Action
           disabled={
-            busy ||
+            locked ||
             !total ||
             !budget ||
             !suppliers.some((s) => s.id === supplier)
           }
           label={busy ? "Saving…" : "Save expense"}
-          onPress={() => run(save)}
+          onPress={() => {
+            edit(null)
+            run(save)
+          }}
         />
       </View>
-      {index !== null && (
-        <ItemSheet
-          initial={items[index]}
-          currency={currency}
-          close={() => edit(null)}
-          remove={() => {
-            update(items.filter((_, i) => i !== index))
-            edit(null)
-          }}
-          save={(item) => {
-            const draft = [...items]
-            draft[index] = { ...item, key: items[index]?.key ?? randomUUID() }
-            update(draft)
-            edit(null)
-          }}
-        />
-      )}
     </Screen>
   )
 }
