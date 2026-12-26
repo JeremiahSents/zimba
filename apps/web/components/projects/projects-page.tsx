@@ -13,13 +13,13 @@ import {
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Button } from "@workspace/ui/components/button"
-import { Card } from "@workspace/ui/components/card"
 import { Input } from "@workspace/ui/components/input"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 import { ProjectsList } from "@/components/dashboard/projects-section"
 import { DashboardShell } from "@/components/shared/dashboard-shell"
+import { StatCard } from "@/components/shared/stat-card"
 import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
 import {
   deleteProjectAction,
@@ -103,26 +103,11 @@ export function ProjectsPage({
 
       <div className="-mt-2 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {stats.map((stat, index) => (
-          <Card
+          <StatCard
             key={stat.label}
-            className={`gap-0 py-0 ${index === 0 ? "col-span-2 lg:col-span-1" : ""}`}
-          >
-            <div className="p-4">
-              <div className="flex items-center justify-between gap-3">
-                <p className="font-medium text-muted-foreground text-xs">
-                  {stat.label}
-                </p>
-                <HugeiconsIcon
-                  icon={stat.icon}
-                  strokeWidth={1.7}
-                  className="size-4 text-primary"
-                />
-              </div>
-              <p className="mt-2 break-words font-heading font-semibold text-lg tracking-tight sm:text-xl">
-                {stat.value}
-              </p>
-            </div>
-          </Card>
+            {...stat}
+            className={index === 0 ? "col-span-2 lg:col-span-1" : undefined}
+          />
         ))}
       </div>
 

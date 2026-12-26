@@ -1,4 +1,5 @@
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
+import { Card } from "@workspace/ui/components/card"
 import { cn } from "@workspace/ui/lib/utils"
 
 export function StatCard({
@@ -6,28 +7,32 @@ export function StatCard({
   value,
   detail,
   icon,
-  tone = "bg-primary/10 text-primary",
+  className,
 }: {
   label: string
   value: string
-  detail: string
+  detail?: string
   icon: IconSvgElement
-  tone?: string
+  className?: string
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-      <div className="flex items-center justify-between">
-        <span className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
-          {label}
-        </span>
-        <span className={cn("grid size-8 place-items-center rounded-lg", tone)}>
-          <HugeiconsIcon icon={icon} strokeWidth={1.8} className="size-4" />
-        </span>
+    <Card className={cn("gap-0 py-0", className)}>
+      <div className="p-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-medium text-muted-foreground text-xs">{label}</p>
+          <HugeiconsIcon
+            icon={icon}
+            strokeWidth={1.7}
+            className="size-4 shrink-0 text-primary"
+          />
+        </div>
+        <p className="mt-2 break-words font-heading font-semibold text-lg tracking-tight sm:text-xl">
+          {value}
+        </p>
+        {detail && (
+          <p className="mt-1 text-muted-foreground text-xs">{detail}</p>
+        )}
       </div>
-      <p className="mt-3 font-heading font-semibold text-2xl text-foreground tabular-nums">
-        {value}
-      </p>
-      <p className="mt-1 text-muted-foreground text-xs">{detail}</p>
-    </div>
+    </Card>
   )
 }

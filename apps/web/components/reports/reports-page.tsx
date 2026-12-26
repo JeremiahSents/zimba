@@ -42,14 +42,12 @@ export function ReportsPage({ data }: { data: ReportsPageData }) {
           value={formatPercent(average)}
           detail="Average across projects"
           icon={BarChartIcon}
-          tone="bg-emerald-500/10 text-emerald-600"
         />
         <StatCard
           label="Projects on track"
           value={`${onTrack} of ${projects.length}`}
           detail="Below risk threshold"
           icon={CheckmarkCircle02Icon}
-          tone="bg-blue-500/10 text-blue-600"
         />
         <StatCard
           label="Reports ready"
