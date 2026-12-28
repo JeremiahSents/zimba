@@ -1,5 +1,6 @@
 import { ApplicationError, resolveWorkspace } from "@workspace/api"
 import { mobileSession } from "@/core/auth/mobile-session"
+import { lockedResponse } from "@/core/shared/locked-response"
 import { sendInvitation } from "@/core/team/service"
 
 export async function POST(request: Request) {
@@ -16,6 +17,8 @@ export async function POST(request: Request) {
     )
     return Response.json({ id: "sent" }, { status: 201 })
   } catch (error) {
+    const locked = lockedResponse(error)
+    if (locked) return locked
     if (error instanceof ApplicationError) {
       if (error.code === "FORBIDDEN" || error.code === "NOT_FOUND")
         return Response.json(

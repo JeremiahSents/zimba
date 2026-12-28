@@ -3,7 +3,6 @@ import { workspaceRoleSchema } from "../shared/auth-schemas"
 import { boundedNameSchema, emailSchema, idSchema } from "../shared/schemas"
 export const organizationStatusSchema = z.enum([
   "active",
-  "trial",
   "suspended",
   "pending_approval",
 ])

@@ -43,7 +43,6 @@ export async function readPlatformStats(executor: DatabaseExecutor) {
   const [
     total,
     active,
-    trial,
     suspended,
     users,
     projects,
@@ -56,10 +55,6 @@ export async function readPlatformStats(executor: DatabaseExecutor) {
       .select({ count: count() })
       .from(organization)
       .where(eq(organization.status, "active")),
-    executor
-      .select({ count: count() })
-      .from(organization)
-      .where(eq(organization.status, "trial")),
     executor
       .select({ count: count() })
       .from(organization)
@@ -76,7 +71,6 @@ export async function readPlatformStats(executor: DatabaseExecutor) {
   return {
     totalOrganizations: total[0]?.count ?? 0,
     activeOrganizations: active[0]?.count ?? 0,
-    trialOrganizations: trial[0]?.count ?? 0,
     suspendedOrganizations: suspended[0]?.count ?? 0,
     totalUsers: users[0]?.count ?? 0,
     totalProjects: projects[0]?.count ?? 0,
@@ -538,7 +532,9 @@ export async function listProjectsForOrganizationAdmin(
       .groupBy(expense.projectId),
   ])
 
-  const budgetMap = new Map(budgetRows.map((r) => [r.projectId, Number(r.total)]))
+  const budgetMap = new Map(
+    budgetRows.map((r) => [r.projectId, Number(r.total)])
+  )
   const spendMap = new Map(spendRows.map((r) => [r.projectId, Number(r.total)]))
   const receiptMap = new Map(receiptCounts.map((r) => [r.projectId, r.count]))
 
@@ -602,7 +598,9 @@ export async function listProjectBudgetItemsWithSpend(
     )
     .groupBy(expenseLine.budgetItemId)
 
-  const spendMap = new Map(spendRows.map((r) => [r.budgetItemId, Number(r.total)]))
+  const spendMap = new Map(
+    spendRows.map((r) => [r.budgetItemId, Number(r.total)])
+  )
 
   return items.map((i) => ({
     id: i.id,
@@ -692,7 +690,9 @@ export async function listReceiptsForProjectAdmin(
   ])
 
   const lineMap = new Map(lineTotals.map((r) => [r.expenseId, Number(r.total)]))
-  const paidMap = new Map(paymentTotals.map((r) => [r.expenseId, Number(r.total)]))
+  const paidMap = new Map(
+    paymentTotals.map((r) => [r.expenseId, Number(r.total)])
+  )
 
   return receipts.map((r) => ({
     id: r.id,
@@ -758,10 +758,7 @@ export async function listPaymentsForProjectAdmin(
     .where(
       and(
         eq(payment.organizationId, organizationId),
-        or(
-          eq(expense.projectId, projectId),
-          eq(payable.projectId, projectId)
-        )
+        or(eq(expense.projectId, projectId), eq(payable.projectId, projectId))
       )
     )
     .orderBy(desc(payment.createdAt))
@@ -950,10 +947,7 @@ export async function findPaymentForOrganizationAdmin(
     )
     .leftJoin(file, eq(file.id, expense.receiptFileId))
     .where(
-      and(
-        eq(payment.id, paymentId),
-        eq(payment.organizationId, organizationId)
-      )
+      and(eq(payment.id, paymentId), eq(payment.organizationId, organizationId))
     )
     .limit(1)
   return rows[0]
@@ -1214,8 +1208,12 @@ export async function listReceiptsForBudgetItemAdmin(
       .groupBy(expenseLine.expenseId),
   ])
 
-  const totalMap = new Map(lineTotals.map((r) => [r.expenseId, Number(r.total)]))
-  const paidMap = new Map(paymentTotals.map((r) => [r.expenseId, Number(r.total)]))
+  const totalMap = new Map(
+    lineTotals.map((r) => [r.expenseId, Number(r.total)])
+  )
+  const paidMap = new Map(
+    paymentTotals.map((r) => [r.expenseId, Number(r.total)])
+  )
   const countMap = new Map(itemCounts.map((r) => [r.expenseId, r.count]))
 
   return receipts.map((r) => ({

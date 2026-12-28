@@ -7,6 +7,7 @@ import {
   resolveWorkspace,
 } from "@workspace/api"
 import { mobileSession } from "@/core/auth/mobile-session"
+import { lockedResponse } from "@/core/shared/locked-response"
 
 function reply(body: unknown, status = 200) {
   return Response.json(body, {
@@ -48,6 +49,8 @@ async function workspaceRequest(request: Request, write: boolean) {
     }
     return reply(await readMobileWorkspaceUseCase(ctx))
   } catch (error) {
+    const locked = lockedResponse(error)
+    if (locked) return locked
     if (error instanceof ApplicationError && error.code === "VALIDATION_FAILED")
       return reply({ error: error.message }, 400)
     if (

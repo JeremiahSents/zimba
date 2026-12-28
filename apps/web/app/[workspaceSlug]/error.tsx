@@ -6,10 +6,8 @@ import { useEffect } from "react"
 
 export default function WorkspaceError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
 }) {
   useEffect(() => {
     console.error(error)
@@ -30,7 +28,7 @@ export default function WorkspaceError({
         <button
           type="button"
           className={buttonVariants({ variant: "default" })}
-          onClick={reset}
+          onClick={() => window.location.reload()}
         >
           Try again
         </button>

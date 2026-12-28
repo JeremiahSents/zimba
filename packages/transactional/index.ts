@@ -10,6 +10,7 @@ export type {
   SendOnboardingRequestEmailProps,
   SendOwnershipTransferEmailProps,
   SendResetPasswordEmailProps,
+  SendSubscriptionBillEmailProps,
   SendSuperAdminInviteEmailProps,
 } from "./email"
 export {
@@ -23,6 +24,7 @@ export {
   sendOnboardingRequestEmail,
   sendOwnershipTransferEmail,
   sendResetPasswordEmail,
+  sendSubscriptionBillEmail,
   sendSuperAdminInviteEmail,
 } from "./email"
 export {
@@ -62,6 +64,10 @@ export {
   ResetPasswordEmail,
   type ResetPasswordEmailProps,
 } from "./emails/reset-password"
+export {
+  SubscriptionBillEmail,
+  type SubscriptionBillEmailProps,
+} from "./emails/subscription-bill"
 export {
   SuperAdminInviteEmail,
   type SuperAdminInviteEmailProps,

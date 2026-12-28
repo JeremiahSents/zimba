@@ -1,6 +1,7 @@
 import { render } from "@react-email/components"
 import { createElement } from "react"
 import type { DocumentShareEmailProps } from "./emails/document-share"
+import type { SubscriptionBillEmailProps } from "./emails/subscription-bill"
 import { type EmailAttachment, type SendEmailResult, sendEmail } from "./resend"
 
 export interface SendSuperAdminInviteEmailProps {
@@ -411,4 +412,27 @@ export async function sendDocumentShareEmail(
       cause: error,
     })
   }
+}
+
+export interface SendSubscriptionBillEmailProps
+  extends SubscriptionBillEmailProps {
+  to: string
+}
+
+export async function sendSubscriptionBillEmail({
+  to,
+  ...props
+}: SendSubscriptionBillEmailProps): Promise<SendEmailResult> {
+  const { default: SubscriptionBillEmail } = await import(
+    "./emails/subscription-bill"
+  )
+  const html = await render(createElement(SubscriptionBillEmail, props))
+  return sendEmail({
+    to,
+    subject:
+      props.kind === "due"
+        ? `Pay ${props.amount} to unlock ${props.organizationName} on Zimba`
+        : `Your Zimba bill for ${props.organizationName} is due on ${props.billingDate}`,
+    html,
+  })
 }

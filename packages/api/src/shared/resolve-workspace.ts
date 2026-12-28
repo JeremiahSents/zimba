@@ -4,6 +4,7 @@ import {
   findWorkspaceBySlug,
 } from "@workspace/db/organizations"
 import { findActiveGrantForUserAndOrg } from "@workspace/db/platform"
+import { isWorkspaceLocked, workspaceLockedError } from "../billing/access"
 import type { ResolvedWorkspaceContext, WorkspaceRole } from "../schemas"
 import { workspaceSlugSchema } from "../schemas"
 import { notFoundError } from "../shared/application-error"
@@ -40,6 +41,7 @@ export async function resolveWorkspace(
     workspace.id
   )
   if (membership) {
+    if (await isWorkspaceLocked(workspace.id)) workspaceLockedError()
     return {
       organizationId: workspace.id,
       organizationName: workspace.name,

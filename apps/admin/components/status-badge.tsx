@@ -4,7 +4,6 @@ import { cn } from "@workspace/ui/lib/utils"
 export type StatusType =
   | "active"
   | "inactive"
-  | "trial"
   | "suspended"
   | "pending"
   | "pending_approval"
@@ -28,7 +27,6 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
     "default" | "secondary" | "destructive" | "outline"
   > = {
     active: "default",
-    trial: "secondary",
     suspended: "destructive",
     inactive: "outline",
     pending: "secondary",
@@ -46,8 +44,6 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
   const customColors: Record<string, string> = {
     active:
       "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20 border-emerald-500/20",
-    trial:
-      "bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/20 border-amber-500/20",
     suspended:
       "bg-red-500/15 text-red-700 hover:bg-red-500/25 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 border-red-500/20",
     failed:
@@ -64,6 +60,10 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
       "bg-red-500/15 text-red-700 hover:bg-red-500/25 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 border-red-500/20",
     resolved:
       "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20 border-emerald-500/20",
+    locked:
+      "bg-red-500/15 text-red-700 hover:bg-red-500/25 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 border-red-500/20",
+    unconfirmed:
+      "bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/20 border-amber-500/20",
     paid: "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20 border-emerald-500/20",
     partial:
       "bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/20 border-amber-500/20",

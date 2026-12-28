@@ -36,11 +36,10 @@ describe("admin platform read use cases", () => {
   it("adds organizations needing attention to platform stats", async () => {
     repo.readPlatformStats.mockResolvedValue({
       suspendedOrganizations: 2,
-      trialOrganizations: 3,
     })
 
     await expect(getPlatformStatsUseCase()).resolves.toMatchObject({
-      organizationsNeedingAttention: 5,
+      organizationsNeedingAttention: 2,
     })
   })
 

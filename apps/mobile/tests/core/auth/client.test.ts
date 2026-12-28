@@ -56,6 +56,16 @@ it("retains a session on denied workspace access and clears it even when remote 
   await expect(signOut()).rejects.toThrow("offline")
   expect(store.size).toBe(0)
 })
+it("says why a locked workspace will not open", async () => {
+  const fetch = setup()
+  await signIn("member@example.com", "password")
+  fetch.mockResolvedValueOnce(
+    Response.json({ error: "This workspace is locked." }, { status: 403 })
+  )
+  await expect(loadWorkspace("site")).rejects.toThrow(
+    "This workspace is locked."
+  )
+})
 it("never accepts a payload for a different workspace", async () => {
   const fetch = setup()
   await signIn("member@example.com", "password")

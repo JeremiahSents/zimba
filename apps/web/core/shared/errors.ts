@@ -2,6 +2,7 @@ export const errorCodes = [
   "VALIDATION_FAILED",
   "UNAUTHENTICATED",
   "FORBIDDEN",
+  "PAYMENT_REQUIRED",
   "NOT_FOUND",
   "CONFLICT",
   "DATABASE_UNAVAILABLE",
@@ -61,6 +62,11 @@ const defaults: Record<
     message: "You do not have permission to complete this action.",
     retryable: false,
     recoveryAction: "GO_BACK",
+  },
+  PAYMENT_REQUIRED: {
+    message: "This workspace is locked until its subscription is paid.",
+    retryable: false,
+    recoveryAction: "RELOAD",
   },
   NOT_FOUND: {
     message: "The requested item could not be found.",

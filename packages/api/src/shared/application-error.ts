@@ -2,6 +2,7 @@ export type ApplicationErrorCode =
   | "VALIDATION_FAILED"
   | "UNAUTHENTICATED"
   | "FORBIDDEN"
+  | "PAYMENT_REQUIRED"
   | "NOT_FOUND"
   | "CONFLICT"
   | "UNEXPECTED"
@@ -16,6 +17,8 @@ const defaultMessages: Record<ApplicationErrorCode, string> = {
   VALIDATION_FAILED: "Check the highlighted information and try again.",
   UNAUTHENTICATED: "Sign in to access this resource.",
   FORBIDDEN: "You do not have permission to perform this action.",
+  PAYMENT_REQUIRED:
+    "This workspace is locked until its Zimba subscription is paid. Ask the workspace owner, or contact support@zimba.app.",
   NOT_FOUND: "The requested item could not be found.",
   CONFLICT: "This information has changed or already exists.",
   UNEXPECTED: "The request could not be completed. Please try again.",

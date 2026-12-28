@@ -19,6 +19,8 @@ const envSchema = z.object({
   APP_URL: z.url().optional(),
   /** Only used to deep-link super admins to a demo request they must review. */
   ADMIN_APP_URL: z.url().optional(),
+  /** Vercel sends this with every cron call. */
+  CRON_SECRET: z.string().min(16).optional(),
 })
 
 export const env = envSchema.parse({
@@ -39,4 +41,5 @@ export const env = envSchema.parse({
   RESEND_FROM: process.env.RESEND_FROM,
   APP_URL: process.env.APP_URL,
   ADMIN_APP_URL: process.env.ADMIN_APP_URL,
+  CRON_SECRET: process.env.CRON_SECRET || undefined,
 })

@@ -9,6 +9,7 @@ const statuses: Partial<Record<ErrorCode, number>> = {
   CONFLICT: 400,
   UNAUTHENTICATED: 401,
   FORBIDDEN: 403,
+  PAYMENT_REQUIRED: 403,
   NOT_FOUND: 403,
 }
 

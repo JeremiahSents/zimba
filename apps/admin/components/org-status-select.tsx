@@ -1,6 +1,5 @@
 "use client"
 
-import { useTransition } from "react"
 import {
   Select,
   SelectContent,
@@ -8,9 +7,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
+import { useTransition } from "react"
 import { updateOrganizationStatusAction } from "@/core/organizations/actions"
 
-const STATUS_OPTIONS = ["active", "trial", "suspended"] as const
+const STATUS_OPTIONS = ["active", "suspended"] as const
 
 export function OrganizationStatusSelect({
   organizationId,

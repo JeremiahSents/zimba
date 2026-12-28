@@ -29,13 +29,14 @@ export type GrantResult = {
   expiresAt: Date
 }
 
-async function assertSuperAdmin(
+export async function assertSuperAdmin(
   executor: DatabaseExecutor,
-  userId: string
+  userId: string,
+  message = "Only super admins can access client workspaces."
 ): Promise<void> {
   const [platformUser] = await findPlatformUserForUser(executor, userId)
   if (platformUser?.role !== "super_admin") {
-    forbidden("Only super admins can access client workspaces.")
+    forbidden(message)
   }
 }
 

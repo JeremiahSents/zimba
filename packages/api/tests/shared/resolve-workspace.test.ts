@@ -10,6 +10,10 @@ vi.mock("@workspace/db/platform", () => ({
   findActiveGrantForUserAndOrg: vi.fn(),
 }))
 
+vi.mock("@workspace/db/billing", () => ({
+  listDueInvoices: vi.fn(async () => []),
+}))
+
 const dbMock = vi.hoisted(() => ({
   transaction: vi.fn(
     async <Result>(
@@ -22,12 +26,14 @@ vi.mock("@workspace/db", () => ({ db: dbMock }))
 
 const { findWorkspaceBySlug, findMembershipByUserAndOrganization } =
   await import("@workspace/db/organizations")
+const { listDueInvoices } = await import("@workspace/db/billing")
 const { findActiveGrantForUserAndOrg } = await import("@workspace/db/platform")
 const { resolveWorkspace } = await import("../../src/shared/resolve-workspace")
 
 describe("resolveWorkspace", () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(listDueInvoices).mockResolvedValue([])
   })
 
   it("resolves workspace context for a member", async () => {

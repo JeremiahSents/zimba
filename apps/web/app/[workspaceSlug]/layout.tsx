@@ -3,10 +3,12 @@ import "server-only"
 import {
   listUserWorkspacesUseCase,
   type ResolvedWorkspaceContext,
+  readPaywallUseCase,
 } from "@workspace/api"
 import { SidebarProvider } from "@workspace/ui/components/sidebar"
 import { cookies } from "next/headers"
 import { notFound, redirect } from "next/navigation"
+import { Paywall } from "@/components/billing/paywall"
 import { WorkspaceChrome } from "@/components/shared/workspace-chrome"
 import { WorkspaceProvider } from "@/components/shared/workspace-provider"
 import { ACCESS_EXPIRED } from "@/core/auth/login-errors"
@@ -39,6 +41,26 @@ export default async function WorkspaceLayout({
       redirect(`/login?error=${ACCESS_EXPIRED}`)
     }
     redirect("/pending-approval")
+  }
+
+  if (session.organization.locked) {
+    const [paywall, { workspaces }] = await Promise.all([
+      readPaywallUseCase({
+        organizationId: session.organization.organizationId,
+        role: session.organization.role as ResolvedWorkspaceContext["role"],
+      }),
+      listUserWorkspacesUseCase(session.user.id),
+    ])
+    if (!paywall) redirect(`/${workspaceSlug}/home`)
+    return (
+      <Paywall
+        organizationName={session.organization.organizationName}
+        initial={paywall}
+        otherWorkspaces={workspaces
+          .filter((other) => other.slug !== workspaceSlug)
+          .map(({ slug, organizationName }) => ({ slug, organizationName }))}
+      />
+    )
   }
 
   let workspace: ResolvedWorkspaceContext | null = null

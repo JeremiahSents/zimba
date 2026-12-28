@@ -4,6 +4,7 @@ import {
   Building03Icon,
   DashboardSquare02Icon,
   FileCheckIcon,
+  Invoice01Icon,
   Settings02Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
@@ -43,6 +44,7 @@ export const mainNav: readonly AdminNavItem[] = [
 ] as const
 
 export const platformNav: readonly AdminNavItem[] = [
+  { name: "Billing", href: "/billing", icon: Invoice01Icon },
   { name: "Users", href: "/users", icon: UserGroupIcon },
   { name: "System", href: "/system", icon: Alert01Icon },
 ] as const

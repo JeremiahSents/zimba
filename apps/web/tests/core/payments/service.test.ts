@@ -55,6 +55,7 @@ describe("Payments Service", () => {
         organizationName: "Test Org",
         slug: "test-org",
         role: "Owner / Admin",
+        locked: false,
       },
     })
   })

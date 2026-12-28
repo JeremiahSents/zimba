@@ -20,7 +20,10 @@
     "RESEND_API_KEY",
     "RESEND_FROM",
     "APP_URL",
-    "CUSTOMER_APP_URL"
+    "CUSTOMER_APP_URL",
+    "COLLECTO_RELAY_URL",
+    "COLLECTO_RELAY_SECRET",
+    "CRON_SECRET"
   ],
   "ui": "tui",
   "tasks": {

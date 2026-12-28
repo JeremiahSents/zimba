@@ -5,6 +5,7 @@ import {
   resolveWorkspace,
 } from "@workspace/api"
 import { mobileSession } from "@/core/auth/mobile-session"
+import { lockedResponse } from "@/core/shared/locked-response"
 
 function reply(body: unknown, status = 200) {
   return Response.json(body, {
@@ -25,6 +26,8 @@ async function handle(request: Request) {
       await changePayrollUseCase(ctx, await request.json().catch(() => null))
     )
   } catch (error) {
+    const locked = lockedResponse(error)
+    if (locked) return locked
     if (error instanceof ApplicationError) {
       if (error.code === "FORBIDDEN" || error.code === "NOT_FOUND")
         return reply(null, 403)

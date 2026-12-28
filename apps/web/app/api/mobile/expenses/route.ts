@@ -14,6 +14,7 @@ import {
 } from "@/core/documents/service"
 import { env } from "@/core/shared/env"
 import { handleActionError } from "@/core/shared/handle-action-error"
+import { lockedResponse } from "@/core/shared/locked-response"
 
 async function handle(request: Request) {
   try {
@@ -106,6 +107,8 @@ async function handle(request: Request) {
       })
     return Response.json({ id: saved.id })
   } catch (error) {
+    const locked = lockedResponse(error)
+    if (locked) return locked
     if (error instanceof ApplicationError) {
       if (error.code === "FORBIDDEN" || error.code === "NOT_FOUND")
         return new Response(null, { status: 403 })

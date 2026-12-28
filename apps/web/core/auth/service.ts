@@ -12,7 +12,7 @@ import {
   getOrganizationMembership,
   type OrganizationMembership,
 } from "../organizations/service"
-import { forbidden, unauthorized } from "../shared/errors"
+import { ApplicationError, forbidden, unauthorized } from "../shared/errors"
 import { auth } from "./auth"
 
 export type SessionWithOrganization = {
@@ -69,7 +69,7 @@ export const isPlatformStaff = cache(
   async (userId: string): Promise<boolean> => isPlatformStaffUseCase(userId)
 )
 
-export async function requireSession(): Promise<SessionWithOrganization> {
+async function requireOrganization(): Promise<SessionWithOrganization> {
   const authSession = await getSessionWithOrganization()
 
   if (!authSession) {
@@ -81,6 +81,26 @@ export async function requireSession(): Promise<SessionWithOrganization> {
   }
 
   return authSession
+}
+
+export async function requireSession(): Promise<SessionWithOrganization> {
+  const session = await requireOrganization()
+  if (session.organization.locked)
+    throw new ApplicationError("PAYMENT_REQUIRED")
+  return session
+}
+
+/**
+ * The caller's place in the workspace, locked or not. Only for paying the
+ * subscription, and for code that goes on to check the lock itself.
+ */
+export async function requireMembership() {
+  const { user, organization } = await requireOrganization()
+  return {
+    userId: user.id,
+    organizationId: organization.organizationId,
+    role: organization.role as WorkspaceRole,
+  }
 }
 
 /** The signed-in caller as a use case expects them. */

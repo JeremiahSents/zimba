@@ -11,6 +11,10 @@ const platformRepo = vi.hoisted(() => ({
 }))
 vi.mock("@workspace/db/platform", () => platformRepo)
 
+vi.mock("@workspace/db/billing", () => ({
+  listDueInvoices: vi.fn(async () => []),
+}))
+
 const dbMock = vi.hoisted(() => ({
   transaction: vi.fn(
     async <Result>(
@@ -21,6 +25,7 @@ const dbMock = vi.hoisted(() => ({
 
 vi.mock("@workspace/db", () => ({ db: dbMock }))
 
+import { listDueInvoices } from "@workspace/db/billing"
 import { getOrganizationMembershipUseCase } from "../../src/organizations/get-membership"
 
 const grantOnAcme = {
@@ -35,7 +40,10 @@ const grantOnAcme = {
 }
 
 describe("getOrganizationMembershipUseCase", () => {
-  beforeEach(() => vi.resetAllMocks())
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(listDueInvoices).mockResolvedValue([])
+  })
 
   it("resolves the requested workspace slug", async () => {
     repo.findUserOrganizationMembershipBySlug.mockResolvedValue([

@@ -1,8 +1,15 @@
 import { db } from "@workspace/db"
 
 import { appendAuditEvent } from "@workspace/db/audit"
-import { createProjectAttachment, findFileForOrganization } from "@workspace/db/files"
-import { deleteProjectForOrganization, findActiveProjectForOrganization, updateProjectForOrganization } from "@workspace/db/projects"
+import {
+  createProjectAttachment,
+  findFileForOrganization,
+} from "@workspace/db/files"
+import {
+  deleteProjectForOrganization,
+  findActiveProjectForOrganization,
+  updateProjectForOrganization,
+} from "@workspace/db/projects"
 import { z } from "zod"
 import { notFoundError, validationError } from "../shared/application-error"
 import { requireRole } from "../shared/authorization"
@@ -143,7 +150,12 @@ export async function deleteProjectUseCase(
       action: "project.delete",
       entityType: "project",
       entityId: projectId,
-      changes: { name: deleted.name },
+      // Billing still counts a project that was active and then deleted.
+      changes: {
+        name: deleted.name,
+        createdAt: deleted.createdAt,
+        archivedAt: deleted.archivedAt,
+      },
     })
     return deleted
   })

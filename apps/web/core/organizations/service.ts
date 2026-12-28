@@ -7,6 +7,8 @@ export type OrganizationMembership = {
   organizationName: string
   slug: string
   role: string
+  /** The subscription is unpaid. Never true for platform staff. */
+  locked: boolean
   /** Present only when access comes from a platform staff grant. */
   viaGrantId?: string
   grantExpiresAt?: Date

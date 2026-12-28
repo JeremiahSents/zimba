@@ -5,6 +5,7 @@ import {
   findUserOrganizationMembershipBySlug,
 } from "@workspace/db/organizations"
 import { findActiveGrantForUser } from "@workspace/db/platform"
+import { isWorkspaceLocked } from "../billing/access"
 
 export async function getOrganizationMembershipUseCase(
   userId: string,
@@ -15,7 +16,11 @@ export async function getOrganizationMembershipUseCase(
     : await findUserOrganizationMembership(db, userId)
 
   // A real membership always wins over a platform grant.
-  if (membership) return membership
+  if (membership)
+    return {
+      ...membership,
+      locked: await isWorkspaceLocked(membership.organizationId),
+    }
 
   const [grant] = await findActiveGrantForUser(db, userId)
   if (!grant) return null
@@ -30,6 +35,8 @@ export async function getOrganizationMembershipUseCase(
     organizationName: grant.organizationName,
     slug: grant.slug,
     role: grant.role,
+    // Staff keep access to a workspace that is locked for non-payment.
+    locked: false,
     viaGrantId: grant.id,
     grantExpiresAt: grant.expiresAt,
   }

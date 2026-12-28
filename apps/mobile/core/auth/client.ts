@@ -248,8 +248,14 @@ async function workspaceRequest(path: string, change?: MobileProjectChange) {
     headers: change ? { "Content-Type": "application/json" } : undefined,
     body: change ? JSON.stringify(change) : undefined,
   })
-  if (response.status === 403)
-    throw new AccessError("You no longer have access to this workspace.")
+  if (response.status === 403) {
+    const result = await response.json().catch(() => null)
+    throw new AccessError(
+      typeof result?.error === "string"
+        ? result.error
+        : "You no longer have access to this workspace."
+    )
+  }
   if (response.status === 400)
     throw new Error("Check the project details and budget amounts.")
   if (!response.ok) throw new Error("Couldn’t reach Zimba. Please try again.")
@@ -341,8 +347,14 @@ export async function expenseRequest(
       body: JSON.stringify(result.data),
     })
   }
-  if (response.status === 403)
-    throw new AccessError("You no longer have access to this record.")
+  if (response.status === 403) {
+    const result = await response.json().catch(() => null)
+    throw new AccessError(
+      typeof result?.error === "string"
+        ? result.error
+        : "You no longer have access to this record."
+    )
+  }
   if (!response.ok) {
     const result = await response.json().catch(() => null)
     throw new Error(

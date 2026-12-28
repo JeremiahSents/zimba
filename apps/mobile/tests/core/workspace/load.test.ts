@@ -154,6 +154,12 @@ it("lists workspaces when the saved one refuses access, but not when offline", a
   expect(mocked.listWorkspaces).not.toHaveBeenCalled()
 })
 
+it("reports why a locked workspace will not open, since it stays listed", async () => {
+  mocked.preferredWorkspace.mockResolvedValue("site")
+  mocked.loadWorkspace.mockRejectedValue(new client.AccessError("Locked."))
+  await expect(launch()).rejects.toThrow("Locked.")
+})
+
 it("asks which workspace to open when none is preferred", async () => {
   mocked.preferredWorkspace.mockResolvedValue(undefined)
   expect(await resumeAccount()).toEqual({ kind: "picker", account })
