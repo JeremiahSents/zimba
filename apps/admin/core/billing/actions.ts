@@ -13,16 +13,16 @@ import { requirePlatformRole } from "@/core/auth/service"
 import type { ActionResult } from "@/core/shared/action-result"
 import { handleActionError } from "@/core/shared/handle-action-error"
 
-async function changeBilling(
+async function changeBilling<Result>(
   operation: string,
-  change: (ctx: { actorId: string }) => Promise<void>
-): Promise<ActionResult> {
+  change: (ctx: { actorId: string }) => Promise<Result>
+): Promise<ActionResult<Result>> {
   try {
     const { user } = await requirePlatformRole(["super_admin"])
-    await change({ actorId: user.id })
+    const data = await change({ actorId: user.id })
     revalidatePath("/billing")
     revalidatePath("/organizations/[id]", "page")
-    return { success: true, data: undefined }
+    return { success: true, data }
   } catch (error) {
     return handleActionError(error, `billing.${operation}`)
   }

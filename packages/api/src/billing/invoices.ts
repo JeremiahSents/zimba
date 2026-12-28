@@ -61,41 +61,43 @@ export async function priceCycle(
 }
 
 /** Bills every finished cycle, including any that a missed run left behind. */
-async function issueInvoices(organizationId: string, today: string) {
-  return db.transaction(async (tx) => {
-    const plan = await lockSubscription(tx, organizationId)
-    const [org] = await findOrganizationById(tx, organizationId)
-    if (!plan || !org) return []
+export async function issueInvoices(
+  tx: DatabaseExecutor,
+  organizationId: string,
+  today: string
+) {
+  const plan = await lockSubscription(tx, organizationId)
+  const [org] = await findOrganizationById(tx, organizationId)
+  if (!plan || !org) return []
 
-    const notices: BillingNotice[] = []
-    let billingDate = plan.nextBillingDate
-    while (billingDate <= today) {
-      const bill = await priceCycle(tx, plan, billingDate)
-      if (bill.amountCents > 0) {
-        await insertInvoice(tx, {
-          organizationId,
-          organizationName: org.name,
-          pricingModel: plan.pricingModel,
-          unitAmountCents: plan.amountCents,
-          currency: plan.currency,
-          ...bill,
-          periodEnd: billingDate,
-          dueDate: billingDate,
-        })
-        notices.push({
-          organizationName: org.name,
-          slug: org.slug,
-          amountCents: bill.amountCents,
-          currency: plan.currency,
-          billingDate,
-          owners: await listOrganizationOwnerEmails(tx, organizationId),
-        })
-      }
-      billingDate = nextCycle(billingDate, plan)
+  const notices: BillingNotice[] = []
+  let billingDate = plan.nextBillingDate
+  while (billingDate <= today) {
+    const bill = await priceCycle(tx, plan, billingDate)
+    if (bill.amountCents > 0) {
+      await insertInvoice(tx, {
+        organizationId,
+        organizationName: org.name,
+        pricingModel: plan.pricingModel,
+        unitAmountCents: plan.amountCents,
+        currency: plan.currency,
+        ...bill,
+        periodEnd: billingDate,
+        dueDate: billingDate,
+      })
+      notices.push({
+        organizationName: org.name,
+        slug: org.slug,
+        amountCents: bill.amountCents,
+        currency: plan.currency,
+        billingDate,
+        owners: await listOrganizationOwnerEmails(tx, organizationId),
+      })
     }
-    await setNextBillingDate(tx, organizationId, billingDate)
-    return notices
-  })
+    billingDate = nextCycle(billingDate, plan)
+  }
+  await setNextBillingDate(tx, organizationId, billingDate)
+  return notices
 }
 
 /** Run daily. One organization failing does not stop the others being billed. */
@@ -105,7 +107,11 @@ export async function issueDueInvoicesUseCase(now = new Date()) {
   let failed = 0
   for (const { organizationId } of await listSubscriptionsBilledBy(db, today)) {
     try {
-      issued.push(...(await issueInvoices(organizationId, today)))
+      issued.push(
+        ...(await db.transaction((tx) =>
+          issueInvoices(tx, organizationId, today)
+        ))
+      )
     } catch (error) {
       failed += 1
       console.error("billing.issueInvoices", organizationId, error)

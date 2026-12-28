@@ -40,10 +40,12 @@ export function PlanForm({
   organizationId,
   plan,
   canManage,
+  today,
 }: {
   organizationId: string
   plan: OrganizationBillingDto["plan"]
   canManage: boolean
+  today: string
 }) {
   const [pending, startTransition] = useTransition()
   const [pricingModel, setPricingModel] = useState<PricingModel>(
@@ -52,6 +54,9 @@ export function PlanForm({
   const [interval, setInterval] = useState<BillingInterval>(
     (plan?.billingInterval as BillingInterval) ?? "monthly"
   )
+
+  const [billingDate, setBillingDate] = useState(plan?.nextBillingDate ?? "")
+  const billsNow = billingDate !== "" && billingDate <= today
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -64,8 +69,16 @@ export function PlanForm({
         billingInterval: interval,
         nextBillingDate: String(form.get("nextBillingDate")),
       })
-      if (result.success) toast.success("Plan saved.")
-      else toast.error(result.error.message)
+      if (!result.success) {
+        toast.error(result.error.message)
+        return
+      }
+      setBillingDate("")
+      if (result.data > 0)
+        toast.success("Plan saved. The workspace is locked until it is paid.")
+      else if (billsNow)
+        toast.success("Plan saved. No projects to charge for, so no bill.")
+      else toast.success("Plan saved.")
     })
   }
 
@@ -163,6 +176,7 @@ export function PlanForm({
                 id="next-billing-date"
                 name="nextBillingDate"
                 type="date"
+                onChange={(event) => setBillingDate(event.target.value)}
                 defaultValue={plan?.nextBillingDate}
                 required
               />
@@ -170,7 +184,13 @@ export function PlanForm({
             {canManage ? (
               <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <Button type="submit">
-                  {pending ? "Saving…" : plan ? "Save plan" : "Start billing"}
+                  {pending
+                    ? "Saving…"
+                    : billsNow
+                      ? "Bill and lock now"
+                      : plan
+                        ? "Save plan"
+                        : "Start billing"}
                 </Button>
                 {plan ? (
                   <Button type="button" variant="outline" onClick={remove}>

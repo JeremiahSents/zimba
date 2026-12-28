@@ -35,6 +35,7 @@ export function OrgDetailBillingTab({
         organizationId={organizationId}
         plan={plan}
         canManage={canManage}
+        today={today}
       />
       {plan && next ? (
         <p className="text-muted-foreground text-sm">

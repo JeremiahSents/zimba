@@ -24,8 +24,8 @@ import {
   notFoundError,
   validationError,
 } from "../shared/application-error"
-import { billingToday, startOfBillingDay } from "./dates"
-import { priceCycle } from "./invoices"
+import { billingToday, nextCycle, startOfBillingDay } from "./dates"
+import { issueInvoices, priceCycle } from "./invoices"
 import { newPaymentReference } from "./payments"
 import {
   extendInvoiceSchema,
@@ -91,21 +91,35 @@ export async function readBillingOverviewUseCase() {
   return { totals, organizations, payments }
 }
 
+/**
+ * A billing date of today or earlier bills and locks the workspace at once.
+ * Returns how many bills that created.
+ */
 export async function saveSubscriptionUseCase(
   ctx: AdminContext,
   rawInput: unknown
 ) {
   const input = parse(subscriptionPlanSchema, rawInput)
-  await db.transaction(async (tx) => {
+  const today = billingToday()
+  return db.transaction(async (tx) => {
     await assertSuperAdmin(tx, ctx.actorId, ONLY_SUPER_ADMINS)
     const [org] = await findOrganizationById(tx, input.organizationId)
     if (!org) notFoundError("Organization not found.")
 
     const current = await findSubscription(tx, org.id)
     const moved = current?.nextBillingDate !== input.nextBillingDate
+    const billingDay =
+      current && !moved
+        ? current.billingDay
+        : Number(input.nextBillingDate.slice(8))
     if (moved) {
-      if (input.nextBillingDate <= billingToday())
-        validationError("Choose a billing date after today.")
+      // One bill at most, so a mistyped year cannot charge for all of it.
+      const following = nextCycle(input.nextBillingDate, {
+        billingInterval: input.billingInterval,
+        billingDay,
+      })
+      if (following <= today)
+        validationError("Choose a date within the last billing cycle.")
       const last = await findLastInvoice(tx, org.id)
       if (last && input.nextBillingDate <= last.periodEnd)
         validationError("Choose a date after the last billed period.")
@@ -117,12 +131,11 @@ export async function saveSubscriptionUseCase(
       amountCents: input.amount * 100,
       billingInterval: input.billingInterval,
       nextBillingDate: input.nextBillingDate,
-      billingDay:
-        current && !moved
-          ? current.billingDay
-          : Number(input.nextBillingDate.slice(8)),
+      billingDay,
     })
     await audit(tx, ctx, "billing.plan_saved", { ...input })
+    const bills = await issueInvoices(tx, org.id, today)
+    return bills.length
   })
 }
 
