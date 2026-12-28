@@ -12,7 +12,7 @@ import { requireRole } from "../shared/authorization"
 import type { WorkspaceContext } from "../shared/workspace-context"
 import { isCollectoConfigured, readCollection, requestToPay } from "./collecto"
 import { billingToday } from "./dates"
-import { payInvoiceSchema } from "./schemas"
+import { type PaywallDto, payInvoiceSchema } from "./schemas"
 
 /** Long after a mobile-money prompt has expired on the phone. */
 const PROMPT_LIFETIME_MS = 10 * 60 * 1000
@@ -21,31 +21,6 @@ const RECHECK_MS = 7 * 24 * 60 * 60 * 1000
 
 type Payment = Awaited<ReturnType<typeof listUnsettledPayments>>[number]
 type BillingContext = Pick<WorkspaceContext, "organizationId" | "role">
-
-export type PaymentProgress = {
-  status: "pending" | "unconfirmed" | "failed" | "succeeded"
-  phone: string | null
-  note: string | null
-}
-
-export type PaywallDto = {
-  canPay: boolean
-  /** False when online payment is not set up on this deployment. */
-  paysOnline: boolean
-  totalCents: number
-  currency: string
-  /** Oldest first. The first one is the one a payment settles. */
-  invoices: Array<{
-    id: string
-    amountCents: number
-    pricingModel: string
-    projectCount: number | null
-    unitAmountCents: number
-    periodStart: string
-    periodEnd: string
-  }>
-  payment: PaymentProgress | null
-}
 
 export function newPaymentReference() {
   return `ZIMBA-${crypto.randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase()}`
@@ -58,23 +33,33 @@ export async function readPaywallUseCase(
   const invoices = await listDueInvoices(db, ctx.organizationId, billingToday())
   const [current] = invoices
   if (!current) return null
+  const paysOnline = isCollectoConfigured()
+  const { currency } = current
+  if (ctx.role !== "owner")
+    return {
+      canPay: false,
+      paysOnline,
+      totalCents: 0,
+      currency,
+      invoices: [],
+      payment: null,
+    }
   const payment = await findLatestPayment(db, current.id)
   return {
-    canPay: ctx.role === "owner",
-    paysOnline: isCollectoConfigured(),
+    canPay: true,
+    paysOnline,
     totalCents: invoices.reduce((sum, row) => sum + row.amountCents, 0),
-    currency: current.currency,
+    currency,
     invoices: invoices.map((row) => ({
       id: row.id,
       amountCents: row.amountCents,
-      pricingModel: row.pricingModel,
       projectCount: row.projectCount,
       unitAmountCents: row.unitAmountCents,
       periodStart: row.periodStart,
       periodEnd: row.periodEnd,
     })),
     payment: payment && {
-      status: payment.status as PaymentProgress["status"],
+      status: payment.status as NonNullable<PaywallDto["payment"]>["status"],
       phone: payment.phone,
       note: payment.note,
     },

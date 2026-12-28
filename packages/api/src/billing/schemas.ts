@@ -47,3 +47,39 @@ export const mobileMoneyPhoneSchema = z
       )
   )
 export const payInvoiceSchema = z.object({ phone: mobileMoneyPhoneSchema })
+
+/** What a locked workspace shows. Only owners are told what is owed. */
+export const paywallSchema = z.object({
+  canPay: z.boolean(),
+  /** False when online payment is not set up on this deployment. */
+  paysOnline: z.boolean(),
+  totalCents: z.number(),
+  currency: z.string(),
+  /** Oldest first. The first one is the one a payment settles. */
+  invoices: z.array(
+    z.object({
+      id: z.string(),
+      amountCents: z.number(),
+      projectCount: z.number().nullable(),
+      unitAmountCents: z.number(),
+      periodStart: z.string(),
+      periodEnd: z.string(),
+    })
+  ),
+  payment: z
+    .object({
+      status: z.enum(["pending", "unconfirmed", "failed", "succeeded"]),
+      phone: z.string().nullable(),
+      note: z.string().nullable(),
+    })
+    .nullable(),
+})
+export type PaywallDto = z.infer<typeof paywallSchema>
+
+/** `paywall` is null once nothing is due and the workspace is open. */
+export const mobileBillingSchema = z.object({
+  userName: z.string(),
+  organizationName: z.string(),
+  paywall: paywallSchema.nullable(),
+})
+export type MobileBilling = z.infer<typeof mobileBillingSchema>

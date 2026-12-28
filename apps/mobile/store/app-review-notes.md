@@ -10,7 +10,7 @@ Hello, and thank you for reviewing Zimba. The information you asked for is below
 
 The attached recording was captured on an iPhone running iOS [version]. It starts at app launch and shows sign-in, the main expense and payroll flows, and account deletion (Home → profile picture → Profile → Delete account).
 
-Zimba has no in-app purchases or paid content. The records people create (expenses, receipt photos, payroll entries) are private to their company's workspace and are never shown to anyone outside that company. Because there is no public or shared user-generated content, the app has no reporting or blocking features.
+Zimba is sold to construction companies under a business subscription agreed with our team. A company's owner can pay that company's bill by mobile money, in the app or on our website. There are no purchases for individual users. The records people create (expenses, receipt photos, payroll entries) are private to their company's workspace and are never shown to anyone outside that company. Because there is no public or shared user-generated content, the app has no reporting or blocking features.
 
 **2. Purpose and audience**
 
@@ -32,7 +32,9 @@ Zimba is a cost-tracking app for construction companies, starting in Uganda. Own
 - UploadThing, for storing receipt photos and generated PDFs
 - Resend, for sending invitation and account emails
 
-Zimba does not use payment processors or AI services.
+- Collecto (CissyTech, Uganda), for collecting a company's subscription by MTN or Airtel mobile money
+
+Zimba does not use AI services.
 
 **5. Regional differences**
 
@@ -40,11 +42,11 @@ The app works the same way in every region. Amounts are shown in each project's 
 
 **6. Regulated industries**
 
-Zimba does not operate in a regulated industry. It records payments that a company has already made, by cash, mobile money or bank, but it never moves money and never connects to a bank or mobile-money account.
+Zimba does not operate in a regulated industry. It records payments that a company has already made, by cash, mobile money or bank, but it never moves money between those parties. The only payment Zimba collects is a company's own subscription: the owner enters a mobile money number and approves the prompt on their phone. Zimba never sees their PIN.
 
 **7. In-App Purchase**
 
-There are no in-app purchases. The app is free to download and use.
+The app does not use In-App Purchase. It is free to download, and it opens workspaces of companies that subscribe to Zimba. The subscription is a business service sold directly to those companies for their staff, not to individual users.
 
 Thank you,
 [name], Sents Holding Limited

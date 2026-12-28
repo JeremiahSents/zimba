@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest"
 import {
   AccessError,
   deleteAccount,
+  LockedError,
   listWorkspaces,
   loadWorkspace,
   preferredWorkspace,
@@ -60,11 +61,17 @@ it("says why a locked workspace will not open", async () => {
   const fetch = setup()
   await signIn("member@example.com", "password")
   fetch.mockResolvedValueOnce(
-    Response.json({ error: "This workspace is locked." }, { status: 403 })
+    Response.json(
+      { error: "This workspace is locked.", locked: true },
+      { status: 403 }
+    )
   )
-  await expect(loadWorkspace("site")).rejects.toThrow(
-    "This workspace is locked."
-  )
+  const refusal = await loadWorkspace("site").catch((error) => error)
+  expect(refusal).toBeInstanceOf(LockedError)
+  expect(refusal).toMatchObject({
+    slug: "site",
+    message: "This workspace is locked.",
+  })
 })
 it("never accepts a payload for a different workspace", async () => {
   const fetch = setup()

@@ -12,6 +12,7 @@ import { colors } from "@/components/shared/ui"
 import {
   AccessError,
   deleteAccount,
+  LockedError,
   listWorkspaces,
   loadWorkspace,
   rememberWorkspace,
@@ -38,6 +39,7 @@ import {
   startLoad,
   startWorkspace,
 } from "@/core/workspace/load"
+import { Locked } from "./locked"
 import { Login } from "./login"
 import { WorkspacePicker } from "./workspace-picker"
 
@@ -46,6 +48,7 @@ type Screen =
   | { kind: "login"; message: string }
   | { kind: "picker"; account: MobileWorkspaces }
   | OpenWorkspace
+  | { kind: "locked"; slug: string }
   | { kind: "error"; message: string }
 
 const staleAfter = 45_000
@@ -53,6 +56,7 @@ const staleAfter = 45_000
 function failure(error: unknown): Screen {
   if (error instanceof SessionError)
     return { kind: "login", message: error.message }
+  if (error instanceof LockedError) return { kind: "locked", slug: error.slug }
   return {
     kind: "error",
     message:
@@ -129,7 +133,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
         (error) => {
           if (visit.current !== current) return
           loadedAt.current = 0
-          if (error instanceof SessionError) show(failure(error))
+          if (error instanceof SessionError || error instanceof LockedError)
+            show(failure(error))
           else if (error instanceof AccessError) void run(resumeAccount)
           else if (!background) show(failure(error))
         }
@@ -183,6 +188,14 @@ export function SessionGate({ children }: { children: ReactNode }) {
       })
     },
     [run]
+  )
+  const open = useCallback(
+    (slug: string) => run(() => openWorkspace(slug)),
+    [run]
+  )
+  const expire = useCallback(
+    (error: SessionError) => show(failure(error)),
+    [show]
   )
   const logout = useCallback(
     () =>
@@ -278,6 +291,17 @@ export function SessionGate({ children }: { children: ReactNode }) {
             return resumeAccount()
           })
         }
+      />
+    )
+  if (screen.kind === "locked")
+    return (
+      <Locked
+        key={screen.slug}
+        slug={screen.slug}
+        open={open}
+        choose={choose}
+        logout={logout}
+        expire={expire}
       />
     )
   return (

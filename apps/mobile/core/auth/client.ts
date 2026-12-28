@@ -1,10 +1,12 @@
 import {
+  type MobileBilling,
   type MobileExpenseChange,
   type MobilePayroll,
   type MobilePayrollChange,
   type MobileProjectChange,
   type MobileWorkspace,
   type MobileWorkspaces,
+  mobileBillingSchema,
   mobileExpenseChangeSchema,
   mobilePayrollChangeSchema,
   mobilePayrollSchema,
@@ -89,6 +91,15 @@ export async function preferredWorkspace({
 
 export class SessionError extends Error {}
 export class AccessError extends Error {}
+/** The workspace is closed to its members until the subscription is paid. */
+export class LockedError extends AccessError {
+  constructor(
+    message: string,
+    readonly slug: string
+  ) {
+    super(message)
+  }
+}
 
 export async function requestAccess(values: Record<string, string>) {
   const response = await request("/api/mobile/applications", {
@@ -242,19 +253,22 @@ export async function deleteAccount() {
   await forgetSession()
 }
 
-async function workspaceRequest(path: string, change?: MobileProjectChange) {
-  const response = await sessionRequest(`/api/mobile/workspaces${path}`, {
+async function workspaceRequest(slug?: string, change?: MobileProjectChange) {
+  const query = slug ? `?slug=${encodeURIComponent(slug)}` : ""
+  const response = await sessionRequest(`/api/mobile/workspaces${query}`, {
     method: change ? "POST" : "GET",
     headers: change ? { "Content-Type": "application/json" } : undefined,
     body: change ? JSON.stringify(change) : undefined,
   })
   if (response.status === 403) {
     const result = await response.json().catch(() => null)
-    throw new AccessError(
+    const message =
       typeof result?.error === "string"
         ? result.error
         : "You no longer have access to this workspace."
-    )
+    throw slug && result?.locked
+      ? new LockedError(message, slug)
+      : new AccessError(message)
   }
   if (response.status === 400)
     throw new Error("Check the project details and budget amounts.")
@@ -262,7 +276,7 @@ async function workspaceRequest(path: string, change?: MobileProjectChange) {
   return response.json()
 }
 export async function listWorkspaces() {
-  return mobileWorkspacesSchema.parse(await workspaceRequest(""))
+  return mobileWorkspacesSchema.parse(await workspaceRequest())
 }
 /** Keeps what `load` returns as a snapshot, unless the session ended meanwhile. */
 async function withSnapshot<T extends MobileWorkspace | MobilePayroll>(
@@ -285,9 +299,7 @@ export function loadWorkspace(slug: string): Promise<MobileWorkspace> {
   return withSnapshot(
     slug,
     async () => {
-      const result = mobileWorkspaceSchema.parse(
-        await workspaceRequest(`?slug=${encodeURIComponent(slug)}`)
-      )
+      const result = mobileWorkspaceSchema.parse(await workspaceRequest(slug))
       if (result.slug !== slug) throw new AccessError("Workspace unavailable.")
       return result
     },
@@ -295,10 +307,7 @@ export function loadWorkspace(slug: string): Promise<MobileWorkspace> {
   )
 }
 export async function saveProject(slug: string, change: MobileProjectChange) {
-  const result = await workspaceRequest(
-    `?slug=${encodeURIComponent(slug)}`,
-    change
-  )
+  const result = await workspaceRequest(slug, change)
   if (typeof result?.projectId !== "string")
     throw new Error("Could not confirm the save.")
   return result.projectId as string
@@ -309,7 +318,7 @@ export async function createBudgetLine(
   projectId: string,
   line: { name: string; budget: number }
 ) {
-  const result = await workspaceRequest(`?slug=${encodeURIComponent(slug)}`, {
+  const result = await workspaceRequest(slug, {
     action: "addLine",
     projectId,
     line,
@@ -466,3 +475,19 @@ export function downloadPayrollPdf(
     "Couldn’t create the PDF. Please try again."
   )
 }
+
+/** What a locked workspace owes. Asking also checks on a waiting payment. */
+export async function loadBilling(slug: string): Promise<MobileBilling> {
+  return mobileBillingSchema.parse(await workspaceJson(billingPath(slug)))
+}
+/** Sends a mobile money prompt to `phone` for the oldest unpaid bill. */
+export async function payBill(
+  slug: string,
+  phone: string
+): Promise<MobileBilling> {
+  return mobileBillingSchema.parse(
+    await workspaceJson(billingPath(slug), { phone })
+  )
+}
+const billingPath = (slug: string) =>
+  `/api/mobile/billing?slug=${encodeURIComponent(slug)}`

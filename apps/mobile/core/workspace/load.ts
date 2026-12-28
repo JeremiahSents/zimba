@@ -2,6 +2,7 @@ import type { MobilePayroll, MobileWorkspace } from "@workspace/api/schemas"
 import {
   AccessError,
   hasSession,
+  LockedError,
   listWorkspaces,
   loadPayroll,
   loadWorkspace,
@@ -105,7 +106,8 @@ export async function launch() {
   try {
     return await openWorkspace(slug)
   } catch (error) {
-    if (error instanceof AccessError) return resumeAccount()
+    if (error instanceof AccessError && !(error instanceof LockedError))
+      return resumeAccount()
     throw error
   }
 }

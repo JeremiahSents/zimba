@@ -9,17 +9,21 @@ import {
 } from "@/core/workspace/load"
 import { payrollData, workspaceData } from "../data"
 
-vi.mock("@/core/auth/client", () => ({
-  AccessError: class extends Error {},
-  hasSession: vi.fn(),
-  listWorkspaces: vi.fn(),
-  loadPayroll: vi.fn(),
-  loadWorkspace: vi.fn(),
-  preferredWorkspace: vi.fn(),
-  rememberWorkspace: vi.fn(),
-  savedWorkspaceSlug: vi.fn(),
-  snapshots: { read: vi.fn() },
-}))
+vi.mock("@/core/auth/client", () => {
+  class AccessError extends Error {}
+  return {
+    AccessError,
+    LockedError: class extends AccessError {},
+    hasSession: vi.fn(),
+    listWorkspaces: vi.fn(),
+    loadPayroll: vi.fn(),
+    loadWorkspace: vi.fn(),
+    preferredWorkspace: vi.fn(),
+    rememberWorkspace: vi.fn(),
+    savedWorkspaceSlug: vi.fn(),
+    snapshots: { read: vi.fn() },
+  }
+})
 const mocked = vi.mocked(client)
 const account = { email: "one@example.com", workspaces: [] }
 beforeEach(() => {
@@ -154,10 +158,11 @@ it("lists workspaces when the saved one refuses access, but not when offline", a
   expect(mocked.listWorkspaces).not.toHaveBeenCalled()
 })
 
-it("reports why a locked workspace will not open, since it stays listed", async () => {
-  mocked.preferredWorkspace.mockResolvedValue("site")
-  mocked.loadWorkspace.mockRejectedValue(new client.AccessError("Locked."))
-  await expect(launch()).rejects.toThrow("Locked.")
+it("reports a locked workspace instead of looking for another", async () => {
+  const locked = new client.LockedError("Locked.", "site")
+  mocked.loadWorkspace.mockRejectedValue(locked)
+  await expect(launch()).rejects.toBe(locked)
+  expect(mocked.listWorkspaces).not.toHaveBeenCalled()
 })
 
 it("asks which workspace to open when none is preferred", async () => {
