@@ -20,7 +20,7 @@ import {
 } from "@/components/payroll/payroll-context"
 import { WeekStrip } from "@/components/payroll/week-strip"
 import { Picker } from "@/components/shared/picker"
-import { formatMoney, formatShortDate } from "@/lib/format"
+import { formatMoney, formatShortDate, formatTitleCase } from "@/lib/format"
 
 const marks = [
   { halfDays: 2, label: "Full" },
@@ -100,7 +100,10 @@ export function AttendanceTab() {
             label="Project"
             className="w-56"
             value={projectId}
-            options={active.map((p) => ({ value: p.id, label: p.name }))}
+            options={active.map((p) => ({
+              value: p.id,
+              label: formatTitleCase(p.name),
+            }))}
             onChange={setChosen}
           />
           <Input

@@ -58,15 +58,18 @@ export function SuppliersPage({ data }: { data: DashboardOverviewData }) {
   )
   const totalPaid = suppliers.reduce((sum, supplier) => sum + supplier.paid, 0)
   const pendingBalance = totalReceiptValue - totalPaid
+  const owedTo = suppliers.filter((s) => s.amount > s.paid).length
   const stats = [
     {
       label: "Suppliers we have",
       value: String(suppliers.length),
+      detail: `${owedTo} with a balance due`,
       icon: UserGroupIcon,
     },
     {
       label: "Receipt value",
       value: formatCurrency(totalReceiptValue),
+      detail: "All receipts",
       icon: MoneyBag02Icon,
       series: spendByMonth(data.expenses, new Date()).map(
         (month) => month.spent
@@ -75,11 +78,13 @@ export function SuppliersPage({ data }: { data: DashboardOverviewData }) {
     {
       label: "Paid to suppliers",
       value: formatCurrency(totalPaid),
+      detail: "Payments recorded",
       icon: TaskDone01Icon,
     },
     {
       label: "Pending balance",
       value: formatCurrency(pendingBalance),
+      detail: pendingBalance < 0 ? "Paid more than receipts" : "Still to pay",
       icon: MoneyBag02Icon,
     },
   ]

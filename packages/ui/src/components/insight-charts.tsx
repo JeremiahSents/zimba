@@ -20,7 +20,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Label,
   LabelList,
   Pie,
   PieChart,
@@ -227,60 +226,42 @@ export function Donut({
 
   return (
     <div className="flex min-h-60 flex-wrap items-center justify-center gap-x-8 gap-y-4">
-      <ChartContainer config={{}} className="aspect-square h-52 shrink-0">
-        <PieChart accessibilityLayer>
-          <ChartTooltip
-            content={
-              <ChartTooltipContent
-                hideLabel
-                formatter={(value, name) => (
-                  <TooltipLine
-                    label={name}
-                    value={formatValue(Number(value))}
-                  />
-                )}
-              />
-            }
-          />
-          <Pie
-            data={slices}
-            dataKey="value"
-            nameKey="name"
-            innerRadius="68%"
-            outerRadius="100%"
-            startAngle={90}
-            endAngle={-270}
-            stroke="var(--card)"
-            strokeWidth={slices.length > 1 ? 2 : 0}
-          >
-            <Label
-              position="center"
-              content={({ viewBox }) => {
-                if (!(viewBox && "cx" in viewBox)) return null
-                const { cx, cy = 0 } = viewBox
-                return (
-                  <text x={cx} textAnchor="middle">
-                    <tspan
-                      x={cx}
-                      y={cy}
-                      className="fill-foreground font-heading font-medium text-lg"
-                    >
-                      {formatValue(total)}
-                    </tspan>
-                    <tspan
-                      x={cx}
-                      y={cy + 18}
-                      className="fill-muted-foreground text-xs"
-                    >
-                      {totalLabel}
-                    </tspan>
-                  </text>
-                )
-              }}
+      <div className="relative shrink-0">
+        <ChartContainer config={{}} className="aspect-square h-52">
+          <PieChart accessibilityLayer>
+            <ChartTooltip
+              content={
+                <ChartTooltipContent
+                  hideLabel
+                  formatter={(value, name) => (
+                    <TooltipLine
+                      label={name}
+                      value={formatValue(Number(value))}
+                    />
+                  )}
+                />
+              }
             />
-          </Pie>
-        </PieChart>
-      </ChartContainer>
+            <Pie
+              data={slices}
+              dataKey="value"
+              nameKey="name"
+              innerRadius="68%"
+              outerRadius="100%"
+              startAngle={90}
+              endAngle={-270}
+              stroke="var(--card)"
+              strokeWidth={slices.length > 1 ? 2 : 0}
+            />
+          </PieChart>
+        </ChartContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <span className="font-heading font-medium text-lg tabular-nums">
+            {formatValue(total)}
+          </span>
+          <span className="text-muted-foreground text-xs">{totalLabel}</span>
+        </div>
+      </div>
       <ul className="grid min-w-48 flex-1 gap-2.5 text-sm">
         {slices.map((slice) => (
           <li key={slice.name} className="flex items-center gap-2">
