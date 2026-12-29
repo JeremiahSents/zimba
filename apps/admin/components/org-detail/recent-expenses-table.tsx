@@ -1,6 +1,5 @@
 "use client"
 
-import type { AdminRecentExpenseDto } from "@workspace/api"
 import {
   type ColumnDef,
   getCoreRowModel,
@@ -11,6 +10,7 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table"
+import type { AdminRecentExpenseDto } from "@workspace/api"
 import { DataTable } from "@workspace/ui/components/data-table"
 import { type ReactNode, useEffect, useMemo, useState } from "react"
 import { StatusBadge } from "@/components/status-badge"

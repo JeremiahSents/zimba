@@ -10,7 +10,12 @@ import { router } from "expo-router"
 import { useMemo, useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import { useSubmission } from "@/components/expenses/fields"
-import { DashboardList, Pills, p } from "@/components/projects/project"
+import {
+  BackButton,
+  DashboardList,
+  Pills,
+  p,
+} from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { colors as c } from "@/components/shared/ui"
 import { usePayroll } from "@/core/payroll/context"
@@ -105,13 +110,7 @@ export default function Documents() {
       header={
         <>
           <View style={p.between}>
-            <Text
-              accessibilityRole="button"
-              style={p.link}
-              onPress={() => router.back()}
-            >
-              ‹ Back
-            </Text>
+            <BackButton onPress={() => router.back()} />
           </View>
           <Text style={a.title}>Documents</Text>
           <Pressable
@@ -133,7 +132,7 @@ export default function Documents() {
                 Budget, spending and payroll for any period
               </Text>
             </View>
-            <View style={[p.pill, { backgroundColor: c.green }]}>
+            <View style={[p.pill, { backgroundColor: c.ink }]}>
               <Text style={[a.label, { color: "white" }]}>Create</Text>
             </View>
           </Pressable>
@@ -170,13 +169,15 @@ export default function Documents() {
               width: 40,
               height: 46,
               borderRadius: 6,
-              backgroundColor: "#fcecea",
+              backgroundColor: c.redSoft,
               justifyContent: "flex-end",
               alignItems: "center",
               paddingBottom: 6,
             }}
           >
-            <Text style={{ fontSize: 9, fontWeight: "700", color: "#ac241c" }}>
+            <Text
+              style={{ fontFamily: "Geist-Bold", fontSize: 9, color: c.red }}
+            >
               PDF
             </Text>
           </View>

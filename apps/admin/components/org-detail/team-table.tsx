@@ -1,17 +1,7 @@
 "use client"
 
-import {
-  Delete02Icon,
-  Message01Icon,
-} from "@hugeicons/core-free-icons"
+import { Delete02Icon, Message01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@workspace/ui/components/avatar"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
 import {
   type ColumnDef,
   getCoreRowModel,
@@ -22,6 +12,13 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table"
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@workspace/ui/components/avatar"
+import { Badge } from "@workspace/ui/components/badge"
+import { Button } from "@workspace/ui/components/button"
 import { DataTable } from "@workspace/ui/components/data-table"
 import {
   Dialog,
@@ -75,7 +72,9 @@ export function TeamTable({
     pageIndex: 0,
     pageSize: 8,
   })
-  const [pendingDeactivate, setPendingDeactivate] = useState<Member | null>(null)
+  const [pendingDeactivate, setPendingDeactivate] = useState<Member | null>(
+    null
+  )
   const [isPending, startTransition] = useTransition()
 
   function handleDeactivate() {
@@ -137,10 +136,9 @@ export function TeamTable({
             <Badge
               variant="outline"
               className={
-                role.toLowerCase() === "owner" ||
-                role.toLowerCase() === "admin"
-                  ? "border-emerald-500/20 bg-emerald-500/15 font-semibold text-emerald-700 text-xs capitalize dark:bg-emerald-500/10 dark:text-emerald-400"
-                  : "border-blue-500/20 bg-blue-500/15 font-medium text-blue-700 text-xs capitalize dark:bg-blue-500/10 dark:text-blue-400"
+                role.toLowerCase() === "owner" || role.toLowerCase() === "admin"
+                  ? "border-success/20 bg-success/10 font-medium text-success text-xs capitalize"
+                  : "border-info/20 bg-info/10 font-medium text-info text-xs capitalize"
               }
             >
               {role}
@@ -172,7 +170,11 @@ export function TeamTable({
               }}
               className="text-muted-foreground hover:text-foreground"
             >
-              <HugeiconsIcon icon={Message01Icon} strokeWidth={1.8} className="size-4" />
+              <HugeiconsIcon
+                icon={Message01Icon}
+                strokeWidth={1.8}
+                className="size-4"
+              />
             </Button>
             <Button
               type="button"
@@ -183,9 +185,13 @@ export function TeamTable({
                 e.stopPropagation()
                 setPendingDeactivate(row.original)
               }}
-              className="text-muted-foreground hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             >
-              <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.8} className="size-4" />
+              <HugeiconsIcon
+                icon={Delete02Icon}
+                strokeWidth={1.8}
+                className="size-4"
+              />
             </Button>
           </div>
         ),
@@ -228,7 +234,10 @@ export function TeamTable({
         footerNote={`${totalRows} ${totalRows === 1 ? "member" : "members"}`}
       />
 
-      <Dialog open={pendingDeactivate !== null} onOpenChange={(open) => !open && setPendingDeactivate(null)}>
+      <Dialog
+        open={pendingDeactivate !== null}
+        onOpenChange={(open) => !open && setPendingDeactivate(null)}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Deactivate account?</DialogTitle>
@@ -247,7 +256,11 @@ export function TeamTable({
           </DialogHeader>
           <DialogFooter>
             <DialogClose
-              render={<Button variant="outline" disabled={isPending}>Cancel</Button>}
+              render={
+                <Button variant="outline" disabled={isPending}>
+                  Cancel
+                </Button>
+              }
             />
             <Button
               variant="destructive"

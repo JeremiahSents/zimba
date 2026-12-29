@@ -8,7 +8,6 @@ import {
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Button } from "@workspace/ui/components/button"
-import { Card } from "@workspace/ui/components/card"
 import {
   EmptyState,
   EmptyStateCards,
@@ -18,6 +17,7 @@ import Link from "next/link"
 import { ProjectsSection } from "@/components/dashboard/projects-section"
 import { RecentActivity } from "@/components/dashboard/recent-activity"
 import { DashboardShell } from "@/components/shared/dashboard-shell"
+import { StatCard } from "@/components/shared/stat-card"
 import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
 import { useWorkspace } from "@/components/shared/workspace-context"
 import { formatCurrency } from "@/lib/format"
@@ -74,33 +74,18 @@ export function DashboardPage({ data }: { data: DashboardOverviewData }) {
           nativeButton={false}
           render={<Link href={`/${slug}/projects/new`} />}
         >
-          <HugeiconsIcon icon={FolderKanbanIcon} strokeWidth={2} />
+          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} />
           New project
         </Button>
       }
     >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {stats.map((stat, index) => (
-          <Card
+          <StatCard
             key={stat.label}
-            className={`gap-0 py-0 ${index === 0 ? "col-span-2 lg:col-span-1" : ""}`}
-          >
-            <div className="p-4">
-              <div className="flex items-center justify-between gap-3">
-                <p className="font-medium text-muted-foreground text-xs">
-                  {stat.label}
-                </p>
-                <HugeiconsIcon
-                  icon={stat.icon}
-                  strokeWidth={1.7}
-                  className="size-4 text-primary"
-                />
-              </div>
-              <p className="mt-2 break-words font-heading font-semibold text-lg tracking-tight sm:text-xl">
-                {stat.value}
-              </p>
-            </div>
-          </Card>
+            {...stat}
+            className={index === 0 ? "col-span-2 lg:col-span-1" : undefined}
+          />
         ))}
       </div>
 

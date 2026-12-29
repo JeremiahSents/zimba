@@ -12,13 +12,6 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@workspace/ui/components/chart"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui/components/select"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import { formatCurrency } from "@/lib/format"
@@ -26,7 +19,7 @@ import type { SpendChartPoint } from "@/lib/types"
 
 const chartConfig = {
   budget: {
-    color: "var(--border)",
+    color: "color-mix(in oklch, var(--primary) 18%, transparent)",
     label: "Budget",
   },
   spent: {
@@ -47,32 +40,13 @@ export function SpendBarChart({ data }: { data: SpendChartPoint[] }) {
   return (
     <Card size="sm" className="flex h-full flex-col">
       <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <CardTitle className="font-medium text-muted-foreground text-xs">
-            Budget spend
-          </CardTitle>
-          <Select defaultValue="current">
-            <SelectTrigger className="h-8 w-auto gap-2 border-border font-medium text-[10px]">
-              <SelectValue placeholder="Select range" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="current">Current period</SelectItem>
-              <SelectItem value="quarter">This quarter</SelectItem>
-              <SelectItem value="year">This year</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="mt-2 space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="font-heading font-semibold text-base text-primary">
-              {formatCurrency(totalSpent)}
-            </span>
-          </div>
-          <span className="font-medium text-[10px] text-primary">
-            Logged construction spend
-          </span>
-        </div>
-        <div className="mt-4 grid grid-cols-3 divide-x border-y py-3">
+        <CardTitle className="font-normal text-muted-foreground text-xs">
+          Budget spend
+        </CardTitle>
+        <p className="font-heading text-xl tabular-nums leading-7 tracking-[-0.03em] sm:text-2xl sm:leading-8">
+          {formatCurrency(totalSpent)}
+        </p>
+        <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
           <MicroMetric
             label="Average / month"
             value={formatCurrency(averageSpend)}
@@ -90,20 +64,20 @@ export function SpendBarChart({ data }: { data: SpendChartPoint[] }) {
             accessibilityLayer
             data={data}
             margin={{ top: 16, right: 8, left: 0 }}
-            barSize={36}
-            barGap={5}
+            maxBarSize={28}
+            barGap={3}
           >
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis
               dataKey="month"
               tickLine={false}
               tickMargin={10}
-              axisLine={{ stroke: "var(--border)" }}
+              axisLine={false}
             />
             <YAxis
-              width={56}
+              width={40}
               tickLine={false}
-              axisLine={{ stroke: "var(--border)" }}
+              axisLine={false}
               tickFormatter={(value) =>
                 `${Math.round(Number(value) / 1_000_000)}M`
               }
@@ -115,12 +89,12 @@ export function SpendBarChart({ data }: { data: SpendChartPoint[] }) {
             <Bar
               dataKey="budget"
               fill="var(--color-budget)"
-              radius={[3, 3, 0, 0]}
+              radius={[4, 4, 0, 0]}
             />
             <Bar
               dataKey="spent"
               fill="var(--color-spent)"
-              radius={[3, 3, 0, 0]}
+              radius={[4, 4, 0, 0]}
             />
           </BarChart>
         </ChartContainer>
@@ -131,9 +105,9 @@ export function SpendBarChart({ data }: { data: SpendChartPoint[] }) {
 
 function MicroMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="px-3 first:pl-0 last:pr-0">
-      <p className="font-medium text-[10px] text-muted-foreground">{label}</p>
-      <p className="mt-1 font-semibold text-foreground text-xs">{value}</p>
-    </div>
+    <p className="text-muted-foreground text-xs">
+      {label}{" "}
+      <span className="font-medium text-foreground tabular-nums">{value}</span>
+    </p>
   )
 }

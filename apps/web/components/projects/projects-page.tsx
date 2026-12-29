@@ -85,13 +85,11 @@ export function ProjectsPage({
   ]
 
   return (
-    <DashboardShell>
-      <section className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <h2 className="font-heading font-semibold text-base text-foreground tracking-tight">
-          Overview
-        </h2>
+    <DashboardShell
+      title="Projects"
+      description="Delivery status and financial progress across the portfolio."
+      action={
         <Button
-          variant="secondary"
           size="sm"
           nativeButton={false}
           render={<Link href={`/${slug}/projects/new`} />}
@@ -99,9 +97,9 @@ export function ProjectsPage({
           <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} />
           New project
         </Button>
-      </section>
-
-      <div className="-mt-2 grid grid-cols-2 gap-3 lg:grid-cols-3">
+      }
+    >
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {stats.map((stat, index) => (
           <StatCard
             key={stat.label}
@@ -112,17 +110,14 @@ export function ProjectsPage({
       </div>
 
       <section>
-        <div className="mb-4">
-          <h2 className="font-heading font-semibold text-base text-foreground tracking-tight">
-            All projects
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="font-heading font-medium text-foreground text-sm">
+            All projects{" "}
+            <span className="font-normal text-muted-foreground tabular-nums">
+              {filteredProjects.length}
+            </span>
           </h2>
-          <p className="mt-1 text-muted-foreground text-xs">
-            Delivery status and financial progress across the portfolio.
-          </p>
-        </div>
-
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full max-w-xs">
+          <div className="relative w-full sm:max-w-56">
             <HugeiconsIcon
               icon={Search01Icon}
               strokeWidth={1.5}
@@ -136,13 +131,9 @@ export function ProjectsPage({
               }}
               placeholder="Search projects..."
               aria-label="Search projects"
-              className="pl-9"
+              className="h-8 pl-9"
             />
           </div>
-          <p className="text-muted-foreground text-xs">
-            {filteredProjects.length}{" "}
-            {filteredProjects.length === 1 ? "project" : "projects"}
-          </p>
         </div>
 
         <ProjectsList
@@ -151,35 +142,39 @@ export function ProjectsPage({
           emptyDescription="Try a different project name, location, or client."
         />
 
-        <div className="mt-5 flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-muted-foreground text-xs">
-            Page {safePageIndex + 1} of {pageCount}
-          </p>
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() =>
-                setPageIndex((current) => Math.max(current - 1, 0))
-              }
-              disabled={safePageIndex === 0}
-            >
-              <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={1.5} />
-              Previous
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() =>
-                setPageIndex((current) => Math.min(current + 1, pageCount - 1))
-              }
-              disabled={safePageIndex >= pageCount - 1}
-            >
-              Next
-              <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.5} />
-            </Button>
+        {pageCount > 1 ? (
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <p className="text-muted-foreground text-xs">
+              Page {safePageIndex + 1} of {pageCount}
+            </p>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setPageIndex((current) => Math.max(current - 1, 0))
+                }
+                disabled={safePageIndex === 0}
+              >
+                <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={1.5} />
+                Previous
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setPageIndex((current) =>
+                    Math.min(current + 1, pageCount - 1)
+                  )
+                }
+                disabled={safePageIndex >= pageCount - 1}
+              >
+                Next
+                <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.5} />
+              </Button>
+            </div>
           </div>
-        </div>
+        ) : null}
       </section>
 
       <ArchivedProjectsSection projects={archivedProjects} />
@@ -237,11 +232,11 @@ function ArchivedProjectsSection({
 
   return (
     <section>
-      <div className="mb-4">
-        <h2 className="font-heading font-semibold text-base text-foreground tracking-tight">
+      <div className="mb-3">
+        <h2 className="font-heading font-medium text-foreground text-sm">
           Archived projects
         </h2>
-        <p className="mt-1 text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-xs">
           Restore a project to active work or remove it permanently.
         </p>
       </div>
@@ -250,18 +245,18 @@ function ArchivedProjectsSection({
           {error}
         </p>
       )}
-      <div className="divide-y rounded-xl border bg-card">
+      <div className="divide-y divide-border/60 rounded-xl bg-card shadow-xs ring-1 ring-foreground/10">
         {projects.map((project) => {
           const disabled = isPending && pendingId === project.id
           return (
             <div
               key={project.id}
-              className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+              className="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
             >
               <div className="min-w-0">
                 <Link
                   href={`/${slug}/projects/${project.id}`}
-                  className="block truncate font-semibold text-sm hover:text-primary"
+                  className="block truncate font-medium text-sm hover:text-primary"
                 >
                   {project.name}
                 </Link>

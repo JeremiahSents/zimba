@@ -18,7 +18,6 @@ import { Chevron, colors as c } from "@/components/shared/ui"
 import { useWorkspace } from "@/core/workspace/context"
 import { label } from "@/lib/format"
 
-const red = "#ac241c"
 const providers: Record<string, string> = {
   credential: "Password",
   google: "Google",
@@ -152,11 +151,11 @@ export default function Profile() {
       </Group>
 
       <View style={{ marginTop: 20, borderTopWidth: 1, borderColor: c.line }}>
-        <Row icon={Logout} title="Sign out" tone={red} onPress={logout} />
+        <Row icon={Logout} title="Sign out" tone={c.red} onPress={logout} />
         <Row
           icon={Delete}
           title={deleting ? "Deleting account…" : "Delete account"}
-          tone={red}
+          tone={c.red}
           onPress={deleting ? undefined : confirmDelete}
           last
         />
@@ -216,7 +215,7 @@ function Row({
             width: 36,
             height: 36,
             borderRadius: 10,
-            backgroundColor: tone === c.ink ? c.soft : "#fdecea",
+            backgroundColor: tone === c.ink ? c.soft : c.redSoft,
           },
         ]}
       >

@@ -100,7 +100,7 @@ export function UsersTable({ data }: UsersTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           User
@@ -116,11 +116,11 @@ export function UsersTable({ data }: UsersTableProps) {
               {getInitials(row.original.name)}
             </AvatarFallback>
           </Avatar>
-          <span className="font-semibold text-foreground text-sm">
+          <span className="font-medium text-foreground text-sm">
             {row.original.name}
           </span>
           {row.original.deactivatedAt ? (
-            <span className="rounded-full bg-red-500/15 px-2 py-0.5 font-medium text-red-700 text-xs dark:text-red-400">
+            <span className="rounded-full bg-destructive/10 px-2 py-0.5 font-medium text-destructive text-xs">
               Deactivated
             </span>
           ) : null}
@@ -132,7 +132,7 @@ export function UsersTable({ data }: UsersTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Email
@@ -149,7 +149,7 @@ export function UsersTable({ data }: UsersTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Role
@@ -161,7 +161,7 @@ export function UsersTable({ data }: UsersTableProps) {
           return (
             <Badge
               variant="outline"
-              className="border-emerald-500/20 bg-emerald-500/15 font-medium text-emerald-700 text-xs capitalize dark:bg-emerald-500/10 dark:text-emerald-400"
+              className="border-success/20 bg-success/10 font-medium text-success text-xs capitalize"
             >
               Super Admin
             </Badge>
@@ -171,7 +171,7 @@ export function UsersTable({ data }: UsersTableProps) {
           return (
             <Badge
               variant="outline"
-              className="border-amber-500/20 bg-amber-500/15 font-medium text-amber-700 text-xs capitalize dark:bg-amber-500/10 dark:text-amber-400"
+              className="border-warning/20 bg-warning/10 font-medium text-warning text-xs capitalize"
             >
               Support
             </Badge>
@@ -189,7 +189,7 @@ export function UsersTable({ data }: UsersTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Organization
@@ -210,7 +210,7 @@ export function UsersTable({ data }: UsersTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Created
@@ -225,7 +225,7 @@ export function UsersTable({ data }: UsersTableProps) {
     {
       id: "actions",
       header: () => (
-        <div className="text-right font-semibold text-xs">Action</div>
+        <div className="text-right font-medium text-xs">Action</div>
       ),
       cell: ({ row }) => (
         <div className="text-right">

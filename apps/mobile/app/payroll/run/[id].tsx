@@ -28,7 +28,13 @@ import {
   RowAction,
   red,
 } from "@/components/payroll/ui"
-import { compact, Dashboard, health, p } from "@/components/projects/project"
+import {
+  BackButton,
+  compact,
+  Dashboard,
+  health,
+  p,
+} from "@/components/projects/project"
 import { Action, a, Field } from "@/components/shared/controls"
 import { Badge, colors as c, Missing } from "@/components/shared/ui"
 import { savePayroll } from "@/core/auth/client"
@@ -156,14 +162,7 @@ export default function PayRunScreen() {
       header={
         <>
           <View style={p.between}>
-            <Text
-              accessibilityRole="button"
-              style={p.link}
-              disabled={saving}
-              onPress={() => router.back()}
-            >
-              ‹ Back
-            </Text>
+            <BackButton disabled={saving} onPress={() => router.back()} />
             <Text style={a.label}>Pay run</Text>
             <Text
               accessibilityRole="button"

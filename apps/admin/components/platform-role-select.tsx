@@ -1,6 +1,5 @@
 "use client"
 
-import { useTransition } from "react"
 import { Button } from "@workspace/ui/components/button"
 import {
   Select,
@@ -9,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
+import { useTransition } from "react"
 import {
   removePlatformUserAction,
   updatePlatformUserRoleAction,

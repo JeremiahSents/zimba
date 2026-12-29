@@ -44,14 +44,14 @@ export function ReceiptPreview({
           <p className="text-muted-foreground text-xs">EXPENSE RECEIPT</p>
           <div className="mt-3 flex items-start justify-between gap-4">
             <div>
-              <h3 className="font-heading font-semibold text-2xl">
+              <h3 className="font-heading font-medium text-2xl">
                 {supplier?.name ?? "Supplier"}
               </h3>
               <p className="mt-1 text-muted-foreground text-sm">
                 {project.name}
               </p>
             </div>
-            <span className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 font-semibold text-orange-700 text-xs">
+            <span className="rounded-full border border-warning/20 bg-warning/10 px-3 py-1 font-medium text-warning text-xs">
               DRAFT
             </span>
           </div>
@@ -60,10 +60,8 @@ export function ReceiptPreview({
           </p>
           <div className="mt-5 grid grid-cols-2 gap-4 rounded-xl border bg-background/70 p-4 text-xs">
             <div>
-              <p className="font-semibold text-muted-foreground uppercase tracking-wide">
-                From
-              </p>
-              <p className="mt-1 font-semibold text-sm">
+              <p className="font-medium text-muted-foreground">From</p>
+              <p className="mt-1 font-medium text-sm">
                 {supplier?.name ?? "Supplier"}
               </p>
               <p className="mt-1 text-muted-foreground">
@@ -73,10 +71,8 @@ export function ReceiptPreview({
               </p>
             </div>
             <div className="border-l pl-4">
-              <p className="font-semibold text-muted-foreground uppercase tracking-wide">
-                Billed to
-              </p>
-              <p className="mt-1 font-semibold text-sm">{organizationName}</p>
+              <p className="font-medium text-muted-foreground">Billed to</p>
+              <p className="mt-1 font-medium text-sm">{organizationName}</p>
               <p className="mt-1 text-muted-foreground">{project.name}</p>
             </div>
           </div>
@@ -89,14 +85,14 @@ export function ReceiptPreview({
           <div className="text-right">
             <p className="text-muted-foreground text-xs">Status</p>
             <span
-              className={`mt-2 inline-flex rounded-full border px-2.5 py-1 font-semibold text-xs ${paymentStatusClass}`}
+              className={`mt-2 inline-flex rounded-full border px-2.5 py-1 font-medium text-xs ${paymentStatusClass}`}
             >
               {paymentStatus}
             </span>
           </div>
         </div>
         <div className="flex flex-1 flex-col p-6">
-          <div className="grid grid-cols-[minmax(0,1fr)_2.5rem_5.5rem] border-b pb-2 font-semibold text-[10px] text-muted-foreground uppercase">
+          <div className="grid grid-cols-[minmax(0,1fr)_2.5rem_5.5rem] border-b pb-2 font-medium text-muted-foreground text-xs">
             <span>Item</span>
             <span className="text-right">Qty</span>
             <span className="text-right">Total</span>

@@ -1,14 +1,14 @@
 import { type PayPeriod, periodName } from "@workspace/api/schemas"
 import type { ReactNode } from "react"
-import { Pressable, Text, View } from "react-native"
+import { Pressable, StyleSheet, Text, View } from "react-native"
 import { p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { Photo } from "@/components/shared/photo"
 import { colors as c } from "@/components/shared/ui"
 import { initials } from "@/lib/payroll"
 
-export const red = "#ac241c"
-export const amber = "#a04f09"
+export const red = c.red
+export const amber = c.amber
 
 export function Avatar({
   name,
@@ -21,10 +21,7 @@ export function Avatar({
 }) {
   return (
     <View
-      style={[
-        p.circle,
-        { width: 44, height: 44, borderRadius: 12, overflow: "hidden" },
-      ]}
+      style={[p.circle, { width: 40, height: 40, overflow: "hidden" }]}
       accessibilityElementsHidden
       importantForAccessibility="no"
     >
@@ -70,7 +67,7 @@ export function PersonRow({
         {
           gap: 12,
           paddingVertical: 12,
-          borderBottomWidth: last ? 0 : 1,
+          borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth,
           borderColor: c.line,
           opacity: pressed ? 0.6 : 1,
         },
@@ -201,9 +198,7 @@ export function RowAction({
       style={({ pressed }) => [
         p.pill,
         {
-          minHeight: 40,
-          borderWidth: 1,
-          borderColor: c.line,
+          minHeight: 38,
           opacity: disabled ? 0.5 : pressed ? 0.6 : 1,
         },
       ]}
@@ -224,7 +219,7 @@ export function PeriodBadge({ period }: { period: PayPeriod }) {
           alignSelf: "flex-start",
           fontSize: 12,
           overflow: "hidden",
-          borderRadius: 9,
+          borderRadius: 8,
           paddingHorizontal: 8,
           paddingVertical: 3,
           color: monthly ? "#1d4f91" : c.ink,
@@ -246,7 +241,7 @@ export function Callout({
   title: string
   children?: ReactNode
 }) {
-  const [bg, fg] = tone === "red" ? ["#fcecea", red] : [c.mint, c.ink]
+  const [bg, fg] = tone === "red" ? [c.redSoft, red] : [c.mint, c.ink]
   return (
     <View style={{ backgroundColor: bg, borderRadius: 14, padding: 14 }}>
       <Text style={[a.copy, { color: c.muted }]}>
@@ -273,10 +268,10 @@ export function Big({ value, unit }: { value: string; unit?: string }) {
 
 export function Bar({ pct, color }: { pct: number; color: string }) {
   return (
-    <View style={{ height: 7, backgroundColor: c.soft, borderRadius: 8 }}>
+    <View style={{ height: 6, backgroundColor: c.soft, borderRadius: 8 }}>
       <View
         style={{
-          height: 7,
+          height: 6,
           borderRadius: 8,
           backgroundColor: color,
           width: `${Math.max(0, Math.min(100, pct))}%` as `${number}%`,

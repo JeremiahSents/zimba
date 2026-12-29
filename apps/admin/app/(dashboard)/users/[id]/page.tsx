@@ -31,6 +31,7 @@ import {
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { AccountRemovalPanel } from "@/components/account-removal-panel"
+import { BreadcrumbSetter } from "@/components/breadcrumb-context"
 import { AdminDashboardShell } from "@/components/dashboard-shell"
 import {
   PlatformRoleSelect,
@@ -96,6 +97,9 @@ export default async function UserDetailPage({
 
   return (
     <AdminDashboardShell>
+      <BreadcrumbSetter
+        items={[{ label: "Users", href: "/users" }, { label: u.name }]}
+      />
       {/* ── Top Navigation Bar ── */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
         <div className="flex items-center gap-3">
@@ -111,9 +115,7 @@ export default async function UserDetailPage({
           </Button>
           <div>
             <div className="flex items-center gap-2.5">
-              <h2 className="font-heading font-semibold text-xl tracking-tight">
-                {u.name}
-              </h2>
+              <h2 className="font-heading font-medium text-xl">{u.name}</h2>
               {u.deactivatedAt ? (
                 <Badge variant="destructive" className="text-xs">
                   Deactivated
@@ -124,8 +126,8 @@ export default async function UserDetailPage({
                   variant="outline"
                   className={
                     u.platformRole === "super_admin"
-                      ? "border-emerald-500/20 bg-emerald-500/15 text-emerald-700 text-xs capitalize"
-                      : "border-amber-500/20 bg-amber-500/15 text-amber-700 text-xs capitalize"
+                      ? "border-success/20 bg-success/10 text-success text-xs capitalize"
+                      : "border-warning/20 bg-warning/10 text-warning text-xs capitalize"
                   }
                 >
                   {u.platformRole.replace("_", " ")}
@@ -146,7 +148,7 @@ export default async function UserDetailPage({
       {/* ── User Profile Header Card ── */}
       <Card className="overflow-hidden border bg-gradient-to-r from-card via-card to-muted/20">
         <CardHeader className="pb-3">
-          <CardTitle className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+          <CardTitle className="font-medium text-muted-foreground text-xsr">
             User Profile
           </CardTitle>
         </CardHeader>
@@ -154,18 +156,18 @@ export default async function UserDetailPage({
           <div className="flex flex-wrap items-center gap-4 sm:gap-6">
             <Avatar className="size-16 border-2 border-primary/20 shadow-xs">
               {u.image ? <AvatarImage src={u.image} alt={u.name} /> : null}
-              <AvatarFallback className="bg-primary font-semibold text-primary-foreground text-xl">
+              <AvatarFallback className="bg-primary font-medium text-primary-foreground text-xl">
                 {getInitials(u.name)}
               </AvatarFallback>
             </Avatar>
 
             <div className="min-w-48 flex-1 space-y-1">
               <div className="flex items-center gap-2">
-                <h3 className="font-heading font-semibold text-xl leading-tight">
+                <h3 className="font-heading font-medium text-xl leading-tight">
                   {u.name}
                 </h3>
                 {u.emailVerified && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-600 text-xs">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 font-medium text-success text-xs">
                     <HugeiconsIcon
                       icon={CheckmarkCircle02Icon}
                       className="size-3.5"
@@ -204,7 +206,7 @@ export default async function UserDetailPage({
       <div className="grid gap-6 md:grid-cols-3">
         <Card className="md:col-span-2">
           <CardHeader className="pb-3">
-            <CardTitle className="font-semibold text-base">
+            <CardTitle className="font-medium text-base">
               Organization Memberships
             </CardTitle>
             <CardDescription>
@@ -233,7 +235,7 @@ export default async function UserDetailPage({
                 ) : (
                   u.memberships.map((mem) => (
                     <TableRow key={mem.organizationId}>
-                      <TableCell className="font-semibold text-foreground text-sm">
+                      <TableCell className="font-medium text-foreground text-sm">
                         {mem.organizationName}
                       </TableCell>
                       <TableCell>
@@ -242,8 +244,8 @@ export default async function UserDetailPage({
                           className={
                             mem.role.toLowerCase() === "owner" ||
                             mem.role.toLowerCase() === "admin"
-                              ? "border-emerald-500/20 bg-emerald-500/15 font-semibold text-emerald-700 text-xs capitalize dark:bg-emerald-500/10 dark:text-emerald-400"
-                              : "border-blue-500/20 bg-blue-500/15 font-medium text-blue-700 text-xs capitalize dark:bg-blue-500/10 dark:text-blue-400"
+                              ? "border-success/20 bg-success/10 font-medium text-success text-xs capitalize"
+                              : "border-info/20 bg-info/10 font-medium text-info text-xs capitalize"
                           }
                         >
                           {mem.role}
@@ -268,7 +270,7 @@ export default async function UserDetailPage({
         {/* ── Platform Access Actions ── */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 font-semibold text-base">
+            <CardTitle className="flex items-center gap-2 font-medium text-base">
               <HugeiconsIcon
                 icon={ShieldKeyIcon}
                 className="size-4 text-primary"

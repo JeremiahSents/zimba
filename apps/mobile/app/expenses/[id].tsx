@@ -57,8 +57,8 @@ export default function Expense() {
                 borderRadius: 16,
                 paddingHorizontal: 10,
                 paddingVertical: 5,
-                color: outstanding ? "#a04f09" : c.green,
-                backgroundColor: outstanding ? "#fcf3e5" : c.mint,
+                color: outstanding ? c.amber : c.green,
+                backgroundColor: outstanding ? c.amberSoft : c.mint,
               },
             ]}
           >
@@ -132,7 +132,7 @@ export default function Expense() {
               <Text
                 style={[
                   p.small,
-                  { color: "#ac241c", backgroundColor: "#fcecea", padding: 8 },
+                  { color: c.red, backgroundColor: c.redSoft, padding: 8 },
                 ]}
               >
                 PDF

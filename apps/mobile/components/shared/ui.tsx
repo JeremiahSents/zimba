@@ -16,12 +16,20 @@ import { useWorkspace } from "@/core/workspace/context"
 import { label } from "@/lib/format"
 
 export const colors = {
+  /** Reserved for the main action, progress and money that is settled. */
   green: "#007957",
-  mint: "#e7f5ef",
+  mint: "#e6f5ef",
   ink: "#10191b",
-  muted: "#54666b",
-  line: "#e1e8e7",
-  soft: "#f4f7f6",
+  muted: "#5f6d70",
+  line: "#e4e9e8",
+  /** Quiet fill: unselected pills, icon circles, tracks. */
+  soft: "#eff2f1",
+  /** The page behind white surfaces. */
+  canvas: "#f8faf9",
+  red: "#ac241c",
+  redSoft: "#fcecea",
+  amber: "#a04f09",
+  amberSoft: "#fcf3e5",
 }
 export const s = StyleSheet.create({
   page: { padding: 20, gap: 16, paddingBottom: 36 },
@@ -34,37 +42,45 @@ export const s = StyleSheet.create({
   },
   card: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
     borderColor: colors.line,
+    backgroundColor: "white",
     padding: 16,
     gap: 10,
   },
   title: {
-    fontSize: 28,
+    fontFamily: "Geist-SemiBold",
+    fontSize: 26,
+    lineHeight: 32,
     letterSpacing: -0.9,
-    fontWeight: "700",
     color: colors.ink,
   },
   heading: {
-    fontSize: 18,
-    fontWeight: "600",
+    fontFamily: "Geist-SemiBold",
+    fontSize: 17,
     color: colors.ink,
-    letterSpacing: -0.35,
+    letterSpacing: -0.4,
   },
-  body: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  note: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  body: { fontFamily: "Geist-SemiBold", fontSize: 15, color: colors.ink },
+  note: {
+    fontFamily: "Geist-Regular",
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.muted,
+  },
   link: {
-    color: colors.green,
-    fontWeight: "600",
-    fontSize: 15,
+    fontFamily: "Geist-SemiBold",
+    color: colors.muted,
+    fontSize: 14,
     paddingVertical: 12,
   },
   search: {
     backgroundColor: colors.soft,
     color: colors.ink,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    height: 48,
+    borderRadius: 24,
+    paddingHorizontal: 18,
+    height: 46,
+    fontFamily: "Geist-Regular",
     fontSize: 16,
   },
 })
@@ -190,14 +206,14 @@ export function Badge({ status }: { status: string }) {
   return (
     <Text
       style={{
+        fontFamily: "Geist-SemiBold",
         fontSize: 12,
-        fontWeight: "600",
-        borderRadius: 7,
+        borderRadius: 8,
         overflow: "hidden",
-        backgroundColor: waiting ? "#f4e9c9" : colors.mint,
-        color: waiting ? "#805912" : colors.green,
-        paddingHorizontal: 9,
-        paddingVertical: 5,
+        backgroundColor: waiting ? colors.amberSoft : colors.mint,
+        color: waiting ? colors.amber : colors.green,
+        paddingHorizontal: 8,
+        paddingVertical: 3,
       }}
     >
       {label(status)}

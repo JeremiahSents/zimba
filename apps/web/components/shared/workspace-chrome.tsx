@@ -1,6 +1,6 @@
 "use client"
 
-import { BellIcon, Settings02Icon } from "@hugeicons/core-free-icons"
+import { BellIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -11,16 +11,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@workspace/ui/components/sheet"
-import { SidebarInset } from "@workspace/ui/components/sidebar"
+import { SidebarInset, useSidebar } from "@workspace/ui/components/sidebar"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { type ReactNode, useEffect, useState } from "react"
-import {
-  buildWorkspaceHref,
-  dashboardNavigation,
-  getWorkspaceSlug,
-} from "@/components/shared/dashboard-navigation"
+import { dashboardNavigation } from "@/components/shared/dashboard-navigation"
 import { MobileDashboardNav } from "@/components/shared/mobile-dashboard-nav"
 import {
   DashboardSidebar,
@@ -47,11 +42,11 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
         gutter, rounded corners and shadow. A seam here would flatten the two
         surfaces back into one.
       */}
-      <SidebarInset className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
+      <SidebarInset className="flex min-w-0 flex-1 flex-col overflow-clip bg-background">
         <WorkspaceTopbar />
         {children}
         <footer
-          className={`mt-auto px-4 text-center text-[10px] text-muted-foreground sm:px-7 lg:px-10 ${focusedTask ? "py-4" : "pt-4 pb-[calc(var(--mobile-bottom-space)+2rem)] md:py-4"}`}
+          className={`mt-auto px-4 text-center text-muted-foreground text-xs sm:px-6 lg:px-8 ${focusedTask ? "py-4" : "pt-4 pb-[calc(var(--mobile-bottom-space)+2rem)] md:py-4"}`}
         >
           Built by Zimba Group Ltd.
         </footer>
@@ -108,7 +103,7 @@ function getPageTitle(pathname: string): string {
 
 function WorkspaceTopbar() {
   const pathname = usePathname()
-  const slug = getWorkspaceSlug(pathname) ?? ""
+  const { state } = useSidebar()
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const isMobile = useIsMobile()
 
@@ -125,15 +120,18 @@ function WorkspaceTopbar() {
   // and leaves "what is this" to the page's own h1. No bottom border — the
   // sheet's rounded edge is already the separator.
   return (
-    <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-3 bg-background px-4 py-2 sm:min-h-14 sm:px-7 sm:py-2.5 lg:px-10">
+    <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-2 sm:min-h-14 sm:px-6 lg:px-8">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          <DashboardSidebarToggle
-            aria-label="Toggle dashboard navigation"
-            className="-ml-1.5 hidden size-8 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground md:inline-flex [&_svg]:size-4"
-            icon="open"
-          />
-          <span className="truncate font-medium text-[13px] text-muted-foreground">
+          {/* The sidebar holds its own collapse button; this one brings it back. */}
+          {state === "collapsed" ? (
+            <DashboardSidebarToggle
+              aria-label="Open navigation"
+              className="-ml-1.5 hidden text-muted-foreground hover:text-foreground md:inline-flex"
+              icon="open"
+            />
+          ) : null}
+          <span className="truncate font-medium text-foreground text-sm tracking-[-0.01em]">
             {title}
           </span>
         </div>
@@ -145,16 +143,21 @@ function WorkspaceTopbar() {
             render={
               <Button
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
+                className="text-muted-foreground"
                 aria-label="View notifications"
               />
             }
           >
-            <HugeiconsIcon icon={BellIcon} strokeWidth={2} className="size-4" />
+            <HugeiconsIcon
+              icon={BellIcon}
+              strokeWidth={1.5}
+              className="size-4"
+            />
           </SheetTrigger>
           <SheetContent
             side={isMobile ? "bottom" : "right"}
-            className="max-h-[82dvh] gap-0 overflow-y-auto rounded-t-[28px] sm:max-h-none sm:max-w-md sm:rounded-none"
+            className="max-h-[82dvh] gap-0 overflow-y-auto rounded-t-3xl sm:max-h-none sm:max-w-md sm:rounded-none"
             overlayClassName="bg-black/35"
           >
             <SheetHeader className="border-b">
@@ -170,24 +173,6 @@ function WorkspaceTopbar() {
             </div>
           </SheetContent>
         </Sheet>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="hidden md:inline-flex"
-          nativeButton={false}
-          render={
-            <Link
-              href={buildWorkspaceHref(slug, "settings")}
-              aria-label="Open settings"
-            />
-          }
-        >
-          <HugeiconsIcon
-            icon={Settings02Icon}
-            strokeWidth={2}
-            className="size-4"
-          />
-        </Button>
       </div>
     </header>
   )

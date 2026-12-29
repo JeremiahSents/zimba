@@ -5,12 +5,12 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import {
   type ColumnDef,
   type ColumnFiltersState,
-  type SortingState,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
+  type SortingState,
   useReactTable,
 } from "@tanstack/react-table"
 import { Button } from "@workspace/ui/components/button"
@@ -86,14 +86,14 @@ export function TransfersTable({ data }: TransfersTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="font-semibold text-xs text-foreground tracking-tight hover:text-primary transition-colors cursor-pointer"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Organization
         </button>
       ),
       cell: ({ row }) => (
-        <span className="font-semibold text-foreground text-sm">
+        <span className="font-medium text-foreground text-sm">
           {row.original.organizationName}
         </span>
       ),
@@ -103,7 +103,7 @@ export function TransfersTable({ data }: TransfersTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="font-semibold text-xs text-foreground tracking-tight hover:text-primary transition-colors cursor-pointer"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           From User
@@ -125,7 +125,7 @@ export function TransfersTable({ data }: TransfersTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="font-semibold text-xs text-foreground tracking-tight hover:text-primary transition-colors cursor-pointer"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           To User
@@ -146,7 +146,7 @@ export function TransfersTable({ data }: TransfersTableProps) {
       accessorKey: "reason",
       header: "Reason",
       cell: ({ row }) => (
-        <span className="text-muted-foreground text-xs line-clamp-1">
+        <span className="line-clamp-1 text-muted-foreground text-xs">
           {row.original.reason || "—"}
         </span>
       ),
@@ -156,7 +156,7 @@ export function TransfersTable({ data }: TransfersTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="font-semibold text-xs text-foreground tracking-tight hover:text-primary transition-colors cursor-pointer"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Status
@@ -169,7 +169,7 @@ export function TransfersTable({ data }: TransfersTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="font-semibold text-xs text-foreground tracking-tight hover:text-primary transition-colors cursor-pointer"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Requested
@@ -183,13 +183,15 @@ export function TransfersTable({ data }: TransfersTableProps) {
     },
     {
       id: "actions",
-      header: () => <div className="text-right font-semibold text-xs">Action</div>,
+      header: () => (
+        <div className="text-right font-medium text-xs">Action</div>
+      ),
       cell: ({ row }) => (
         <div className="text-right">
           {row.original.status === "pending" ? (
             <TransferActions transferId={row.original.id} />
           ) : (
-            <span className="text-muted-foreground text-xs font-medium capitalize">
+            <span className="font-medium text-muted-foreground text-xs capitalize">
               {row.original.status}
             </span>
           )}
@@ -231,13 +233,13 @@ export function TransfersTable({ data }: TransfersTableProps) {
           <div className="relative min-w-48 max-w-sm flex-1">
             <HugeiconsIcon
               icon={Search01Icon}
-              className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               placeholder="Search transfers by org or user…"
               value={globalFilter ?? ""}
               onChange={(e) => setGlobalFilter(e.target.value)}
-              className="h-9 pl-9 rounded-xl"
+              className="h-9 rounded-xl pl-9"
             />
           </div>
           <Select
@@ -260,8 +262,9 @@ export function TransfersTable({ data }: TransfersTableProps) {
           </Select>
         </div>
 
-        <div className="text-muted-foreground text-xs font-medium">
-          Showing {table.getFilteredRowModel().rows.length} of {data.length} transfers
+        <div className="font-medium text-muted-foreground text-xs">
+          Showing {table.getFilteredRowModel().rows.length} of {data.length}{" "}
+          transfers
         </div>
       </div>
 
@@ -328,7 +331,7 @@ export function TransfersTable({ data }: TransfersTableProps) {
           >
             Previous
           </Button>
-          <span className="text-muted-foreground text-xs font-medium px-2">
+          <span className="px-2 font-medium text-muted-foreground text-xs">
             Page {table.getState().pagination.pageIndex + 1} of{" "}
             {table.getPageCount()}
           </span>

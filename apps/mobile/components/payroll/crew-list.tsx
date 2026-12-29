@@ -46,7 +46,7 @@ export function CrewList({ payroll }: { payroll: MobilePayroll }) {
   return groups.map(({ project, rows }) => (
     <View key={project.id}>
       <Heading title={`${project.name} · ${rows.length}`}>
-        <Text style={[a.label, { color: c.green }]}>
+        <Text style={a.label}>
           {compact(rows.reduce((s, r) => s + r.amount, 0))}
         </Text>
       </Heading>

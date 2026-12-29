@@ -3,7 +3,7 @@ import Invoice from "@hugeicons/core-free-icons/Invoice01Icon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
 import { router } from "expo-router"
 import { useMemo, useState } from "react"
-import { Pressable, ScrollView, Text, View } from "react-native"
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import { Attention } from "@/components/projects/attention"
 import { compact, Dashboard, Pills, p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
@@ -151,9 +151,7 @@ export default function Home() {
             ) : (
               <Text style={p.num}>0</Text>
             )}
-            <Text style={[p.small, { color: c.green }]}>
-              {outstanding} outstanding receipts
-            </Text>
+            <Text style={p.small}>{outstanding} outstanding receipts</Text>
           </View>
         </>
       }
@@ -181,10 +179,19 @@ export default function Home() {
       {!activity.length && (
         <Text style={a.copy}>No matching receipts yet.</Text>
       )}
-      {activity.map((e) => (
+      {activity.map((e, i) => (
         <Pressable
           key={e.id}
-          style={[p.row, { paddingVertical: 6 }]}
+          style={[
+            p.row,
+            {
+              gap: 12,
+              paddingVertical: 10,
+              borderBottomWidth:
+                i === activity.length - 1 ? 0 : StyleSheet.hairlineWidth,
+              borderColor: c.line,
+            },
+          ]}
           onPress={() => router.push(`/expenses/${e.id}`)}
         >
           <View style={p.circle}>
@@ -206,8 +213,8 @@ export default function Home() {
               style={[
                 p.small,
                 {
-                  color: e.paid >= e.amount ? c.green : "#a04f09",
-                  backgroundColor: e.paid >= e.amount ? c.mint : "#fcf3e5",
+                  color: e.paid >= e.amount ? c.green : c.amber,
+                  backgroundColor: e.paid >= e.amount ? c.mint : c.amberSoft,
                   paddingHorizontal: 7,
                   borderRadius: 8,
                 },

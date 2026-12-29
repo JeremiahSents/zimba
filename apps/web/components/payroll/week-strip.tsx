@@ -11,8 +11,8 @@ const weekday = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 })
 const dots = {
-  saved: "bg-emerald-500",
-  unsaved: "bg-amber-500",
+  saved: "bg-success",
+  unsaved: "bg-warning",
   empty: "bg-transparent",
 }
 
@@ -63,7 +63,7 @@ export function WeekStrip({
               <span className="text-muted-foreground">
                 {weekday.format(new Date(day))}
               </span>
-              <span className="font-semibold text-sm tabular-nums">
+              <span className="font-medium text-sm tabular-nums">
                 {Number(day.slice(8))}
               </span>
               <span className={cn("size-1.5 rounded-full", dots[dot])} />

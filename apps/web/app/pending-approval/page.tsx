@@ -134,7 +134,7 @@ export default async function PendingApprovalPage({
               </div>
             )}
             {submitted === "1" && (
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
+              <div className="rounded-lg border border-success/20 bg-success/10 p-4 text-success">
                 <p className="font-medium text-sm">Check your email</p>
                 <p className="mt-1 text-sm">
                   We sent a welcome message to{" "}

@@ -7,14 +7,9 @@ import { Toaster } from "@workspace/ui/components/sonner"
 import { TooltipProvider } from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
 import type { Metadata } from "next"
-import { Geist, Public_Sans } from "next/font/google"
+import { Geist } from "next/font/google"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ThemeShortcut } from "@/components/theme-shortcut"
-
-const publicSans = Public_Sans({
-  subsets: ["latin"],
-  variable: "--font-heading",
-})
 
 const geist = Geist({
   subsets: ["latin"],
@@ -35,11 +30,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn(
-        "min-h-full font-sans antialiased",
-        geist.variable,
-        publicSans.variable
-      )}
+      className={cn("min-h-full font-sans antialiased", geist.variable)}
     >
       <body className="min-h-dvh bg-background" suppressHydrationWarning>
         <ThemeProvider>

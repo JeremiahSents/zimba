@@ -63,7 +63,7 @@ export function ReceiptLineItems({
     <section className="overflow-hidden border-t pt-5">
       <h3 className="mb-4 font-medium text-base">Items purchased</h3>
       <div className="overflow-hidden rounded-xl border">
-        <div className="hidden grid-cols-[minmax(10rem,1.4fr)_minmax(9rem,1fr)_5rem_8rem_8rem_3rem] bg-muted/35 font-semibold text-[10px] text-muted-foreground uppercase tracking-wide md:grid">
+        <div className="hidden grid-cols-[minmax(10rem,1.4fr)_minmax(9rem,1fr)_5rem_8rem_8rem_3rem] bg-muted/35 font-medium text-muted-foreground text-xs md:grid">
           <div className="px-3 py-2.5">Item</div>
           <div className="border-l px-3 py-2.5">Category</div>
           <div className="border-l px-2 py-2.5 text-right">Qty</div>

@@ -115,14 +115,14 @@ export function DataTable<TData>({
   // and the padding that goes with it — is suppressed there to avoid nesting
   // one card inside another.
   const shell = hasMobileCards
-    ? "md:overflow-hidden md:rounded-2xl md:border md:bg-card md:shadow-[0_10px_30px_-26px_rgba(15,23,42,0.7)]"
-    : "overflow-hidden rounded-2xl border bg-card shadow-[0_10px_30px_-26px_rgba(15,23,42,0.7)]"
+    ? "md:overflow-hidden md:rounded-xl md:bg-card md:shadow-xs md:ring-1 md:ring-foreground/10"
+    : "overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10"
   const toolbarSpacing = hasMobileCards
-    ? "pb-3 md:border-b md:px-6 md:py-4"
-    : "border-b px-5 py-4 md:px-6"
+    ? "pb-3 md:border-border/60 md:border-b md:px-4 md:py-3"
+    : "border-border/60 border-b px-4 py-3"
   const footerSpacing = hasMobileCards
-    ? "pt-3 md:border-t md:px-6 md:py-3.5"
-    : "border-t px-5 py-3.5 md:px-6"
+    ? "pt-3 md:border-border/60 md:border-t md:px-4 md:py-2.5"
+    : "border-border/60 border-t px-4 py-2.5"
 
   return (
     <section className={cn("flex flex-col", shell, className)}>
@@ -135,7 +135,7 @@ export function DataTable<TData>({
           )}
         >
           {title ? (
-            <h2 className="font-heading font-medium text-base text-foreground leading-6 tracking-tight">
+            <h2 className="font-heading font-medium text-foreground text-sm leading-6">
               {title}
             </h2>
           ) : null}
@@ -153,7 +153,7 @@ export function DataTable<TData>({
                     onChange={(event) => search.onChange(event.target.value)}
                     placeholder={search.placeholder ?? "Search"}
                     aria-label={search.label ?? search.placeholder ?? "Search"}
-                    className="border-border bg-background pl-9"
+                    className="h-8 pl-9"
                   />
                 </div>
               ) : null}
@@ -170,7 +170,7 @@ export function DataTable<TData>({
           {rows.length > 0 ? (
             rows.map((row) => <div key={row.id}>{renderMobileRow(row)}</div>)
           ) : (
-            <div className="rounded-2xl border border-dashed p-8 text-center text-muted-foreground text-sm">
+            <div className="rounded-xl border border-dashed p-8 text-center text-muted-foreground text-sm">
               {emptyMessage}
             </div>
           )}
@@ -182,9 +182,7 @@ export function DataTable<TData>({
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="hover:bg-transparent">
-                {rowNumbers ? (
-                  <TableHead className="w-10 tabular-nums">#</TableHead>
-                ) : null}
+                {rowNumbers ? <TableHead className="w-10">#</TableHead> : null}
                 {headerGroup.headers.map((header) => {
                   const meta = header.column.columnDef.meta
                   const align = meta?.align ?? "left"
@@ -257,7 +255,7 @@ export function DataTable<TData>({
                   }
                 >
                   {rowNumbers ? (
-                    <TableCell className="w-10 tabular-nums">
+                    <TableCell className="w-10 text-muted-foreground tabular-nums">
                       {row.index + 1}
                     </TableCell>
                   ) : null}

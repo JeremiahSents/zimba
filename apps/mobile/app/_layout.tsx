@@ -14,8 +14,12 @@ export default function Layout() {
         <PayrollProvider>
           <Stack
             screenOptions={{
-              headerTintColor: colors.green,
-              headerTitleStyle: { color: colors.ink },
+              headerTintColor: colors.ink,
+              headerTitleStyle: {
+                color: colors.ink,
+                fontFamily: "Geist-SemiBold",
+                fontSize: 16,
+              },
               headerShadowVisible: false,
               contentStyle: { backgroundColor: "white" },
               freezeOnBlur: true,

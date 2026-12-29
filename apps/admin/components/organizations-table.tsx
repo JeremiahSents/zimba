@@ -84,14 +84,14 @@ export function OrganizationsTable({ data }: OrganizationsTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Organization
         </button>
       ),
       cell: ({ row }) => (
-        <span className="font-semibold text-foreground text-sm">
+        <span className="font-medium text-foreground text-sm">
           {row.original.name}
         </span>
       ),
@@ -101,7 +101,7 @@ export function OrganizationsTable({ data }: OrganizationsTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Status
@@ -114,7 +114,7 @@ export function OrganizationsTable({ data }: OrganizationsTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Users
@@ -131,7 +131,7 @@ export function OrganizationsTable({ data }: OrganizationsTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Projects
@@ -148,7 +148,7 @@ export function OrganizationsTable({ data }: OrganizationsTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Created
@@ -163,7 +163,7 @@ export function OrganizationsTable({ data }: OrganizationsTableProps) {
     {
       id: "actions",
       header: () => (
-        <div className="text-right font-semibold text-xs">Action</div>
+        <div className="text-right font-medium text-xs">Action</div>
       ),
       cell: ({ row }) => (
         <div className="text-right">

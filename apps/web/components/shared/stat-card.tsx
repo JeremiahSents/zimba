@@ -12,25 +12,27 @@ export function StatCard({
   label: string
   value: string
   detail?: string
-  icon: IconSvgElement
+  icon?: IconSvgElement
   className?: string
 }) {
   return (
     <Card className={cn("gap-0 py-0", className)}>
       <div className="p-4">
-        <div className="flex items-center justify-between gap-3">
-          <p className="font-medium text-muted-foreground text-xs">{label}</p>
-          <HugeiconsIcon
-            icon={icon}
-            strokeWidth={1.7}
-            className="size-4 shrink-0 text-primary"
-          />
+        <div className="flex items-center gap-1.5 text-muted-foreground">
+          {icon ? (
+            <HugeiconsIcon
+              icon={icon}
+              strokeWidth={1.5}
+              className="size-3.5 shrink-0"
+            />
+          ) : null}
+          <p className="truncate text-xs">{label}</p>
         </div>
-        <p className="mt-2 break-words font-heading font-semibold text-lg tracking-tight sm:text-xl">
+        <p className="mt-2 break-words font-heading text-xl tabular-nums leading-7 tracking-[-0.03em] tracking-[-0.03em] sm:text-2xl sm:leading-8">
           {value}
         </p>
         {detail && (
-          <p className="mt-1 text-muted-foreground text-xs">{detail}</p>
+          <p className="mt-0.5 text-muted-foreground text-xs">{detail}</p>
         )}
       </div>
     </Card>

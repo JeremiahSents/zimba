@@ -84,7 +84,7 @@ export function AccountRemovalPanel({
   return (
     <Card className="border-destructive/30">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-semibold text-base">
+        <CardTitle className="flex items-center gap-2 font-medium text-base">
           <HugeiconsIcon
             icon={ShieldKeyIcon}
             className="size-4 text-destructive"
@@ -105,7 +105,7 @@ export function AccountRemovalPanel({
           ) : (
             <Badge
               variant="outline"
-              className="border-emerald-500/20 bg-emerald-500/15 text-emerald-700 text-xs"
+              className="border-success/20 bg-success/10 text-success text-xs"
             >
               Active
             </Badge>
@@ -170,8 +170,8 @@ export function AccountRemovalPanel({
 
         <div className="space-y-3 border-t pt-4">
           {blockers.length ? (
-            <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
-              <p className="flex items-center gap-1.5 font-medium text-amber-800 text-xs dark:text-amber-400">
+            <div className="space-y-2 rounded-lg border border-warning/20 bg-warning/10 p-3">
+              <p className="flex items-center gap-1.5 font-medium text-warning text-xs">
                 <HugeiconsIcon icon={Alert01Icon} className="size-3.5" />
                 Cannot be deleted yet
               </p>

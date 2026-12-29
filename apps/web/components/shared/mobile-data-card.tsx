@@ -21,14 +21,14 @@ export function MobileDataCard({
   return (
     <article
       className={cn(
-        "overflow-hidden rounded-2xl border bg-card shadow-[0_10px_30px_-26px_rgba(15,23,42,0.7)]",
+        "overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10",
         className
       )}
     >
       <div className="flex items-start gap-3 p-4">
         <div className="min-w-0 flex-1">
           {eyebrow ? (
-            <div className="mb-1 font-bold text-[10px] text-muted-foreground uppercase tracking-[0.08em]">
+            <div className="mb-1 font-medium text-muted-foreground text-xs">
               {eyebrow}
             </div>
           ) : null}
@@ -38,13 +38,15 @@ export function MobileDataCard({
           {status ? <div className="mt-2">{status}</div> : null}
         </div>
         {value ? (
-          <div className="shrink-0 text-right font-heading font-semibold text-sm tabular-nums">
+          <div className="shrink-0 text-right font-heading font-medium text-sm tabular-nums">
             {value}
           </div>
         ) : null}
         {actions}
       </div>
-      {children ? <div className="border-t px-4 py-3">{children}</div> : null}
+      {children ? (
+        <div className="border-border/60 border-t px-4 py-3">{children}</div>
+      ) : null}
     </article>
   )
 }
@@ -58,9 +60,7 @@ export function MobileDataMeta({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="font-bold text-[10px] text-muted-foreground uppercase tracking-[0.08em]">
-        {label}
-      </dt>
+      <dt className="font-medium text-muted-foreground text-xs">{label}</dt>
       <dd className="mt-1 break-words text-foreground text-xs">{children}</dd>
     </div>
   )

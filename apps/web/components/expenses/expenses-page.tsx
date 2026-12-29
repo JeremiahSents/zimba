@@ -1,13 +1,8 @@
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card"
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 
 import { DashboardShell } from "@/components/shared/dashboard-shell"
 import { ExpenseTable } from "@/components/shared/expense-table"
+import { StatCard } from "@/components/shared/stat-card"
 import { formatCurrency } from "@/lib/format"
 import type { DashboardOverviewData } from "@/lib/types"
 
@@ -33,9 +28,9 @@ export function ExpensesPage({ data }: { data: DashboardOverviewData }) {
 
   return (
     <DashboardShell>
-      <div className="min-w-0 pb-2">
+      <div className="min-w-0">
         <Tabs defaultValue={expenseFilters[0]} className="min-w-0">
-          <div className="overflow-x-auto pb-2">
+          <div className="overflow-x-auto">
             <TabsList className="min-w-max">
               {expenseFilters.map((filter) => (
                 <TabsTrigger key={filter} value={filter}>
@@ -46,20 +41,18 @@ export function ExpensesPage({ data }: { data: DashboardOverviewData }) {
           </div>
         </Tabs>
       </div>
-      <div className="mb-2 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <div className="col-span-2 lg:col-span-1">
-          <ExpenseMetric
-            detail="Current period"
-            label="This month"
-            value={formatCurrency(totalSpent)}
-          />
-        </div>
-        <ExpenseMetric
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 [&>*:first-child]:col-span-2 md:[&>*:first-child]:col-span-1">
+        <StatCard
+          detail="Current period"
+          label="This month"
+          value={formatCurrency(totalSpent)}
+        />
+        <StatCard
           detail="Needs attention"
           label="Pending approval"
           value={formatCurrency(outstanding)}
         />
-        <ExpenseMetric
+        <StatCard
           detail="Largest logged item"
           label="Largest item"
           value={formatCurrency(largestExpense)}
@@ -67,31 +60,5 @@ export function ExpensesPage({ data }: { data: DashboardOverviewData }) {
       </div>
       <ExpenseTable expenses={data.expenses} title="Recent expenses" />
     </DashboardShell>
-  )
-}
-
-function ExpenseMetric({
-  detail,
-  label,
-  value,
-}: {
-  detail: string
-  label: string
-  value: string
-}) {
-  return (
-    <Card tone="keylime">
-      <CardHeader className="pb-2">
-        <CardTitle className="font-medium text-muted-foreground text-xs">
-          {label}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="font-heading font-semibold text-base text-primary">
-          {value}
-        </div>
-        <p className="mt-1 text-[10px] text-muted-foreground">{detail}</p>
-      </CardContent>
-    </Card>
   )
 }

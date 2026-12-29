@@ -23,10 +23,10 @@ import {
 } from "@/components/admin-navigation"
 
 const dockItemClassName =
-  "group/nav-item relative flex min-h-11 min-w-0 items-center justify-center rounded-2xl px-1 font-medium text-[9px] text-muted-foreground outline-none transition-[background-color,color,transform] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring/45 active:scale-[0.97] data-[active=true]:bg-success/10 data-[active=true]:text-success min-[360px]:text-[10px]"
+  "group/nav-item relative flex min-h-11 min-w-0 items-center justify-center rounded-2xl px-1 font-medium text-[11px] text-muted-foreground outline-none transition-[background-color,color,transform] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring/45 active:scale-[0.97] data-[active=true]:bg-muted data-[active=true]:text-foreground"
 
 const dockIconClassName =
-  "grid size-7 shrink-0 -translate-y-1.5 place-items-center rounded-full transition-[color,background-color] duration-150 ease-out group-data-[active=true]/nav-item:bg-primary group-data-[active=true]/nav-item:text-white motion-reduce:transition-none"
+  "grid size-7 shrink-0 -translate-y-1.5 place-items-center rounded-full transition-[color,background-color] duration-150 ease-out motion-reduce:transition-none"
 
 const dockLabelClassName =
   "pointer-events-none absolute inset-x-1 bottom-1.5 truncate text-center leading-none"
@@ -39,7 +39,7 @@ export function MobileAdminNav() {
   return (
     <nav
       aria-label="Admin navigation"
-      className="fixed right-2 bottom-[var(--navbar-offset)] left-2 z-40 mx-auto h-[var(--navbar-height)] max-w-[440px] rounded-[22px] border border-white/80 bg-background p-2 shadow-[0_18px_45px_-20px_rgba(15,23,42,0.42),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-[22px] backdrop-saturate-150 sm:right-3 sm:left-3 md:hidden"
+      className="fixed right-2 bottom-[var(--navbar-offset)] left-2 z-40 mx-auto h-[var(--navbar-height)] max-w-[440px] rounded-[22px] bg-card/95 p-2 shadow-lg ring-1 ring-foreground/10 backdrop-blur-xl sm:right-3 sm:left-3 md:hidden"
     >
       <div className="grid h-full grid-cols-5 gap-1">
         {dockPrimaryNavigation.map((item) => {
@@ -98,7 +98,7 @@ export function MobileAdminNav() {
             <div className="flex flex-col gap-5 px-6">
               {dockMoreGroups.map((group) => (
                 <div key={group.label}>
-                  <h3 className="px-1 pb-2 font-semibold text-[11px] text-muted-foreground uppercase tracking-wide">
+                  <h3 className="px-1 pb-2 font-medium text-[11px] text-muted-foreground">
                     {group.label}
                   </h3>
                   <div className="grid grid-cols-2 gap-2">
@@ -145,7 +145,7 @@ function MoreNavTile({
           className="size-4"
         />
       </span>
-      <span className="min-w-0 truncate font-medium text-[13px] text-foreground group-data-[active=true]/tile:text-primary">
+      <span className="min-w-0 truncate font-medium text-foreground text-sm group-data-[active=true]/tile:text-primary">
         {item.name}
       </span>
     </Link>

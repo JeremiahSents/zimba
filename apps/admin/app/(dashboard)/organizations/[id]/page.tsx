@@ -123,31 +123,31 @@ export default async function OrganizationDetailPage({
           <TabsList className="w-fit justify-start overflow-x-auto rounded-xl bg-muted/50 p-1">
             <TabsTrigger
               value="overview"
-              className="rounded-lg font-semibold text-xs"
+              className="rounded-lg font-medium text-xs"
             >
               Overview
             </TabsTrigger>
             <TabsTrigger
               value="projects"
-              className="rounded-lg font-semibold text-xs"
+              className="rounded-lg font-medium text-xs"
             >
               Projects ({projects.length})
             </TabsTrigger>
             <TabsTrigger
               value="suppliers"
-              className="rounded-lg font-semibold text-xs"
+              className="rounded-lg font-medium text-xs"
             >
               Suppliers ({suppliers.length})
             </TabsTrigger>
             <TabsTrigger
               value="team"
-              className="rounded-lg font-semibold text-xs"
+              className="rounded-lg font-medium text-xs"
             >
               Team ({org.members.length})
             </TabsTrigger>
             <TabsTrigger
               value="billing"
-              className="rounded-lg font-semibold text-xs"
+              className="rounded-lg font-medium text-xs"
             >
               Billing
             </TabsTrigger>

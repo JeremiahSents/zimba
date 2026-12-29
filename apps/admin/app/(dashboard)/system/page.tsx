@@ -5,6 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
+import { BreadcrumbSetter } from "@/components/breadcrumb-context"
 import { AdminDashboardShell } from "@/components/dashboard-shell"
 import { getSystemHealth, getSystemMetrics } from "@/core/system/service"
 
@@ -27,10 +28,10 @@ export default async function SystemPage() {
 
   const statusBadgeClass = (status: string) => {
     if (status === "operational")
-      return "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 border-emerald-500/20"
+      return "bg-success/10 text-success hover:bg-success/15 border-success/20"
     if (status === "degraded")
-      return "bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 border-amber-500/20"
-    return "bg-red-500/15 text-red-700 hover:bg-red-500/25 border-red-500/20"
+      return "bg-warning/10 text-warning hover:bg-warning/15 border-warning/20"
+    return "bg-destructive/10 text-destructive hover:bg-destructive/15 border-destructive/20"
   }
 
   return (
@@ -38,6 +39,7 @@ export default async function SystemPage() {
       title="System"
       description="Monitor platform infrastructure and operational metrics."
     >
+      <BreadcrumbSetter items={[{ label: "System" }]} />
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">

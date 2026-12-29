@@ -96,7 +96,7 @@ export function LoginForm({
             </div>
             <span className="sr-only">Zimba</span>
           </Link>
-          <h1 className="font-bold text-xl">Welcome to Zimba Admin</h1>
+          <h1 className="font-medium text-xl">Welcome to Zimba Admin</h1>
           <FieldDescription>
             Sign in with your email or continue with Google.
           </FieldDescription>
@@ -152,7 +152,7 @@ export function LoginForm({
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t" />
               </div>
-              <div className="relative flex justify-center text-xs uppercase">
+              <div className="relative flex justify-center text-xs">
                 <span className="bg-background px-2 text-muted-foreground">
                   or
                 </span>

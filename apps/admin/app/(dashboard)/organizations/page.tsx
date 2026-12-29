@@ -44,7 +44,6 @@ export default async function OrganizationsPage() {
           <StatCard
             title="Total Organizations"
             value={stats.totalOrganizations}
-            accent="blue"
             icon={
               <HugeiconsIcon
                 icon={Building03Icon}
@@ -56,7 +55,6 @@ export default async function OrganizationsPage() {
           <StatCard
             title="Active Organizations"
             value={stats.activeOrganizations}
-            accent="emerald"
             icon={
               <HugeiconsIcon
                 icon={CheckmarkCircle02Icon}
@@ -69,7 +67,6 @@ export default async function OrganizationsPage() {
           <StatCard
             title="Suspended / Attention"
             value={stats.suspendedOrganizations}
-            accent={stats.suspendedOrganizations > 0 ? "rose" : "default"}
             icon={
               <HugeiconsIcon
                 icon={AlertCircleIcon}

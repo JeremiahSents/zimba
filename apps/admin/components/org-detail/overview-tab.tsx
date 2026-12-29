@@ -1,19 +1,19 @@
-import type {
-  AdminOrgAnalyticsDto,
-  AdminProjectSummaryDto,
-  AdminSupplierWithStatsDto,
-} from "@workspace/api"
-import { HugeiconsIcon } from "@hugeicons/react"
 import {
   BanknoteIcon,
   FactoryIcon,
   Invoice01Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
-import { StatCard } from "@/components/stat-card"
+import { HugeiconsIcon } from "@hugeicons/react"
+import type {
+  AdminOrgAnalyticsDto,
+  AdminProjectSummaryDto,
+  AdminSupplierWithStatsDto,
+} from "@workspace/api"
 import { RecentExpensesTable } from "@/components/org-detail/recent-expenses-table"
 import { SpendBarChart } from "@/components/org-detail/spend-bar-chart"
 import { UtilizationAreaChart } from "@/components/org-detail/utilization-area-chart"
+import { StatCard } from "@/components/stat-card"
 import { formatCompactCurrency } from "@/lib/format-currency"
 
 type OrgStats = {
@@ -111,7 +111,7 @@ export function OrgDetailOverviewTab({
     <div className="mt-4 flex flex-col gap-4">
       {/* ── Analytics header ── */}
       <section>
-        <p className="mb-2 font-semibold text-[10px] text-primary uppercase tracking-[0.16em]">
+        <p className="mb-2 font-medium text-primary text-xs">
           Organization analytics
         </p>
       </section>

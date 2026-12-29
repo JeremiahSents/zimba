@@ -92,7 +92,7 @@ export default async function BillingPage() {
                           billingInterval: org.billingInterval,
                         })
                       ) : (
-                        <span className="text-amber-700 dark:text-amber-400">
+                        <span className="text-warning">
                           No plan, not billed
                         </span>
                       )}

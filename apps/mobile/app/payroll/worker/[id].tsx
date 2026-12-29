@@ -21,7 +21,12 @@ import {
   PersonRow,
   RowAction,
 } from "@/components/payroll/ui"
-import { compact, Dashboard, p } from "@/components/projects/project"
+import {
+  BackButton,
+  compact,
+  Dashboard,
+  p,
+} from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { colors as c, Missing } from "@/components/shared/ui"
 import { savePayroll } from "@/core/auth/client"
@@ -62,13 +67,7 @@ export default function WorkerDetail() {
       header={
         <>
           <View style={p.between}>
-            <Text
-              accessibilityRole="button"
-              style={p.link}
-              onPress={() => router.back()}
-            >
-              ‹ Back
-            </Text>
+            <BackButton onPress={() => router.back()} />
             {data.canRecordExpenses && !worker.archived && (
               <Text
                 accessibilityRole="button"
@@ -217,7 +216,7 @@ export default function WorkerDetail() {
       {data.canRecordExpenses && !worker.archived && (
         <Text
           accessibilityRole="button"
-          style={[p.link, { color: "#ac241c", marginTop: 16 }]}
+          style={[p.link, { color: c.red, marginTop: 16 }]}
           disabled={busy}
           onPress={() =>
             Alert.alert(

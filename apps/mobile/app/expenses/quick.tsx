@@ -133,9 +133,7 @@ export default function QuickExpense() {
                   p.pill,
                   {
                     maxWidth: 220,
-                    backgroundColor: on ? c.ink : "transparent",
-                    borderColor: on ? c.ink : c.line,
-                    borderWidth: 1,
+                    backgroundColor: on ? c.ink : c.soft,
                   },
                 ]}
               >

@@ -1,3 +1,5 @@
+import Arrow from "@hugeicons/core-free-icons/ArrowLeft01Icon"
+import { HugeiconsIcon } from "@hugeicons/react-native"
 import type { MobileWorkspace } from "@workspace/api/schemas"
 import { router } from "expo-router"
 import type { ReactElement, ReactNode } from "react"
@@ -34,8 +36,18 @@ export const p = StyleSheet.create({
     color: c.muted,
   },
   // Inline beside a large figure: no lineHeight, which Android would apply to the whole line.
-  unit: { fontFamily: "Geist-Regular", fontSize: 12, color: c.muted },
-  unitCopy: { fontFamily: "Geist-Regular", fontSize: 15, color: c.muted },
+  unit: {
+    fontFamily: "Geist-Regular",
+    fontSize: 13,
+    letterSpacing: 0,
+    color: c.muted,
+  },
+  unitCopy: {
+    fontFamily: "Geist-Regular",
+    fontSize: 15,
+    letterSpacing: 0,
+    color: c.muted,
+  },
   title: {
     fontFamily: "Geist-SemiBold",
     fontSize: 22,
@@ -43,16 +55,16 @@ export const p = StyleSheet.create({
     color: c.ink,
   },
   num: {
-    fontSize: 35,
-    fontFamily: "Geist-Bold",
-    letterSpacing: -1.6,
+    fontSize: 32,
+    fontFamily: "Geist-SemiBold",
+    letterSpacing: -1.4,
     fontVariant: ["tabular-nums"],
     color: c.ink,
   },
-  link: { ...a.label, color: c.green, fontSize: 13, paddingVertical: 8 },
+  link: { ...a.label, color: c.muted, fontSize: 13, paddingVertical: 8 },
   rule: {
-    paddingVertical: 16,
-    borderBottomWidth: 1,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: c.line,
     gap: 8,
   },
@@ -64,7 +76,7 @@ export const p = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: 6,
-    backgroundColor: "white",
+    backgroundColor: c.soft,
   },
   panel: {
     backgroundColor: "white",
@@ -94,9 +106,9 @@ export function health({ budget, spent }: Pick<Project, "budget" | "spent">) {
   const pct = budget ? (100 * spent) / budget : spent ? 101 : 0
   const [name, color, bg] =
     pct > 100
-      ? ["Over budget", "#ac241c", "#fcecea"]
+      ? ["Over budget", c.red, c.redSoft]
       : pct >= 80
-        ? ["Near limit", "#a04f09", "#fcf3e5"]
+        ? ["Near limit", c.amber, c.amberSoft]
         : pct < 10
           ? ["Started", c.muted, c.soft]
           : ["On track", c.green, c.mint]
@@ -105,10 +117,10 @@ export function health({ budget, spent }: Pick<Project, "budget" | "spent">) {
 export function Meter({ item }: { item: Pick<Project, "budget" | "spent"> }) {
   const { pct, color } = health(item)
   return (
-    <View style={{ height: 7, backgroundColor: c.soft, borderRadius: 8 }}>
+    <View style={{ height: 6, backgroundColor: c.soft, borderRadius: 8 }}>
       <View
         style={{
-          height: 7,
+          height: 6,
           borderRadius: 8,
           backgroundColor: color,
           width: `${Math.max(0, Math.min(100, pct))}%` as `${number}%`,
@@ -131,12 +143,13 @@ export function ProjectCard({ project: q }: { project: Project }) {
           style={[
             a.label,
             {
-              fontSize: 11,
+              fontSize: 12,
               color: h.color,
               backgroundColor: h.bg,
-              paddingVertical: 4,
+              paddingVertical: 3,
               paddingHorizontal: 8,
-              borderRadius: 16,
+              borderRadius: 8,
+              overflow: "hidden",
             },
           ]}
         >
@@ -157,11 +170,32 @@ export function ProjectCard({ project: q }: { project: Project }) {
     </Pressable>
   )
 }
+export function BackButton({
+  onPress,
+  disabled = false,
+}: {
+  onPress: () => void
+  disabled?: boolean
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      hitSlop={4}
+      onPress={onPress}
+      style={p.circle}
+    >
+      <HugeiconsIcon icon={Arrow} size={22} color={c.ink} />
+    </Pressable>
+  )
+}
 function DashboardFrame({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView
       edges={["top", "left", "right"]}
-      style={{ flex: 1, backgroundColor: c.soft }}
+      style={{ flex: 1, backgroundColor: c.canvas }}
     >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -274,14 +308,7 @@ export function Pills({
           accessibilityRole="button"
           accessibilityState={{ selected: n === value }}
           onPress={() => change(n)}
-          style={[
-            p.pill,
-            {
-              backgroundColor: n === value ? c.ink : "transparent",
-              borderColor: n === value ? c.ink : c.line,
-              borderWidth: 1,
-            },
-          ]}
+          style={[p.pill, n === value && { backgroundColor: c.ink }]}
         >
           <Text
             style={[

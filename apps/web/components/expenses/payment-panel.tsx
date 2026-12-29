@@ -87,9 +87,9 @@ export function PaymentPanel({
         </div>
         <div className="grid gap-2">
           <Label>Status</Label>
-          <div className="flex h-10 items-center rounded-[10px] border bg-muted/20 px-3">
+          <div className="flex h-10 items-center rounded-lg border bg-muted/20 px-3">
             <span
-              className={`inline-flex rounded-full border px-2.5 py-1 font-semibold text-xs ${paymentStatusClass}`}
+              className={`inline-flex rounded-full border px-2.5 py-1 font-medium text-xs ${paymentStatusClass}`}
             >
               {paymentStatus}
             </span>

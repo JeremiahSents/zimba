@@ -38,7 +38,7 @@ export function UploadZone({ files, onFiles, onRemove }: UploadZoneProps) {
               strokeWidth={1.8}
               className="mb-2 size-6 text-primary"
             />
-            <p className="font-semibold text-sm">Drag and drop files here</p>
+            <p className="font-medium text-sm">Drag and drop files here</p>
             <p className="mt-1 text-muted-foreground text-xs">
               Images, PDF, Word, and spreadsheet files
             </p>
@@ -57,7 +57,7 @@ export function UploadZone({ files, onFiles, onRemove }: UploadZoneProps) {
                     className="size-11 shrink-0 rounded-md object-cover"
                   />
                 ) : (
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-primary/10 font-semibold text-primary">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-primary/10 font-medium text-primary">
                     DOC
                   </span>
                 )}
@@ -65,14 +65,14 @@ export function UploadZone({ files, onFiles, onRemove }: UploadZoneProps) {
                   <span className="block truncate font-medium">
                     {file.name}
                   </span>
-                  <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                  <span className="mt-0.5 block text-muted-foreground text-xs">
                     {file.type.startsWith("image/") ? "Image" : "Document"} ·{" "}
                     {(file.size / 1024 / 1024).toFixed(1)} MB
                   </span>
                 </span>
                 <button
                   type="button"
-                  className="shrink-0 rounded px-1.5 py-0.5 text-[10px] text-destructive opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
+                  className="shrink-0 rounded px-1.5 py-0.5 text-destructive text-xs opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
                   onClick={(event) => {
                     event.stopPropagation()
                     onRemove(index)

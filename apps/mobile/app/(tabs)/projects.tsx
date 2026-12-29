@@ -143,7 +143,7 @@ export default function Projects() {
               </Text>
             ))}
             {needs > 0 && (
-              <Text style={[p.small, { color: "#ac241c" }]}>
+              <Text style={[p.small, { color: c.red }]}>
                 ⓘ {needs} {needs === 1 ? "project needs" : "projects need"}{" "}
                 attention
               </Text>

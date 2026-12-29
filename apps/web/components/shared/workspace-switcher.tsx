@@ -53,8 +53,8 @@ export function WorkspaceSwitcher() {
           aria-label={`Switch workspace. Current workspace ${label}`}
           className={
             collapsed
-              ? "group mx-auto grid size-10 cursor-pointer place-items-center rounded-lg outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-              : "group flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg p-1.5 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              ? "group mx-auto grid size-8 cursor-pointer place-items-center rounded-md outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              : "group flex h-8 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           }
         >
           <BrandMark />
@@ -62,7 +62,7 @@ export function WorkspaceSwitcher() {
             <>
               <span
                 title={label}
-                className="min-w-0 flex-1 truncate font-heading font-medium text-[17px] text-sidebar-foreground tracking-tight"
+                className="min-w-0 flex-1 truncate font-medium text-sidebar-foreground text-sm tracking-[-0.01em]"
               >
                 {label}
               </span>
@@ -70,8 +70,8 @@ export function WorkspaceSwitcher() {
                   between peers, it does not expand a section. */}
               <HugeiconsIcon
                 icon={UnfoldMoreIcon}
-                strokeWidth={2}
-                className="size-4 shrink-0 text-sidebar-foreground/50 transition-colors group-hover:text-sidebar-foreground/80"
+                strokeWidth={1.5}
+                className="size-4 shrink-0 text-sidebar-foreground/45 transition-colors group-hover:text-sidebar-foreground/80"
               />
             </>
           )}
@@ -84,8 +84,8 @@ export function WorkspaceSwitcher() {
             sideOffset={6}
             className="isolate z-50 outline-none"
           >
-            <Menu.Popup className="max-h-[min(28rem,var(--available-height))] w-64 origin-(--transform-origin) overflow-y-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none transition data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0">
-              <p className="px-2.5 pt-1.5 pb-1 font-medium text-[10px] text-muted-foreground uppercase tracking-wide">
+            <Menu.Popup className="max-h-[min(28rem,var(--available-height))] w-64 origin-(--transform-origin) overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-lg outline-none ring-1 ring-foreground/10 transition data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0">
+              <p className="px-2 pt-1.5 pb-1 text-muted-foreground text-xs">
                 Workspaces
               </p>
               {workspaces.map((workspace) => (
@@ -101,7 +101,7 @@ export function WorkspaceSwitcher() {
                   <div className="my-1 h-px bg-border" />
                   <Menu.Item
                     onClick={() => setCreateOpen(true)}
-                    className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-xs outline-none transition-colors hover:bg-accent data-highlighted:bg-accent"
+                    className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent data-highlighted:bg-accent"
                   >
                     <HugeiconsIcon
                       icon={Add01Icon}
@@ -137,22 +137,22 @@ function WorkspaceOption({
       // workspace: ids are per-workspace, so /a/projects/123 has no counterpart
       // under /b and would 404.
       onClick={() => router.push(`/${workspace.slug}/home`)}
-      className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 outline-none transition-colors hover:bg-accent data-highlighted:bg-accent"
+      className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 outline-none transition-colors hover:bg-accent data-highlighted:bg-accent"
     >
       <WorkspaceMark name={workspace.organizationName} size="sm" />
       <span className="min-w-0 flex-1">
         <span
           title={workspace.organizationName}
-          className="block truncate font-medium text-xs"
+          className="block truncate font-medium text-sm"
         >
           {workspace.organizationName}
         </span>
-        <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">
+        <span className="block truncate text-muted-foreground text-xs">
           {formatRole(workspace.role)}
         </span>
       </span>
       {workspace.viaGrant ? (
-        <Badge variant="outline" className="shrink-0 px-1.5 text-[9px]">
+        <Badge variant="outline" className="shrink-0 px-1.5">
           Grant
         </Badge>
       ) : null}
@@ -200,8 +200,8 @@ function WorkspaceMark({
   return (
     <span
       aria-hidden
-      className={`grid shrink-0 place-items-center rounded-md bg-primary/10 font-semibold text-primary ${
-        size === "sm" ? "size-6 text-[10px]" : "size-7 text-xs"
+      className={`grid shrink-0 place-items-center rounded-md bg-primary/10 font-medium text-primary ${
+        size === "sm" ? "size-6 text-xs" : "size-7 text-xs"
       }`}
     >
       {initial}

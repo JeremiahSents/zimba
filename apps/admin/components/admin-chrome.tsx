@@ -1,11 +1,7 @@
 "use client"
 
 import { Menu } from "@base-ui/react/menu"
-import {
-  LayoutAlignRightIcon,
-  Logout03Icon,
-  Settings02Icon,
-} from "@hugeicons/core-free-icons"
+import { LayoutAlignRightIcon, Logout03Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Avatar,
@@ -18,15 +14,14 @@ import {
   SidebarProvider,
   useSidebar,
 } from "@workspace/ui/components/sidebar"
-import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { type ReactNode } from "react"
-import { AdminBreadcrumbs, BreadcrumbProvider } from "@/components/breadcrumb-context"
-import { MobileAdminNav } from "@/components/mobile-admin-nav"
+import type { ReactNode } from "react"
 import {
-  type AdminSidebarUser,
-  SuperAdminSidebar,
-} from "@/components/sidebar"
+  AdminBreadcrumbs,
+  BreadcrumbProvider,
+} from "@/components/breadcrumb-context"
+import { MobileAdminNav } from "@/components/mobile-admin-nav"
+import { type AdminSidebarUser, SuperAdminSidebar } from "@/components/sidebar"
 import { authClient } from "@/lib/auth-client"
 
 /**
@@ -52,7 +47,7 @@ export function AdminChrome({
       <SidebarProvider defaultOpen={defaultOpen}>
         <BreadcrumbProvider>
           <SuperAdminSidebar user={user} />
-          <SidebarInset className="flex w-full min-w-0 flex-col overflow-hidden bg-background pb-[calc(var(--mobile-bottom-space)+1rem)] md:pb-0">
+          <SidebarInset className="flex w-full min-w-0 flex-col overflow-clip bg-background pb-[calc(var(--mobile-bottom-space)+1rem)] md:pb-0">
             <AdminTopbar userName={user.name} userImage={user.image} />
             {children}
           </SidebarInset>
@@ -110,7 +105,7 @@ function AdminTopbar({
   userName: string
   userImage: string | null
 }) {
-  const { toggleSidebar } = useSidebar()
+  const { state, toggleSidebar } = useSidebar()
   const router = useRouter()
   const pathname = usePathname()
   const initials = getInitials(userName)
@@ -123,40 +118,29 @@ function AdminTopbar({
   }
 
   return (
-    <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-3 bg-background px-4 py-2 sm:min-h-14 sm:px-7 sm:py-2.5 lg:px-10">
+    <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-2 sm:min-h-14 sm:px-6 lg:px-8">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={toggleSidebar}
-            aria-label="Toggle dashboard navigation"
-            className="-ml-1 hidden size-8 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground md:inline-flex [&_svg]:size-4"
-          >
-            <HugeiconsIcon icon={LayoutAlignRightIcon} strokeWidth={2} />
-          </Button>
+          {state === "collapsed" ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={toggleSidebar}
+              aria-label="Open navigation"
+              className="-ml-1.5 hidden text-muted-foreground hover:text-foreground md:inline-flex"
+            >
+              <HugeiconsIcon icon={LayoutAlignRightIcon} strokeWidth={1.5} />
+            </Button>
+          ) : null}
           <AdminBreadcrumbs />
-          <span className="truncate text-[13px] font-medium text-muted-foreground md:hidden">
+          <span className="truncate font-medium text-foreground text-sm tracking-[-0.01em] md:hidden">
             {title}
           </span>
         </div>
       </div>
 
       <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="hidden md:inline-flex"
-          nativeButton={false}
-          render={<Link href="/settings" aria-label="Open settings" />}
-        >
-          <HugeiconsIcon
-            icon={Settings02Icon}
-            strokeWidth={2}
-            className="size-4"
-          />
-        </Button>
         {/* The sidebar footer owns the account menu on md+. The sidebar sheet
             is unreachable below md (its toggle is desktop-only), so the topbar
             keeps an avatar there to preserve access to sign out. */}
@@ -183,8 +167,8 @@ function AdminTopbar({
             >
               <Menu.Popup className="min-w-44 origin-(--transform-origin) rounded-lg border bg-popover p-1 text-popover-foreground shadow-md outline-none transition data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0">
                 <div className="border-b px-2.5 py-2">
-                  <p className="font-medium text-xs">{userName}</p>
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  <p className="font-medium text-sm">{userName}</p>
+                  <p className="text-muted-foreground text-xs">
                     Admin Dashboard
                   </p>
                 </div>

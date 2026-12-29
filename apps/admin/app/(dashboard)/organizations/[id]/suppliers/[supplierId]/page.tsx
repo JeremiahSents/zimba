@@ -1,18 +1,18 @@
 import {
-  getAdminSupplierDetailUseCase,
-  getAdminSupplierPaymentsUseCase,
-  getOrganizationDetailUseCase,
-} from "@workspace/api"
-import { HugeiconsIcon } from "@hugeicons/react"
-import {
   Coins01Icon,
   ReceiptTextIcon,
   UserGroupIcon,
   Wallet01Icon,
 } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  getAdminSupplierDetailUseCase,
+  getAdminSupplierPaymentsUseCase,
+  getOrganizationDetailUseCase,
+} from "@workspace/api"
 import { notFound } from "next/navigation"
-import { AdminDashboardShell } from "@/components/dashboard-shell"
 import { BreadcrumbSetter } from "@/components/breadcrumb-context"
+import { AdminDashboardShell } from "@/components/dashboard-shell"
 import { SupplierPaymentsTable } from "@/components/org-detail/supplier-payments-table"
 import { StatCard } from "@/components/stat-card"
 import { StatusBadge } from "@/components/status-badge"
@@ -60,7 +60,9 @@ export default async function SupplierDetailPage({
   try {
     ;[supplier, orgName] = await Promise.all([
       getAdminSupplierDetailUseCase(organizationId, supplierId),
-      getOrganizationDetailUseCase(organizationId).then((o) => o?.name ?? "Organization"),
+      getOrganizationDetailUseCase(organizationId).then(
+        (o) => o?.name ?? "Organization"
+      ),
     ])
   } catch {
     notFound()
@@ -79,7 +81,10 @@ export default async function SupplierDetailPage({
         items={[
           { label: "Organizations", href: "/organizations" },
           { label: orgName, href: `/organizations/${organizationId}` },
-          { label: "Suppliers", href: `/organizations/${organizationId}?tab=suppliers` },
+          {
+            label: "Suppliers",
+            href: `/organizations/${organizationId}?tab=suppliers`,
+          },
           { label: toTitleCase(supplier.name) },
         ]}
       />
@@ -90,76 +95,81 @@ export default async function SupplierDetailPage({
             <StatusBadge status={supplier.status} />
           </span>
         }
-      description={`Created ${formatDate(supplier.createdAt)}`}
-    >
-      <div className="mt-4 flex flex-col gap-4">
-        {/* ── Supplier analytics header ── */}
-        <section>
-          <p className="mb-2 font-semibold text-[10px] text-primary uppercase tracking-[0.16em]">
-            Supplier analytics
-          </p>
-        </section>
+        description={`Created ${formatDate(supplier.createdAt)}`}
+      >
+        <div className="mt-4 flex flex-col gap-4">
+          {/* ── Supplier analytics header ── */}
+          <section>
+            <p className="mb-2 font-medium text-primary text-xs">
+              Supplier analytics
+            </p>
+          </section>
 
-        {/* ── Supplier stats ── */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard
-            title="Total Paid"
-            value={formatCompactCurrency(totalPaid, payments[0]?.currency ?? "UGX")}
-            icon={
-              <HugeiconsIcon
-                icon={Coins01Icon}
-                strokeWidth={1.7}
-                className="size-4"
-              />
-            }
-            description={`${payments.length} ${payments.length === 1 ? "payment" : "payments"}`}
-          />
-          <StatCard
-            title="Payments"
-            value={payments.length}
-            icon={
-              <HugeiconsIcon
-                icon={ReceiptTextIcon}
-                strokeWidth={1.7}
-                className="size-4"
-              />
-            }
-            description="All-time transactions"
-          />
-          <StatCard
-            title="Category"
-            value={supplier.category ? toTitleCase(supplier.category) : "Other"}
-            icon={
-              <HugeiconsIcon
-                icon={UserGroupIcon}
-                strokeWidth={1.7}
-                className="size-4"
-              />
-            }
-            description="Supplier classification"
-          />
-          <StatCard
-            title="Contact"
-            value={supplier.phone ?? supplier.email ?? "—"}
-            icon={
-              <HugeiconsIcon
-                icon={Wallet01Icon}
-                strokeWidth={1.7}
-                className="size-4"
-              />
-            }
-            description={supplier.contactName ?? "No contact name"}
+          {/* ── Supplier stats ── */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard
+              title="Total Paid"
+              value={formatCompactCurrency(
+                totalPaid,
+                payments[0]?.currency ?? "UGX"
+              )}
+              icon={
+                <HugeiconsIcon
+                  icon={Coins01Icon}
+                  strokeWidth={1.7}
+                  className="size-4"
+                />
+              }
+              description={`${payments.length} ${payments.length === 1 ? "payment" : "payments"}`}
+            />
+            <StatCard
+              title="Payments"
+              value={payments.length}
+              icon={
+                <HugeiconsIcon
+                  icon={ReceiptTextIcon}
+                  strokeWidth={1.7}
+                  className="size-4"
+                />
+              }
+              description="All-time transactions"
+            />
+            <StatCard
+              title="Category"
+              value={
+                supplier.category ? toTitleCase(supplier.category) : "Other"
+              }
+              icon={
+                <HugeiconsIcon
+                  icon={UserGroupIcon}
+                  strokeWidth={1.7}
+                  className="size-4"
+                />
+              }
+              description="Supplier classification"
+            />
+            <StatCard
+              title="Contact"
+              value={supplier.phone ?? supplier.email ?? "—"}
+              icon={
+                <HugeiconsIcon
+                  icon={Wallet01Icon}
+                  strokeWidth={1.7}
+                  className="size-4"
+                />
+              }
+              description={supplier.contactName ?? "No contact name"}
+            />
+          </div>
+
+          {/* ── Payment history ── */}
+          <SupplierPaymentsTable
+            payments={payments}
+            organizationId={organizationId}
+            title="Payment history"
           />
         </div>
-
-        {/* ── Payment history ── */}
-        <SupplierPaymentsTable
-          payments={payments}
-          organizationId={organizationId}
-          title="Payment history"
-        />
-      </div>
-    </AdminDashboardShell>
+      </AdminDashboardShell>
     </>
   )
 }

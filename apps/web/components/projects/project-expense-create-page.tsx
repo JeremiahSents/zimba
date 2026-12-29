@@ -248,9 +248,9 @@ export function ProjectExpenseCreatePage({ project, vendors }: Props) {
     paid <= 0 ? "Unpaid" : paid < total ? "Partially paid" : "Paid in full"
   const paymentStatusClass =
     paymentStatus === "Paid in full"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+      ? "border-success/20 bg-success/10 text-success"
       : paymentStatus === "Partially paid"
-        ? "border-amber-200 bg-amber-50 text-amber-700"
+        ? "border-warning/20 bg-warning/10 text-warning"
         : "border-slate-200 bg-slate-100 text-slate-600"
   const projectHref = `/${slug}/projects/${project.id}`
 
@@ -441,16 +441,14 @@ export function ProjectExpenseCreatePage({ project, vendors }: Props) {
           <div className="mb-2 flex items-center gap-2 text-muted-foreground text-xs">
             <Link
               href={projectHref}
-              className="font-semibold text-primary hover:underline"
+              className="font-medium text-primary hover:underline"
             >
               {project.name}
             </Link>
             <span>/</span>
             <span>New receipt</span>
           </div>
-          <h2 className="font-heading font-semibold text-2xl tracking-tight">
-            Create receipt
-          </h2>
+          <h2 className="font-heading font-medium text-2xl">Create receipt</h2>
         </div>
         <div className="hidden gap-2 sm:flex">
           <Button

@@ -9,7 +9,7 @@ export function ReceiptFiles({ files }: { files: ReceiptFile[] }) {
   return (
     <Card className="print:hidden">
       <CardContent>
-        <p className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+        <p className="font-medium text-muted-foreground text-xsr">
           Receipt files
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">

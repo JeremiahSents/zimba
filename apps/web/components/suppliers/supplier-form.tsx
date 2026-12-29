@@ -167,7 +167,7 @@ export function SupplierForm({
               value={values.notes}
               onChange={(event) => update("notes", event.target.value)}
               placeholder="Anything the team should know about this supplier"
-              className="min-h-24 rounded-[10px] border border-input bg-card px-3 py-2 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring/25"
+              className="min-h-24 rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring/25"
             />
           </label>
         )}

@@ -1,6 +1,5 @@
 "use client"
 
-import type { AdminProjectPaymentDto } from "@workspace/api"
 import {
   type ColumnDef,
   getCoreRowModel,
@@ -11,9 +10,10 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table"
+import type { AdminProjectPaymentDto } from "@workspace/api"
 import { DataTable } from "@workspace/ui/components/data-table"
-import { type ReactNode, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
+import { type ReactNode, useMemo, useState } from "react"
 import { formatCompactCurrency } from "@/lib/format-currency"
 
 function formatShortDate(dateInput: Date | string) {
@@ -59,18 +59,17 @@ export function ProjectPaymentsTable({
             row.original.amountCents,
             row.original.currency
           ),
-        meta: { align: "right", cellClassName: "whitespace-nowrap tabular-nums" },
+        meta: {
+          align: "right",
+          cellClassName: "whitespace-nowrap tabular-nums",
+        },
       },
       {
         accessorKey: "method",
         header: "Method",
         cell: ({ getValue }) => {
           const value = getValue<string | null>()
-          return value ? (
-            <span className="capitalize">{value}</span>
-          ) : (
-            "—"
-          )
+          return value ? <span className="capitalize">{value}</span> : "—"
         },
       },
       {

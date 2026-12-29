@@ -57,7 +57,7 @@ export function ByDay({ rows }: { rows: Receipt[] }) {
         )}
       </View>
       <Heading title={date === today() ? "Today" : day(date)}>
-        <Text style={[a.label, { color: c.green }]}>{total(entries)}</Text>
+        <Text style={a.label}>{total(entries)}</Text>
       </Heading>
       {repeat && data.canRecordExpenses && (
         <Pressable
@@ -70,12 +70,10 @@ export function ByDay({ rows }: { rows: Receipt[] }) {
             {
               alignSelf: "flex-start",
               maxWidth: "100%",
-              borderWidth: 1,
-              borderColor: c.line,
             },
           ]}
         >
-          <HugeiconsIcon icon={Add} size={16} color={c.green} />
+          <HugeiconsIcon icon={Add} size={16} color={c.ink} />
           <Text style={[a.label, { flexShrink: 1 }]} numberOfLines={1}>
             Repeat {receiptName(repeat).toLowerCase()} from the day before ·{" "}
             {repeat.amount.toLocaleString("en-US")}

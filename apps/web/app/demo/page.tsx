@@ -41,7 +41,7 @@ export default function DemoPage() {
   if (!isDemoMode()) {
     return (
       <div className="flex min-h-svh flex-col items-center justify-center gap-4 p-6">
-        <h1 className="font-bold text-xl">Demo mode is not enabled</h1>
+        <h1 className="font-medium text-xl">Demo mode is not enabled</h1>
         <p className="text-muted-foreground text-sm">
           Set{" "}
           <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
@@ -57,7 +57,7 @@ export default function DemoPage() {
     <div className="flex flex-col gap-6 p-6 lg:p-8">
       <div className="flex items-center gap-3">
         <div>
-          <h1 className="font-heading font-semibold text-foreground text-lg tracking-tight">
+          <h1 className="font-heading font-medium text-foreground text-lg">
             Demo Workspace
           </h1>
           <p className="text-muted-foreground text-sm">
@@ -72,23 +72,25 @@ export default function DemoPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card className="p-4">
           <p className="text-muted-foreground text-xs">Active Projects</p>
-          <p className="mt-1 font-bold text-2xl">{demoStats.activeProjects}</p>
+          <p className="mt-1 font-medium text-2xl">
+            {demoStats.activeProjects}
+          </p>
         </Card>
         <Card className="p-4">
           <p className="text-muted-foreground text-xs">Total Budget</p>
-          <p className="mt-1 font-bold text-2xl">
+          <p className="mt-1 font-medium text-2xl">
             {formatCurrency(demoStats.totalBudget)}
           </p>
         </Card>
         <Card className="p-4">
           <p className="text-muted-foreground text-xs">Total Spent</p>
-          <p className="mt-1 font-bold text-2xl">
+          <p className="mt-1 font-medium text-2xl">
             {formatCurrency(demoStats.totalSpent)}
           </p>
         </Card>
         <Card className="p-4">
           <p className="text-muted-foreground text-xs">Pending Approvals</p>
-          <p className="mt-1 font-bold text-2xl">
+          <p className="mt-1 font-medium text-2xl">
             {demoStats.pendingApprovals}
           </p>
         </Card>
@@ -134,7 +136,7 @@ export default function DemoPage() {
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
                           <div
-                            className={`h-full ${pct > 80 ? "bg-red-500" : "bg-emerald-500"}`}
+                            className={`h-full ${pct > 80 ? "bg-destructive" : "bg-success"}`}
                             style={{ width: `${Math.min(pct, 100)}%` }}
                           />
                         </div>

@@ -37,14 +37,12 @@ export function ProjectFilesPage({
       <div className="mb-6 grid gap-3">
         <Link
           href={`/${slug}/projects/${project.id}`}
-          className="inline-flex items-center gap-2 font-semibold text-primary text-xs hover:underline"
+          className="inline-flex items-center gap-2 font-medium text-primary text-xs hover:underline"
         >
           <HugeiconsIcon icon={ArrowLeft01Icon} size={15} /> Back to project
         </Link>
         <div>
-          <h1 className="font-heading font-semibold text-2xl tracking-tight">
-            {project.name}
-          </h1>
+          <h1 className="font-heading font-medium text-2xl">{project.name}</h1>
           <p className="mt-1 text-muted-foreground text-xs">
             {project.location}
           </p>
@@ -132,7 +130,7 @@ export function ProjectFilesPage({
             size={28}
             className="mx-auto text-muted-foreground"
           />
-          <h2 className="mt-3 font-heading font-semibold text-base">
+          <h2 className="mt-3 font-heading font-medium text-base">
             No files uploaded yet
           </h2>
           <p className="mx-auto mt-1 max-w-sm text-muted-foreground text-xs">
@@ -182,7 +180,7 @@ function UploadProgress({ files }: { files: PendingFile[] }) {
                   style={{ width: `${file.progress}%` }}
                 />
               </div>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-muted-foreground text-xs">
                 {file.progress === 100
                   ? "Saving file…"
                   : `${file.progress}% uploaded`}
@@ -226,7 +224,7 @@ function ProjectImage({ file }: { file: ProjectAttachment }) {
     return (
       <div className="flex size-full flex-col items-center justify-center gap-2 p-3 text-center text-muted-foreground">
         <HugeiconsIcon icon={Image02Icon} size={24} />
-        <span className="text-[10px]">File unavailable. Upload it again.</span>
+        <span className="text-xs">File unavailable. Upload it again.</span>
       </div>
     )
   }
@@ -274,10 +272,8 @@ function FilePurpose({ purpose }: { purpose?: string }) {
   const isReceipt = purpose === "expense_receipt"
   return (
     <span
-      className={`inline-flex shrink-0 rounded-full px-2 py-0.5 font-medium text-[10px] ${
-        isReceipt
-          ? "bg-amber-50 text-amber-700"
-          : "bg-emerald-50 text-emerald-700"
+      className={`inline-flex shrink-0 rounded-full px-2 py-0.5 font-medium text-xs ${
+        isReceipt ? "bg-warning/10 text-warning" : "bg-success/10 text-success"
       }`}
     >
       {isReceipt ? "Receipt" : "Project file"}
@@ -296,7 +292,7 @@ function Heading({
   return (
     <div className="mb-3 flex items-center gap-2">
       <HugeiconsIcon icon={icon} size={17} className="text-primary" />
-      <h2 className="font-heading font-semibold text-base">{title}</h2>
+      <h2 className="font-heading font-medium text-base">{title}</h2>
       <span className="text-muted-foreground text-xs">{count}</span>
     </div>
   )

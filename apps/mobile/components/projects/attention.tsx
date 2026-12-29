@@ -9,7 +9,7 @@ import { sumText } from "@/components/expenses/bills"
 import { amber, red } from "@/components/payroll/ui"
 import { compact, p } from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
-import { Chevron } from "@/components/shared/ui"
+import { Chevron, colors as c } from "@/components/shared/ui"
 import { Heading } from "@/components/shared/view-tabs"
 import { usePayroll } from "@/core/payroll/context"
 import { useWorkspace } from "@/core/workspace/context"
@@ -83,7 +83,7 @@ export const Attention = memo(function Attention({
           <View
             style={[
               p.circle,
-              { backgroundColor: color === red ? "#fcecea" : "#fcf3e5" },
+              { backgroundColor: color === red ? c.redSoft : c.amberSoft },
             ]}
           >
             <HugeiconsIcon icon={icon} size={18} color={color} />

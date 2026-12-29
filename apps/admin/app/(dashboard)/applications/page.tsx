@@ -22,6 +22,7 @@ import {
   type ApplicationItem,
   ApplicationsTable,
 } from "@/components/applications-table"
+import { BreadcrumbSetter } from "@/components/breadcrumb-context"
 import { AdminDashboardShell } from "@/components/dashboard-shell"
 import { StatCard } from "@/components/stat-card"
 import { type TransferItem, TransfersTable } from "@/components/transfers-table"
@@ -122,12 +123,12 @@ export default async function ApplicationsPage({
       title="Applications"
       description="Review onboarding applications and ownership transfer requests."
     >
+      <BreadcrumbSetter items={[{ label: "Applications" }]} />
       {/* ── Top Stats Cards Row for Applications & Transfers ── */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           title="Total Applications"
           value={applications.length}
-          accent="blue"
           icon={
             <HugeiconsIcon
               icon={FileCheckIcon}
@@ -139,7 +140,6 @@ export default async function ApplicationsPage({
         <StatCard
           title="Pending Applications"
           value={pendingApps}
-          accent={pendingApps > 0 ? "amber" : "emerald"}
           icon={
             <HugeiconsIcon
               icon={Clock01Icon}
@@ -152,7 +152,6 @@ export default async function ApplicationsPage({
         <StatCard
           title="Ownership Transfers"
           value={transfers.length}
-          accent="default"
           icon={
             <HugeiconsIcon
               icon={BanknoteIcon}
@@ -165,7 +164,6 @@ export default async function ApplicationsPage({
         <StatCard
           title="Total Approved"
           value={approvedApps + approvedTransfers}
-          accent="emerald"
           icon={
             <HugeiconsIcon
               icon={CheckmarkCircle02Icon}
@@ -185,13 +183,13 @@ export default async function ApplicationsPage({
         <TabsList className="w-full justify-start rounded-xl bg-muted/50 p-1">
           <TabsTrigger
             value="applications"
-            className="rounded-lg font-semibold text-xs"
+            className="rounded-lg font-medium text-xs"
           >
             Onboarding Applications ({applications.length})
           </TabsTrigger>
           <TabsTrigger
             value="transfers"
-            className="rounded-lg font-semibold text-xs"
+            className="rounded-lg font-medium text-xs"
           >
             Ownership Transfers ({transfers.length})
           </TabsTrigger>

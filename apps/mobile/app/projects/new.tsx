@@ -119,10 +119,10 @@ export default function NewProject() {
             <Text
               style={[
                 p.small,
-                { color: c.green, fontFamily: "Geist-SemiBold" },
+                { color: c.muted, fontFamily: "Geist-SemiBold" },
               ]}
             >
-              STEP {step} OF 2 · {step === 1 ? "DETAILS" : "BUDGET"}
+              Step {step} of 2 · {step === 1 ? "Details" : "Budget"}
             </Text>
           </>
         )}

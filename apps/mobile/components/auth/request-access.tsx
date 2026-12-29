@@ -189,12 +189,7 @@ export function RequestAccess({ close }: { close: () => void }) {
           ))}
         </View>
         <View style={{ gap: 6, marginBottom: 6 }}>
-          <Text
-            style={[
-              a.label,
-              { fontSize: 12, color: c.green, textTransform: "uppercase" },
-            ]}
-          >
+          <Text style={[a.label, { fontSize: 12, color: c.muted }]}>
             Step {step + 1} of 3 · {steps[step]}
           </Text>
           <Text

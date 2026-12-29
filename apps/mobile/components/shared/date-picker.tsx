@@ -37,7 +37,7 @@ export function DateField({
         accessibilityLabel={`${label}, ${day(value)}`}
         accessibilityState={{ expanded: open }}
         onPress={() => show(!open)}
-        style={[a.field, p.between, open && { borderColor: c.green }]}
+        style={[a.field, p.between, open && { borderColor: c.ink }]}
       >
         <Text style={[a.copy, { flex: 1, color: c.ink }]}>{day(value)}</Text>
         <Text style={a.copy}>{open ? "⌃" : "⌄"}</Text>
@@ -141,7 +141,7 @@ function Calendar({
                     alignItems: "center",
                     justifyContent: "center",
                     borderRadius: 23,
-                    backgroundColor: selected ? c.green : "transparent",
+                    backgroundColor: selected ? c.ink : "transparent",
                     opacity: disabled ? 0.3 : 1,
                   }}
                 >

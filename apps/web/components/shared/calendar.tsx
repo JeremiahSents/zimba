@@ -23,14 +23,13 @@ export function Calendar({
           "absolute right-2 top-3 grid size-7 place-items-center rounded-md hover:bg-muted",
         month_grid: "w-full border-collapse",
         weekdays: "flex",
-        weekday:
-          "size-8 text-center font-normal text-[10px] text-muted-foreground",
+        weekday: "size-8 text-center font-normal text-xs text-muted-foreground",
         week: "mt-1 flex w-full",
         day: "relative size-8 p-0 text-center text-sm",
         day_button:
           "grid size-8 place-items-center rounded-md font-normal hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected: "rounded-md bg-primary text-primary-foreground",
-        today: "font-semibold text-primary",
+        today: "font-medium text-primary",
         outside: "text-muted-foreground opacity-45",
         disabled: "text-muted-foreground opacity-45",
         ...classNames,

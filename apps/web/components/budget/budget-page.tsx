@@ -17,6 +17,7 @@ import {
 import { Progress } from "@workspace/ui/components/progress"
 import { ProjectBudgetTable } from "@/components/budget/project-budget-table"
 import { DashboardShell } from "@/components/shared/dashboard-shell"
+import { StatCard } from "@/components/shared/stat-card"
 import { formatCurrency, formatPercent } from "@/lib/format"
 import type { DashboardOverviewData } from "@/lib/types"
 
@@ -55,35 +56,11 @@ export function BudgetPage({ data }: { data: DashboardOverviewData }) {
 
   return (
     <DashboardShell>
-      <Card className="gap-0 py-0">
-        <div className="grid grid-cols-2 md:grid-cols-3 [&>*:first-child]:col-span-2 md:[&>*:first-child]:col-span-1">
-          {stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="border-t p-4 first:border-t-0 even:border-l md:border-t-0 md:border-l md:p-5 md:first:border-l-0"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <p className="font-medium text-foreground text-xs">
-                  {stat.label}
-                </p>
-                <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-primary">
-                  <HugeiconsIcon
-                    icon={stat.icon}
-                    strokeWidth={2}
-                    className="size-4"
-                  />
-                </span>
-              </div>
-              <p className="mt-5 font-heading font-semibold text-base text-foreground tracking-tight">
-                {stat.value}
-              </p>
-              <p className="mt-1 text-[10px] text-muted-foreground">
-                {stat.detail}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Card>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 [&>*:first-child]:col-span-2 md:[&>*:first-child]:col-span-1">
+        {stats.map((stat) => (
+          <StatCard key={stat.label} {...stat} />
+        ))}
+      </div>
 
       <Card>
         <CardHeader>
@@ -94,17 +71,14 @@ export function BudgetPage({ data }: { data: DashboardOverviewData }) {
                 Combined spend against the approved portfolio budget.
               </CardDescription>
             </div>
-            <p className="font-heading font-semibold text-base text-primary">
+            <p className="font-heading text-xl tabular-nums tracking-[-0.03em]">
               {formatPercent(utilization)}
             </p>
           </div>
         </CardHeader>
         <CardContent>
-          <Progress
-            value={utilization}
-            className="[&_[data-slot=progress-track]]:h-3"
-          />
-          <div className="mt-3 flex justify-between text-[10px] text-muted-foreground">
+          <Progress value={utilization} />
+          <div className="mt-3 flex justify-between text-muted-foreground text-xs">
             <span>{formatCurrency(totalSpent)} spent</span>
             <span>{formatCurrency(totalBudget)} total</span>
           </div>

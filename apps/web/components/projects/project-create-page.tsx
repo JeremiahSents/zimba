@@ -189,7 +189,7 @@ function PageHeader({
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <h2 className="mt-2 font-heading font-semibold text-xl">
+        <h2 className="mt-2 font-heading font-medium text-xl">
           Create a project
         </h2>
         <p className="mt-1 text-muted-foreground text-xs">

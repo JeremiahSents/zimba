@@ -1,6 +1,5 @@
 "use client"
 
-import type { AdminSupplierPaymentDto } from "@workspace/api"
 import {
   type ColumnDef,
   getCoreRowModel,
@@ -11,9 +10,10 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table"
+import type { AdminSupplierPaymentDto } from "@workspace/api"
 import { DataTable } from "@workspace/ui/components/data-table"
-import { type ReactNode, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
+import { type ReactNode, useMemo, useState } from "react"
 import { formatCompactCurrency } from "@/lib/format-currency"
 
 function formatShortDate(dateInput: Date | string) {
@@ -70,7 +70,10 @@ export function SupplierPaymentsTable({
             row.original.amountCents,
             row.original.currency
           ),
-        meta: { align: "right", cellClassName: "whitespace-nowrap tabular-nums" },
+        meta: {
+          align: "right",
+          cellClassName: "whitespace-nowrap tabular-nums",
+        },
       },
       {
         accessorKey: "method",
@@ -87,7 +90,7 @@ export function SupplierPaymentsTable({
         cell: ({ getValue }) => {
           const date = getValue<Date>()
           return (
-            <div className="flex flex-col leading-tight whitespace-nowrap">
+            <div className="flex flex-col whitespace-nowrap leading-tight">
               <span>{formatShortDate(date)}</span>
               <span className="text-muted-foreground text-xs">
                 {formatTime(date)}

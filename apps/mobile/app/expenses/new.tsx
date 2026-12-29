@@ -181,12 +181,12 @@ export default function NewExpense() {
           style={[
             a.row,
             {
-              backgroundColor: c.mint,
+              backgroundColor: c.canvas,
               padding: 14,
               borderWidth: 1,
               borderStyle: "dashed",
-              borderColor: c.green,
-              borderRadius: 12,
+              borderColor: c.line,
+              borderRadius: 16,
             },
           ]}
         >

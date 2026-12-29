@@ -138,7 +138,7 @@ export function DatePicker({
           )}
       </div>
       {isMobile && (
-        <DialogContent className="max-w-[340px] rounded-[24px] p-5">
+        <DialogContent className="max-w-[340px] rounded-2xl p-5">
           <DialogHeader className="relative mb-2 pr-8 text-left">
             <DialogTitle>Select date</DialogTitle>
             <DialogDescription>
@@ -172,7 +172,7 @@ export function DatePicker({
                 month_grid: "w-full border-collapse",
                 weekdays: "grid grid-cols-7",
                 weekday:
-                  "grid h-11 place-items-center font-normal text-[11px] text-muted-foreground",
+                  "grid h-11 place-items-center font-normal text-xs text-muted-foreground",
                 week: "grid w-full grid-cols-7",
                 day: "grid min-h-11 place-items-center p-0 text-center text-sm",
                 day_button:

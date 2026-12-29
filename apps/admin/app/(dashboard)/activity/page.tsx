@@ -6,6 +6,7 @@ import {
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { type ActivityItem, ActivityTable } from "@/components/activity-table"
+import { BreadcrumbSetter } from "@/components/breadcrumb-context"
 import { AdminDashboardShell } from "@/components/dashboard-shell"
 import { StatCard } from "@/components/stat-card"
 import { listPlatformAuditLogs } from "@/core/audit/service"
@@ -34,12 +35,12 @@ export default async function ActivityPage() {
       title="Activity log"
       description="Platform-wide audit, user operations, and activity logs."
     >
+      <BreadcrumbSetter items={[{ label: "Activity log" }]} />
       {/* ── Top Activity Stats Cards Row ── */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           title="Total Events"
           value={logs.length}
-          accent="blue"
           icon={
             <HugeiconsIcon
               icon={ActivityIcon}
@@ -51,7 +52,6 @@ export default async function ActivityPage() {
         <StatCard
           title="Active Actors"
           value={uniqueActors}
-          accent="emerald"
           icon={
             <HugeiconsIcon
               icon={UserGroupIcon}
@@ -64,7 +64,6 @@ export default async function ActivityPage() {
         <StatCard
           title="Organizations"
           value={uniqueOrgs}
-          accent="amber"
           icon={
             <HugeiconsIcon
               icon={Building03Icon}
@@ -77,7 +76,6 @@ export default async function ActivityPage() {
         <StatCard
           title="Action Types"
           value={uniqueActions}
-          accent="default"
           icon={
             <HugeiconsIcon
               icon={CheckmarkCircle02Icon}

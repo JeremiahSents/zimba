@@ -15,6 +15,7 @@ import {
 } from "@workspace/api"
 import { cn } from "@workspace/ui/lib/utils"
 import Link from "next/link"
+import { BreadcrumbSetter } from "@/components/breadcrumb-context"
 import { AdminDashboardShell } from "@/components/dashboard-shell"
 import { StatCard } from "@/components/stat-card"
 import { getRecentActivity } from "@/core/audit/activity"
@@ -40,11 +41,11 @@ function formatTimeAgo(date: Date) {
 
 function getActionIcon(action: string) {
   if (action.includes("create") || action.includes("add"))
-    return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+    return "bg-success/10 text-success"
   if (action.includes("update") || action.includes("edit"))
-    return "bg-blue-500/15 text-blue-600 dark:text-blue-400"
+    return "bg-info/10 text-info"
   if (action.includes("delete") || action.includes("remove"))
-    return "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+    return "bg-destructive/10 text-destructive"
   return "bg-primary/10 text-primary"
 }
 
@@ -94,12 +95,12 @@ export default async function OverviewPage() {
       title="Overview"
       description="Live platform snapshot, health, and workflow queue."
     >
+      <BreadcrumbSetter items={[{ label: "Overview" }]} />
       {/* ── Top stats (even 4-column grid) ── */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           title="Organizations"
           value={stats.totalOrganizations}
-          accent="blue"
           icon={
             <HugeiconsIcon
               icon={Building03Icon}
@@ -112,7 +113,6 @@ export default async function OverviewPage() {
         <StatCard
           title="Users"
           value={stats.totalUsers}
-          accent="default"
           icon={
             <HugeiconsIcon
               icon={UserGroupIcon}
@@ -124,7 +124,6 @@ export default async function OverviewPage() {
         <StatCard
           title="Receipts"
           value={stats.totalReceipts}
-          accent="emerald"
           icon={
             <HugeiconsIcon
               icon={Invoice01Icon}
@@ -136,7 +135,6 @@ export default async function OverviewPage() {
         <StatCard
           title="Projects"
           value={stats.totalProjects}
-          accent="default"
           icon={
             <HugeiconsIcon
               icon={FactoryIcon}
@@ -152,7 +150,6 @@ export default async function OverviewPage() {
         <StatCard
           title="Payments"
           value={stats.totalPayments}
-          accent="emerald"
           icon={
             <HugeiconsIcon
               icon={BanknoteIcon}
@@ -169,7 +166,6 @@ export default async function OverviewPage() {
         <StatCard
           title="Pending Applications"
           value={pendingApps}
-          accent={pendingApps > 0 ? "amber" : "default"}
           icon={
             <HugeiconsIcon
               icon={FileCheckIcon}
@@ -182,7 +178,6 @@ export default async function OverviewPage() {
         <StatCard
           title="Pending Transfers"
           value={pendingTransfers}
-          accent={pendingTransfers > 0 ? "amber" : "default"}
           icon={
             <HugeiconsIcon
               icon={UserGroupIcon}
@@ -200,7 +195,7 @@ export default async function OverviewPage() {
         <div className="overflow-hidden rounded-xl border bg-card md:col-span-3">
           <div className="flex items-center justify-between border-b px-5 py-4">
             <div>
-              <h3 className="font-semibold text-sm leading-none tracking-tight">
+              <h3 className="font-medium text-sm leading-none tracking-tight">
                 Recent Activity
               </h3>
               <p className="mt-1 text-muted-foreground text-xs">
@@ -244,7 +239,7 @@ export default async function OverviewPage() {
                 >
                   <div
                     className={cn(
-                      "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full font-bold text-[10px] uppercase",
+                      "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full font-medium text-xs uppercase",
                       getActionIcon(activity.action)
                     )}
                   >
@@ -264,7 +259,7 @@ export default async function OverviewPage() {
                       {activity.organizationName}
                     </p>
                   </div>
-                  <span className="shrink-0 text-[11px] text-muted-foreground/70 tabular-nums">
+                  <span className="shrink-0 text-muted-foreground/70 text-xs tabular-nums">
                     {formatTimeAgo(activity.createdAt)}
                   </span>
                 </div>
@@ -277,7 +272,7 @@ export default async function OverviewPage() {
         <div className="overflow-hidden rounded-xl border bg-card md:col-span-2">
           <div className="flex items-center justify-between border-b px-5 py-4">
             <div>
-              <h3 className="font-semibold text-sm leading-none tracking-tight">
+              <h3 className="font-medium text-sm leading-none tracking-tight">
                 System Health
               </h3>
               <p className="mt-1 text-muted-foreground text-xs">
@@ -286,16 +281,16 @@ export default async function OverviewPage() {
             </div>
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium text-[11px]",
+                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium text-xs",
                 allOperational
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                  ? "bg-success/10 text-success"
+                  : "bg-warning/10 text-warning"
               )}
             >
               <span
                 className={cn(
                   "size-1.5 animate-pulse rounded-full",
-                  allOperational ? "bg-emerald-500" : "bg-amber-500"
+                  allOperational ? "bg-success" : "bg-warning"
                 )}
               />
               {allOperational
@@ -314,10 +309,10 @@ export default async function OverviewPage() {
                     className={cn(
                       "size-2 rounded-full",
                       item.status === "operational"
-                        ? "bg-emerald-500"
+                        ? "bg-success"
                         : item.status === "degraded"
-                          ? "bg-amber-500"
-                          : "bg-red-500"
+                          ? "bg-warning"
+                          : "bg-destructive"
                     )}
                   />
                   <span className="text-sm">{item.label}</span>
@@ -326,10 +321,10 @@ export default async function OverviewPage() {
                   className={cn(
                     "font-medium text-xs capitalize",
                     item.status === "operational"
-                      ? "text-emerald-600 dark:text-emerald-400"
+                      ? "text-success"
                       : item.status === "degraded"
-                        ? "text-amber-600 dark:text-amber-400"
-                        : "text-red-600 dark:text-red-400"
+                        ? "text-warning"
+                        : "text-destructive"
                   )}
                 >
                   {item.status}

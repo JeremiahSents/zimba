@@ -90,9 +90,9 @@ export function ReceiptDetailPage({
     total > 0 ? Math.min(Math.round((paid / total) * 100), 100) : 0
   const status =
     outstanding === 0
-      ? { label: "Paid in full", pill: "bg-green-50 text-green-600" }
+      ? { label: "Paid in full", pill: "bg-success/10 text-success" }
       : paid > 0
-        ? { label: "Partially paid", pill: "bg-amber-50 text-amber-600" }
+        ? { label: "Partially paid", pill: "bg-warning/10 text-warning" }
         : { label: "Not paid", pill: "bg-slate-100 text-slate-600" }
   const receiptNumber = formatReceiptNumber({
     fallbackId: payable?.id ?? first.id,
@@ -191,7 +191,7 @@ export function ReceiptDetailPage({
           <CardContent className="space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b pb-6">
               <div>
-                <h1 className="font-heading font-semibold text-foreground text-xl tracking-tight">
+                <h1 className="font-heading font-medium text-foreground text-xl">
                   {first.supplier_name}
                 </h1>
                 <p className="mt-1 text-muted-foreground text-sm">
@@ -216,14 +216,14 @@ export function ReceiptDetailPage({
                 )}
               </div>
               <span
-                className={`shrink-0 rounded-lg px-2 py-0.5 font-medium text-[10px] ${status.pill}`}
+                className={`shrink-0 rounded-lg px-2 py-0.5 font-medium text-xs ${status.pill}`}
               >
                 {status.label}
               </span>
             </div>
 
             <div>
-              <p className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+              <p className="font-medium text-muted-foreground text-xsr">
                 Items
               </p>
               <div className="mt-3 divide-y">
@@ -243,7 +243,7 @@ export function ReceiptDetailPage({
                           : ""}
                       </p>
                     </div>
-                    <p className="shrink-0 font-heading font-semibold text-foreground text-sm tabular-nums">
+                    <p className="shrink-0 font-heading font-medium text-foreground text-sm tabular-nums">
                       {formatCurrency(item.amount)}
                     </p>
                   </div>
@@ -255,7 +255,7 @@ export function ReceiptDetailPage({
               <span className="font-medium text-muted-foreground text-sm">
                 Total
               </span>
-              <span className="font-bold font-heading text-foreground text-xl tabular-nums tracking-tight">
+              <span className="font-heading text-foreground text-xl tabular-nums tracking-[-0.03em]">
                 {formatCurrency(total)}
               </span>
             </div>
@@ -267,16 +267,16 @@ export function ReceiptDetailPage({
             <CardContent className="space-y-6">
               <div>
                 <div className="flex items-center justify-between">
-                  <p className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+                  <p className="font-medium text-muted-foreground text-xsr">
                     Outstanding
                   </p>
                   <span
-                    className={`rounded-lg px-2 py-0.5 font-medium text-[10px] ${status.pill}`}
+                    className={`rounded-lg px-2 py-0.5 font-medium text-xs ${status.pill}`}
                   >
                     {status.label}
                   </span>
                 </div>
-                <p className="mt-2 font-bold font-heading text-3xl text-foreground tabular-nums tracking-tight">
+                <p className="mt-2 font-heading text-3xl text-foreground tabular-nums tracking-[-0.03em]">
                   {formatCurrency(outstanding)}
                 </p>
               </div>

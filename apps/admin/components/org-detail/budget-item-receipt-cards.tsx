@@ -1,6 +1,5 @@
 "use client"
 
-import type { AdminBudgetItemReceiptDto } from "@workspace/api"
 import {
   ArrowUpRight01Icon,
   Calendar03Icon,
@@ -8,6 +7,7 @@ import {
   Image02Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import type { AdminBudgetItemReceiptDto } from "@workspace/api"
 import { Card } from "@workspace/ui/components/card"
 import { StatusBadge } from "@/components/status-badge"
 import { formatCompactCurrency } from "@/lib/format-currency"
@@ -53,7 +53,7 @@ export function BudgetItemReceiptCards({
           <Card className="gap-0 p-5 shadow-sm transition hover:border-primary/35 hover:shadow-md">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="truncate font-heading font-semibold text-base">
+                <h3 className="truncate font-heading font-medium text-base">
                   {receipt.supplierName
                     ? toTitleCase(receipt.supplierName)
                     : "Unknown supplier"}
@@ -121,7 +121,7 @@ export function BudgetItemReceiptCards({
               href={receipt.receiptFileUrl ?? "#"}
               target="_blank"
               rel="noreferrer"
-              className="outline-none focus-visible:ring-2 focus-visible:ring-ring/45 rounded-2xl"
+              className="rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
             >
               {cardInner}
             </a>
@@ -136,10 +136,8 @@ export function BudgetItemReceiptCards({
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[10px] text-muted-foreground uppercase tracking-wide">
-        {label}
-      </dt>
-      <dd className="mt-1 truncate font-semibold text-xs tabular-nums">
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd className="mt-1 truncate font-medium text-xs tabular-nums">
         {value}
       </dd>
     </div>

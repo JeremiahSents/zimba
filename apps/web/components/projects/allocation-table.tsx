@@ -161,7 +161,7 @@ export function AllocationTable({ rows, onRowsChange }: AllocationTableProps) {
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-4">
-        <h2 className="font-heading font-semibold text-base">
+        <h2 className="font-heading font-medium text-base">
           Initial allocation
         </h2>
       </div>
@@ -269,7 +269,7 @@ function EditableText({
     return (
       <button
         type="button"
-        className="w-full truncate text-left font-semibold"
+        className="w-full truncate text-left font-medium"
         onClick={onStart}
       >
         {value || "Add expense name"}
@@ -281,7 +281,7 @@ function EditableText({
       value={value}
       onChange={(event) => onChange(event.target.value)}
       placeholder="Add expense name"
-      className="w-full bg-transparent font-semibold outline-none placeholder:text-muted-foreground"
+      className="w-full bg-transparent font-medium outline-none placeholder:text-muted-foreground"
     />
   )
 }

@@ -1,22 +1,23 @@
 "use client"
 
 import {
+  BreadcrumbItem,
+  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
   Breadcrumb as BreadcrumbUI,
-  BreadcrumbItem,
-  BreadcrumbLink,
 } from "@workspace/ui/components/breadcrumb"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   createContext,
+  Fragment,
+  type ReactNode,
   useCallback,
   useContext,
   useLayoutEffect,
   useState,
-  type ReactNode,
 } from "react"
 
 export type BreadcrumbEntry = {
@@ -85,21 +86,23 @@ export function AdminBreadcrumbs() {
         {items.map((item, index) => {
           const isLast = index === items.length - 1
           return (
-            <BreadcrumbItem key={`${item.label}-${index}`}>
-              {isLast || !item.href ? (
-                <BreadcrumbPage className="truncate text-[13px] font-medium">
-                  {item.label}
-                </BreadcrumbPage>
-              ) : (
-                <BreadcrumbLink
-                  render={<Link href={item.href} />}
-                  className="truncate text-[13px] text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {item.label}
-                </BreadcrumbLink>
-              )}
+            <Fragment key={`${item.label}-${index}`}>
+              <BreadcrumbItem>
+                {isLast || !item.href ? (
+                  <BreadcrumbPage className="truncate font-medium text-sm tracking-[-0.01em]">
+                    {item.label}
+                  </BreadcrumbPage>
+                ) : (
+                  <BreadcrumbLink
+                    render={<Link href={item.href} />}
+                    className="truncate text-muted-foreground text-sm transition-colors hover:text-foreground"
+                  >
+                    {item.label}
+                  </BreadcrumbLink>
+                )}
+              </BreadcrumbItem>
               {!isLast ? <BreadcrumbSeparator /> : null}
-            </BreadcrumbItem>
+            </Fragment>
           )
         })}
       </BreadcrumbList>

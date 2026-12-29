@@ -43,8 +43,7 @@ const chartConfig: ChartConfig = {
 /** Soft card chrome: no hard border, generous radius, barely-there lift. */
 const panel = "overflow-hidden rounded-2xl border bg-card"
 
-const eyebrow =
-  "font-medium text-[11px] text-muted-foreground uppercase tracking-[0.06em]"
+const eyebrow = "text-muted-foreground text-xs"
 
 export function ProjectDetailPageWrapper({
   initialProject,
@@ -95,7 +94,7 @@ export function ProjectDetailPage({
       <div className="mb-5">
         <div className="flex items-start justify-between gap-4">
           <h2
-            className="min-w-0 break-words font-heading font-semibold text-2xl tracking-tight"
+            className="min-w-0 break-words font-heading font-medium text-2xl"
             title={project.name}
           >
             {formatTitleCase(project.name)}
@@ -170,7 +169,7 @@ export function ProjectDetailPage({
               <p className={eyebrow}>{formatPercent(utilisation)} used</p>
             </div>
             <div className="mt-4">
-              <p className="font-heading font-semibold text-2xl tabular-nums tracking-tight">
+              <p className="font-heading text-2xl tabular-nums tracking-[-0.03em]">
                 {formatCurrency(project.remaining)}
                 <span className="ml-1.5 font-normal font-sans text-base text-muted-foreground">
                   remaining

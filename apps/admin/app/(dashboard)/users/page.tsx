@@ -5,6 +5,7 @@ import {
   UserIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { BreadcrumbSetter } from "@/components/breadcrumb-context"
 import { AdminDashboardShell } from "@/components/dashboard-shell"
 import { StatCard } from "@/components/stat-card"
 import { type UserItem, UsersTable } from "@/components/users-table"
@@ -38,12 +39,12 @@ export default async function UsersPage() {
       title="Users"
       description="Platform-wide user management, roles, and organization assignments."
     >
+      <BreadcrumbSetter items={[{ label: "Users" }]} />
       {/* ── Top user stats cards row ── */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           title="Total Users"
           value={users.length}
-          accent="blue"
           icon={
             <HugeiconsIcon
               icon={UserGroupIcon}
@@ -55,7 +56,6 @@ export default async function UsersPage() {
         <StatCard
           title="Super Admins"
           value={superAdminsCount}
-          accent="emerald"
           icon={
             <HugeiconsIcon
               icon={ShieldKeyIcon}
@@ -68,7 +68,6 @@ export default async function UsersPage() {
         <StatCard
           title="Support Staff"
           value={supportCount}
-          accent="amber"
           icon={
             <HugeiconsIcon
               icon={UserIcon}
@@ -81,7 +80,6 @@ export default async function UsersPage() {
         <StatCard
           title="Standard Users"
           value={standardUsersCount}
-          accent="default"
           icon={
             <HugeiconsIcon
               icon={CheckmarkCircle02Icon}

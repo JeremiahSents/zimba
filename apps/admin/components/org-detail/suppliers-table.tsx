@@ -1,6 +1,5 @@
 "use client"
 
-import type { AdminSupplierWithStatsDto } from "@workspace/api"
 import {
   type ColumnDef,
   getCoreRowModel,
@@ -11,9 +10,10 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table"
+import type { AdminSupplierWithStatsDto } from "@workspace/api"
 import { DataTable } from "@workspace/ui/components/data-table"
-import { type ReactNode, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
+import { type ReactNode, useMemo, useState } from "react"
 import { StatusBadge } from "@/components/status-badge"
 import { formatCompactCurrency } from "@/lib/format-currency"
 
@@ -92,7 +92,10 @@ export function SuppliersTable({
         header: "Total Paid",
         cell: ({ getValue }) =>
           formatCompactCurrency(getValue<number>(), currency),
-        meta: { align: "right", cellClassName: "whitespace-nowrap tabular-nums" },
+        meta: {
+          align: "right",
+          cellClassName: "whitespace-nowrap tabular-nums",
+        },
       },
       {
         accessorKey: "status",

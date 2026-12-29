@@ -1,4 +1,3 @@
-import Arrow from "@hugeicons/core-free-icons/ArrowLeft01Icon"
 import Report from "@hugeicons/core-free-icons/ChartHistogramIcon"
 import { HugeiconsIcon } from "@hugeicons/react-native"
 import { router, useLocalSearchParams } from "expo-router"
@@ -6,7 +5,14 @@ import { useMemo, useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import { ExpenseList } from "@/components/expenses/expense-list"
 import { LineEditor } from "@/components/projects/line-editor"
-import { compact, health, Meter, Pills, p } from "@/components/projects/project"
+import {
+  BackButton,
+  compact,
+  health,
+  Meter,
+  Pills,
+  p,
+} from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { colors as c, Missing } from "@/components/shared/ui"
 import { saveProject } from "@/core/auth/client"
@@ -45,15 +51,11 @@ export default function ProjectDetail() {
       header={
         <>
           <View style={p.between}>
-            <Pressable
-              style={p.circle}
-              accessibilityLabel="Back"
+            <BackButton
               onPress={() =>
                 router.canGoBack() ? router.back() : router.replace("/projects")
               }
-            >
-              <HugeiconsIcon icon={Arrow} size={22} color={c.ink} />
-            </Pressable>
+            />
             <Pressable
               accessibilityRole="button"
               accessibilityHint="Creates a PDF report for this project"
@@ -126,13 +128,11 @@ export default function ProjectDetail() {
               </Text>
             </Text>
             <View style={[p.row, { flexWrap: "wrap" }]}>
-              <Text
-                style={[p.small, { color: left < 0 ? "#ac241c" : c.green }]}
-              >
+              <Text style={[p.small, { color: left < 0 ? c.red : c.green }]}>
                 {money(Math.abs(left), q.currency)} {left < 0 ? "over" : "left"}
               </Text>
               {outstanding > 0 && (
-                <Text style={[p.small, { color: "#a04f09" }]}>
+                <Text style={[p.small, { color: c.amber }]}>
                   {outstanding} unpaid receipts
                 </Text>
               )}

@@ -2,13 +2,14 @@
 
 import {
   MoneyBag02Icon,
+  PlusSignIcon,
   TaskDone01Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { SupplierListItem } from "@workspace/api"
+import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import { Card } from "@workspace/ui/components/card"
 import {
   EmptyState,
   EmptyStateRows,
@@ -16,6 +17,7 @@ import {
 import Link from "next/link"
 import { useMemo } from "react"
 import { DashboardShell } from "@/components/shared/dashboard-shell"
+import { StatCard } from "@/components/shared/stat-card"
 import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
 import { getSupplierListItems } from "@/components/suppliers/supplier-data"
 import { formatCurrency } from "@/lib/format"
@@ -80,43 +82,25 @@ export function SuppliersPage({ data }: { data: DashboardOverviewData }) {
 
   return (
     <DashboardShell>
-      <Card className="gap-0 overflow-hidden py-0">
-        <div className="grid grid-cols-2 md:grid-cols-4">
-          {stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="border-t p-4 first:border-t-0 even:border-l md:border-t-0 md:border-l md:p-5 md:first:border-l-0"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <p className="font-medium text-muted-foreground text-xs">
-                  {stat.label}
-                </p>
-                <HugeiconsIcon
-                  icon={stat.icon}
-                  strokeWidth={1.6}
-                  className="size-4 text-primary"
-                />
-              </div>
-              <p className="mt-4 font-heading font-semibold text-base text-foreground">
-                {stat.value}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Card>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {stats.map((stat) => (
+          <StatCard key={stat.label} {...stat} />
+        ))}
+      </div>
 
-      <section className="space-y-5">
+      <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="font-heading font-medium text-lg">All suppliers</p>
+          <h2 className="font-heading font-medium text-sm">All suppliers</h2>
           <Button
             size="sm"
             nativeButton={false}
             render={<Link href={`/${slug}/suppliers/new`} />}
           >
-            + Create supplier
+            <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} />
+            New supplier
           </Button>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {suppliers.map((supplier) => {
             const id = supplier.id ?? supplier.supplier_id
             const latest = data.expenses
@@ -126,24 +110,24 @@ export function SuppliersPage({ data }: { data: DashboardOverviewData }) {
               <Link
                 key={id ?? supplier.name}
                 href={`/${slug}/suppliers/${id ?? supplier.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-                className="rounded-2xl border bg-card p-5 shadow-sm transition hover:border-primary/35 hover:shadow-md"
+                className="rounded-xl bg-card p-4 shadow-xs outline-none ring-1 ring-foreground/10 transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="truncate font-heading font-semibold text-base">
+                    <h3 className="truncate font-heading font-medium text-sm">
                       {supplier.name}
-                    </h2>
-                    <p className="mt-1 truncate text-muted-foreground text-xs">
+                    </h3>
+                    <p className="truncate text-muted-foreground text-xs">
                       {supplier.contactName ??
                         supplier.phone ??
                         "No contact details"}
                     </p>
                   </div>
-                  <span className="rounded-full bg-primary/10 px-2 py-1 font-semibold text-[10px] text-primary">
+                  <Badge variant="secondary">
                     {supplier.payments} receipts
-                  </span>
+                  </Badge>
                 </div>
-                <dl className="mt-5 grid grid-cols-3 gap-2 border-y py-4">
+                <dl className="mt-4 grid grid-cols-3 gap-2 border-border/60 border-y py-3">
                   <Metric
                     label="Incurred"
                     value={formatCurrency(supplier.amount)}
@@ -154,7 +138,7 @@ export function SuppliersPage({ data }: { data: DashboardOverviewData }) {
                     value={formatCurrency(supplier.remaining)}
                   />
                 </dl>
-                <p className="mt-4 text-muted-foreground text-xs">
+                <p className="mt-3 text-muted-foreground text-xs">
                   {latest
                     ? `Latest receipt ${new Intl.DateTimeFormat("en-UG", { dateStyle: "medium" }).format(new Date(latest.date))}`
                     : "No receipts yet"}
@@ -171,10 +155,8 @@ export function SuppliersPage({ data }: { data: DashboardOverviewData }) {
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[10px] text-muted-foreground uppercase tracking-wide">
-        {label}
-      </dt>
-      <dd className="mt-1 truncate font-semibold text-xs tabular-nums">
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd className="mt-0.5 truncate font-medium text-sm tabular-nums">
         {value}
       </dd>
     </div>

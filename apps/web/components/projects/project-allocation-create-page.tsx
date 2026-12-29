@@ -59,7 +59,7 @@ function MobileAllocationCards({
       {rows.map((row, index) => (
         <div key={row.id} className="rounded-2xl border bg-background p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="font-semibold text-[10px] text-muted-foreground uppercase tracking-[0.08em]">
+            <span className="font-medium text-muted-foreground text-xs">
               Allocation {index + 1}
             </span>
             <Button
@@ -79,7 +79,7 @@ function MobileAllocationCards({
               value={row.name}
               onChange={(event) => onUpdate(row.id, "name", event.target.value)}
               placeholder="e.g. Materials"
-              className="h-11 rounded-[10px] border bg-card px-4 font-normal text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
+              className="h-11 rounded-lg border bg-card px-4 font-normal text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
             />
           </label>
           <label className="mt-4 grid gap-2 font-medium text-xs">
@@ -95,7 +95,7 @@ function MobileAllocationCards({
                 )
               }
               placeholder="0"
-              className="h-11 rounded-[10px] border bg-card px-4 text-right font-normal text-base tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
+              className="h-11 rounded-lg border bg-card px-4 text-right font-normal text-base tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
             />
           </label>
         </div>
@@ -109,7 +109,7 @@ function MobileAllocationCards({
         <span className="font-medium text-muted-foreground text-xs">
           Total allocation
         </span>
-        <span className="font-heading font-semibold text-lg text-primary tabular-nums">
+        <span className="font-heading text-lg tabular-nums tracking-[-0.03em]">
           {formatCurrency(total)}
         </span>
       </div>
@@ -234,7 +234,7 @@ export function ProjectAllocationCreatePage() {
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-            <h2 className="mt-2 font-heading font-semibold text-xl">
+            <h2 className="mt-2 font-heading font-medium text-xl">
               Set the initial allocation
             </h2>
             <p className="mt-1 text-muted-foreground text-xs">
@@ -261,7 +261,7 @@ export function ProjectAllocationCreatePage() {
         <Card className="gap-0 overflow-hidden py-0">
           <div className="flex items-center justify-between gap-4 border-b px-5 py-4">
             <div>
-              <h3 className="font-heading font-semibold text-base">
+              <h3 className="font-heading font-medium text-base">
                 Initial allocation
               </h3>
               <p className="mt-1 text-muted-foreground text-xs">
@@ -357,7 +357,7 @@ export function ProjectAllocationCreatePage() {
                   <TableCell className="px-5 py-4 text-right font-medium text-muted-foreground">
                     Total initial allocation
                   </TableCell>
-                  <TableCell className="border-l px-5 py-4 text-right font-heading font-semibold text-lg tabular-nums">
+                  <TableCell className="border-l px-5 py-4 text-right font-heading text-lg tabular-nums tracking-[-0.03em]">
                     {formatCurrency(total)}
                   </TableCell>
                   <TableCell className="border-l" />

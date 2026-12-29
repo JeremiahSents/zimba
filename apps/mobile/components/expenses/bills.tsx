@@ -83,7 +83,7 @@ export function AllExpenses({ rows, header, children }: ListProps) {
       itemKey={rowKey}
       renderHeading={({ title, total }) => (
         <Heading title={title}>
-          <Text style={[a.label, { color: c.green }]}>{total}</Text>
+          <Text style={a.label}>{total}</Text>
         </Heading>
       )}
       renderItem={(e, last) => (

@@ -1,5 +1,6 @@
 "use client"
 
+import type { SupplierListItem } from "@workspace/api"
 import {
   Dialog,
   DialogContent,
@@ -8,7 +9,6 @@ import {
   DialogTitle,
 } from "@workspace/ui/components/dialog"
 import { formatCurrency } from "@/lib/format"
-import type { SupplierListItem } from "@workspace/api"
 
 export function SupplierSummaryDialog({
   supplier,
@@ -57,10 +57,8 @@ export function SupplierSummaryDialog({
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[10px] text-muted-foreground uppercase tracking-wider">
-        {label}
-      </dt>
-      <dd className="mt-1 font-semibold text-sm tabular-nums">{value}</dd>
+      <dt className="text-muted-foregroundr text-xs">{label}</dt>
+      <dd className="mt-1 font-medium text-sm tabular-nums">{value}</dd>
     </div>
   )
 }

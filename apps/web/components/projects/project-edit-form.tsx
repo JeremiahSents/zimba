@@ -142,7 +142,7 @@ export function ProjectEditForm({
           <CardContent className="grid gap-3">
             <div className="grid items-end gap-3 rounded-xl border border-dashed bg-muted/10 p-4 sm:grid-cols-[minmax(0,1fr)_10rem_auto]">
               <div>
-                <Label htmlFor="newCategoryName" className="font-semibold">
+                <Label htmlFor="newCategoryName" className="font-medium">
                   New category
                 </Label>
                 <Input
@@ -183,10 +183,7 @@ export function ProjectEditForm({
                 className="grid items-end gap-3 rounded-xl border bg-muted/15 p-4 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]"
               >
                 <div>
-                  <Label
-                    htmlFor={`budget-${task.id}`}
-                    className="font-semibold"
-                  >
+                  <Label htmlFor={`budget-${task.id}`} className="font-medium">
                     {task.name}
                   </Label>
                   <p className="mt-1 text-muted-foreground text-xs">

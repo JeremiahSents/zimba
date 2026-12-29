@@ -89,7 +89,7 @@ export function PayRunsTab({
         const rows = periods.filter((p) => p.status === status)
         return rows.length ? (
           <section key={status} className="grid gap-3">
-            <h2 className="flex items-center gap-2 font-heading font-semibold text-base">
+            <h2 className="flex items-center gap-2 font-heading font-medium text-base">
               {title}
               <Badge variant={tone}>{rows.length}</Badge>
             </h2>
@@ -115,7 +115,7 @@ export function PayRunsTab({
                     </p>
                   </div>
                   <div className="flex items-center gap-4">
-                    <p className="font-semibold tabular-nums">
+                    <p className="font-medium tabular-nums">
                       {formatMoney(period.amount)}
                     </p>
                     {canEdit || status === "paid" ? (

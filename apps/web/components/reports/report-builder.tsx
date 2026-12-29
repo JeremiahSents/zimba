@@ -75,7 +75,7 @@ export function ReportBuilder({
   return (
     <div className="flex flex-col gap-5 p-5">
       <div>
-        <h2 className="font-heading font-semibold text-lg">Create a report</h2>
+        <h2 className="font-heading font-medium text-lg">Create a report</h2>
         <p className="text-muted-foreground text-sm">
           Choose a project and period, then download the PDF for your client or
           accountant.

@@ -26,7 +26,7 @@ function EmptyState({
   return (
     <section
       className={cn(
-        "relative isolate flex min-h-[22rem] flex-col items-center justify-center overflow-hidden rounded-2xl border border-border border-dashed bg-card/40 px-6 py-14 text-center sm:min-h-[26rem]",
+        "relative isolate flex min-h-[20rem] flex-col items-center justify-center overflow-hidden rounded-xl border border-border border-dashed bg-card/60 px-6 py-14 text-center sm:min-h-[24rem]",
         className
       )}
     >
@@ -40,7 +40,7 @@ function EmptyState({
       ) : null}
 
       <div className="relative z-10 flex max-w-sm flex-col items-center gap-2.5">
-        <h2 className="font-heading font-semibold text-foreground text-lg tracking-tight">
+        <h2 className="font-heading font-medium text-base text-foreground">
           {title}
         </h2>
         <p className="text-pretty text-muted-foreground text-sm leading-6">

@@ -1,8 +1,8 @@
 "use client"
 
-import { Building01Icon, Location01Icon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
+import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
+import { Card } from "@workspace/ui/components/card"
 import {
   EmptyState,
   EmptyStateRows,
@@ -21,13 +21,14 @@ export function ProjectsSection({
   const slug = useWorkspaceSlug()
   return (
     <section>
-      <div className="mb-4 flex flex-row items-center justify-between gap-3">
-        <h2 className="font-heading font-semibold text-base text-foreground tracking-tight">
+      <div className="mb-2 flex flex-row items-center justify-between gap-3">
+        <h2 className="font-heading font-medium text-foreground text-sm">
           Active projects
         </h2>
         <Button
           variant="ghost"
           size="sm"
+          className="text-muted-foreground"
           nativeButton={false}
           render={<Link href={`/${slug}/projects`} />}
         >
@@ -49,11 +50,11 @@ export function ProjectsList({
   emptyDescription?: string
 }) {
   return projects.length ? (
-    <div className="flex flex-col gap-4">
+    <Card className="gap-0 divide-y divide-border/60 py-0">
       {projects.map((project) => (
         <ProjectRow key={project.id} project={project} />
       ))}
-    </div>
+    </Card>
   ) : (
     <EmptyState
       title={emptyTitle}
@@ -66,75 +67,69 @@ export function ProjectsList({
 
 export function ProjectRow({ project }: { project: ProjectDashboardResponse }) {
   const slug = useWorkspaceSlug()
-  const budgetTone =
-    project.pct >= 80 ? "critical" : project.pct >= 60 ? "warning" : "healthy"
   const utilizationPercent = Math.min(Math.max(project.pct, 0), 100)
-  const budgetStatus =
-    budgetTone === "critical"
-      ? "Budget critical"
-      : budgetTone === "warning"
-        ? "Budget watch"
-        : "Budget on track"
-  const toneClasses =
-    budgetTone === "critical"
-      ? {
-          pill: "bg-red-50 text-red-600",
-          progress: "[&_[data-slot=progress-indicator]]:bg-red-500",
-        }
-      : budgetTone === "warning"
-        ? {
-            pill: "bg-amber-50 text-amber-600",
-            progress: "[&_[data-slot=progress-indicator]]:bg-amber-500",
-          }
-        : {
-            pill: "bg-green-50 text-green-600",
-            progress: "[&_[data-slot=progress-indicator]]:bg-green-500",
-          }
+  const tone =
+    project.pct >= 80 ? "critical" : project.pct >= 60 ? "watch" : "healthy"
 
   return (
-    <div className="grid gap-4 rounded-xl border bg-card p-5 shadow-sm transition-colors hover:bg-muted/35 lg:grid-cols-[minmax(12rem,1.1fr)_minmax(15rem,1.5fr)] lg:items-center">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <HugeiconsIcon
-            icon={Building01Icon}
-            strokeWidth={1.8}
-            className="size-4 shrink-0 text-primary"
-          />
+    <div className="relative grid gap-x-6 gap-y-3 px-4 py-3 transition-colors hover:bg-muted/40 lg:grid-cols-[minmax(12rem,1fr)_8rem_minmax(16rem,1.4fr)] lg:items-center">
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <div className="min-w-0">
+          {/* The link stretches over the row, so the whole row opens the project. */}
           <Link
             href={`/${slug}/projects/${project.id}`}
-            className="truncate font-semibold text-sm hover:text-primary"
+            className="block truncate font-medium text-sm outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
           >
             {formatTitleCase(project.name)}
           </Link>
+          <p className="truncate text-muted-foreground text-xs">
+            {[project.location, project.land_size].filter(Boolean).join(" · ")}
+          </p>
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
-          <span className="inline-flex items-center gap-1">
-            <HugeiconsIcon icon={Location01Icon} className="size-3.5" />
-            {project.location}
-          </span>
-          {project.land_size && <span>{project.land_size}</span>}
-        </div>
-        <p
-          className={`mt-2 inline-flex rounded-full px-2 py-0.5 font-medium text-[10px] ${toneClasses.pill}`}
-        >
-          {budgetStatus}
-        </p>
+        <Badge variant={budgetTones[tone].badge} className="lg:hidden">
+          {budgetTones[tone].label}
+        </Badge>
       </div>
+      <Badge
+        variant={budgetTones[tone].badge}
+        className="hidden lg:inline-flex"
+      >
+        {budgetTones[tone].label}
+      </Badge>
       <div>
-        <div className="mb-2 flex justify-between gap-4 text-xs">
-          <span className="text-muted-foreground">Budget utilized</span>
-          <span
-            className={`rounded-full px-2 py-0.5 font-semibold text-[10px] ${toneClasses.pill}`}
-          >
-            {Math.round(project.pct)}%
+        <div className="mb-1.5 flex justify-between gap-4 text-xs tabular-nums">
+          <span className="text-muted-foreground">
+            <span className="font-medium text-foreground">
+              {formatCurrency(project.spent)}
+            </span>{" "}
+            of {formatCurrency(project.budget)}
           </span>
+          <span className="font-medium">{Math.round(project.pct)}%</span>
         </div>
-        <Progress value={utilizationPercent} className={toneClasses.progress} />
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted-foreground">
-          <span>{formatCurrency(project.spent)} spent</span>
-          <span>{formatCurrency(project.remaining)} left</span>
-        </div>
+        <Progress
+          value={utilizationPercent}
+          aria-label={`${formatTitleCase(project.name)} budget used`}
+          className={budgetTones[tone].progress}
+        />
       </div>
     </div>
   )
 }
+
+const budgetTones = {
+  critical: {
+    label: "Critical",
+    badge: "destructive",
+    progress: "[&_[data-slot=progress-indicator]]:bg-destructive",
+  },
+  watch: {
+    label: "Watch",
+    badge: "warning",
+    progress: "[&_[data-slot=progress-indicator]]:bg-amber-500",
+  },
+  healthy: {
+    label: "On track",
+    badge: "success",
+    progress: "[&_[data-slot=progress-indicator]]:bg-primary",
+  },
+} as const

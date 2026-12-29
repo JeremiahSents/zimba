@@ -1,18 +1,18 @@
 import {
-  getAdminProjectDetailUseCase,
-  getOrganizationDetailUseCase,
-  type AdminProjectDetailDto,
-} from "@workspace/api"
-import { HugeiconsIcon } from "@hugeicons/react"
-import {
   BanknoteIcon,
   ChartBarIncreasingIcon,
   Coins01Icon,
   Wallet01Icon,
 } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  type AdminProjectDetailDto,
+  getAdminProjectDetailUseCase,
+  getOrganizationDetailUseCase,
+} from "@workspace/api"
 import { notFound } from "next/navigation"
-import { AdminDashboardShell } from "@/components/dashboard-shell"
 import { BreadcrumbSetter } from "@/components/breadcrumb-context"
+import { AdminDashboardShell } from "@/components/dashboard-shell"
 import { BudgetItemsTable } from "@/components/org-detail/budget-items-table"
 import { ProjectPaymentsTable } from "@/components/org-detail/project-payments-table"
 import { ProjectReceiptsTable } from "@/components/org-detail/project-receipts-table"
@@ -62,7 +62,9 @@ export default async function ProjectDetailPage({
   try {
     ;[project, orgName] = await Promise.all([
       getAdminProjectDetailUseCase(organizationId, projectId),
-      getOrganizationDetailUseCase(organizationId).then((o) => o?.name ?? "Organization"),
+      getOrganizationDetailUseCase(organizationId).then(
+        (o) => o?.name ?? "Organization"
+      ),
     ])
   } catch {
     notFound()
@@ -88,7 +90,10 @@ export default async function ProjectDetailPage({
         items={[
           { label: "Organizations", href: "/organizations" },
           { label: orgName, href: `/organizations/${organizationId}` },
-          { label: "Projects", href: `/organizations/${organizationId}?tab=projects` },
+          {
+            label: "Projects",
+            href: `/organizations/${organizationId}?tab=projects`,
+          },
           { label: toTitleCase(project.name) },
         ]}
       />
@@ -101,90 +106,90 @@ export default async function ProjectDetailPage({
         }
         description={`Created ${formatDate(project.createdAt)}`}
       >
-      <div className="mt-4 flex flex-col gap-4">
-        {/* ── Budget analytics header ── */}
-        <section>
-          <p className="mb-2 font-semibold text-[10px] text-primary uppercase tracking-[0.16em]">
-            Budget analytics
-          </p>
-        </section>
+        <div className="mt-4 flex flex-col gap-4">
+          {/* ── Budget analytics header ── */}
+          <section>
+            <p className="mb-2 font-medium text-primary text-xs">
+              Budget analytics
+            </p>
+          </section>
 
-        {/* ── Budget overview stats ── */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard
-            title="Total Budget"
-            value={formatCompactCurrency(totalBudget, project.currency)}
-            icon={
-              <HugeiconsIcon
-                icon={BanknoteIcon}
-                strokeWidth={1.7}
-                className="size-4"
-              />
-            }
-            description={`${project.budgetItems.length} line items`}
+          {/* ── Budget overview stats ── */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard
+              title="Total Budget"
+              value={formatCompactCurrency(totalBudget, project.currency)}
+              icon={
+                <HugeiconsIcon
+                  icon={BanknoteIcon}
+                  strokeWidth={1.7}
+                  className="size-4"
+                />
+              }
+              description={`${project.budgetItems.length} line items`}
+            />
+            <StatCard
+              title="Total Spent"
+              value={formatCompactCurrency(totalSpent, project.currency)}
+              icon={
+                <HugeiconsIcon
+                  icon={Coins01Icon}
+                  strokeWidth={1.7}
+                  className="size-4"
+                />
+              }
+              description={`${project.receipts.length} receipts logged`}
+            />
+            <StatCard
+              title="Remaining"
+              value={formatCompactCurrency(remaining, project.currency)}
+              icon={
+                <HugeiconsIcon
+                  icon={Wallet01Icon}
+                  strokeWidth={1.7}
+                  className="size-4"
+                />
+              }
+              description={`${project.payments.length} payments recorded`}
+            />
+            <StatCard
+              title="Utilization"
+              value={`${overallPct}%`}
+              icon={
+                <HugeiconsIcon
+                  icon={ChartBarIncreasingIcon}
+                  strokeWidth={1.7}
+                  className="size-4"
+                />
+              }
+              description="Budget consumed"
+            />
+          </div>
+
+          {/* ── Budget items ── */}
+          <BudgetItemsTable
+            items={project.budgetItems}
+            currency={project.currency}
+            organizationId={organizationId}
+            projectId={projectId}
+            title="Budget items"
           />
-          <StatCard
-            title="Total Spent"
-            value={formatCompactCurrency(totalSpent, project.currency)}
-            icon={
-              <HugeiconsIcon
-                icon={Coins01Icon}
-                strokeWidth={1.7}
-                className="size-4"
-              />
-            }
-            description={`${project.receipts.length} receipts logged`}
+
+          {/* ── Receipts ── */}
+          <ProjectReceiptsTable
+            receipts={project.receipts}
+            currency={project.currency}
+            title="Receipts"
           />
-          <StatCard
-            title="Remaining"
-            value={formatCompactCurrency(remaining, project.currency)}
-            icon={
-              <HugeiconsIcon
-                icon={Wallet01Icon}
-                strokeWidth={1.7}
-                className="size-4"
-              />
-            }
-            description={`${project.payments.length} payments recorded`}
-          />
-          <StatCard
-            title="Utilization"
-            value={`${overallPct}%`}
-            icon={
-              <HugeiconsIcon
-                icon={ChartBarIncreasingIcon}
-                strokeWidth={1.7}
-                className="size-4"
-              />
-            }
-            description="Budget consumed"
+
+          {/* ── Payments ── */}
+          <ProjectPaymentsTable
+            payments={project.payments}
+            organizationId={organizationId}
+            title="Payments"
           />
         </div>
-
-        {/* ── Budget items ── */}
-        <BudgetItemsTable
-          items={project.budgetItems}
-          currency={project.currency}
-          organizationId={organizationId}
-          projectId={projectId}
-          title="Budget items"
-        />
-
-        {/* ── Receipts ── */}
-        <ProjectReceiptsTable
-          receipts={project.receipts}
-          currency={project.currency}
-          title="Receipts"
-        />
-
-        {/* ── Payments ── */}
-        <ProjectPaymentsTable
-          payments={project.payments}
-          organizationId={organizationId}
-          title="Payments"
-        />
-      </div>
-    </AdminDashboardShell>
+      </AdminDashboardShell>
     </>
   )
 }

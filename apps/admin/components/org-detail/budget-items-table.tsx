@@ -1,6 +1,5 @@
 "use client"
 
-import type { AdminBudgetItemDto } from "@workspace/api"
 import {
   type ColumnDef,
   getCoreRowModel,
@@ -11,10 +10,11 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table"
+import type { AdminBudgetItemDto } from "@workspace/api"
 import { DataTable } from "@workspace/ui/components/data-table"
 import { Progress } from "@workspace/ui/components/progress"
-import { type ReactNode, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
+import { type ReactNode, useMemo, useState } from "react"
 import { formatCompactCurrency } from "@/lib/format-currency"
 
 export function BudgetItemsTable({
@@ -54,14 +54,20 @@ export function BudgetItemsTable({
         header: "Budget",
         cell: ({ getValue }) =>
           formatCompactCurrency(getValue<number>(), currency),
-        meta: { align: "right", cellClassName: "whitespace-nowrap tabular-nums" },
+        meta: {
+          align: "right",
+          cellClassName: "whitespace-nowrap tabular-nums",
+        },
       },
       {
         accessorKey: "spentCents",
         header: "Spent",
         cell: ({ getValue }) =>
           formatCompactCurrency(getValue<number>(), currency),
-        meta: { align: "right", cellClassName: "whitespace-nowrap tabular-nums" },
+        meta: {
+          align: "right",
+          cellClassName: "whitespace-nowrap tabular-nums",
+        },
       },
       {
         id: "remaining",
@@ -69,13 +75,19 @@ export function BudgetItemsTable({
         header: "Remaining",
         cell: ({ getValue }) =>
           formatCompactCurrency(getValue<number>(), currency),
-        meta: { align: "right", cellClassName: "whitespace-nowrap tabular-nums" },
+        meta: {
+          align: "right",
+          cellClassName: "whitespace-nowrap tabular-nums",
+        },
       },
       {
         id: "utilization",
         accessorFn: (row) =>
           row.budgetCents > 0
-            ? Math.min(100, Math.round((row.spentCents / row.budgetCents) * 100))
+            ? Math.min(
+                100,
+                Math.round((row.spentCents / row.budgetCents) * 100)
+              )
             : 0,
         header: "Utilization",
         cell: ({ getValue }) => {

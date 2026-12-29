@@ -5,18 +5,15 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import {
   type ColumnDef,
   type ColumnFiltersState,
-  type SortingState,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
+  type SortingState,
   useReactTable,
 } from "@tanstack/react-table"
-import {
-  Avatar,
-  AvatarFallback,
-} from "@workspace/ui/components/avatar"
+import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
@@ -54,14 +51,27 @@ function getInitials(name: string) {
 
 function getActionBadgeStyle(action: string) {
   const act = action.toLowerCase()
-  if (act.includes("delete") || act.includes("remove") || act.includes("reject")) {
-    return "bg-red-500/15 text-red-700 dark:bg-red-500/10 dark:text-red-400 border-red-500/20"
+  if (
+    act.includes("delete") ||
+    act.includes("remove") ||
+    act.includes("reject")
+  ) {
+    return "bg-destructive/10 text-destructive border-destructive/20"
   }
-  if (act.includes("create") || act.includes("add") || act.includes("restore") || act.includes("approve")) {
-    return "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 border-emerald-500/20"
+  if (
+    act.includes("create") ||
+    act.includes("add") ||
+    act.includes("restore") ||
+    act.includes("approve")
+  ) {
+    return "bg-success/10 text-success border-success/20"
   }
-  if (act.includes("archive") || act.includes("update") || act.includes("edit")) {
-    return "bg-blue-500/15 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400 border-blue-500/20"
+  if (
+    act.includes("archive") ||
+    act.includes("update") ||
+    act.includes("edit")
+  ) {
+    return "bg-info/10 text-info border-info/20"
   }
   return "bg-muted text-foreground border-border"
 }
@@ -81,7 +91,7 @@ export function ActivityTable({ data }: ActivityTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="font-semibold text-xs text-foreground tracking-tight hover:text-primary transition-colors cursor-pointer"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Actor
@@ -90,11 +100,11 @@ export function ActivityTable({ data }: ActivityTableProps) {
       cell: ({ row }) => (
         <div className="flex items-center gap-3">
           <Avatar className="size-8 border">
-            <AvatarFallback className="bg-primary/10 text-primary font-medium text-xs">
+            <AvatarFallback className="bg-primary/10 font-medium text-primary text-xs">
               {getInitials(row.original.actorName)}
             </AvatarFallback>
           </Avatar>
-          <span className="font-semibold text-foreground text-sm">
+          <span className="font-medium text-foreground text-sm">
             {row.original.actorName}
           </span>
         </div>
@@ -105,7 +115,7 @@ export function ActivityTable({ data }: ActivityTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="font-semibold text-xs text-foreground tracking-tight hover:text-primary transition-colors cursor-pointer"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Action
@@ -114,7 +124,7 @@ export function ActivityTable({ data }: ActivityTableProps) {
       cell: ({ row }) => (
         <Badge
           variant="outline"
-          className={`font-mono font-medium text-xs ${getActionBadgeStyle(
+          className={`font-medium font-mono text-xs ${getActionBadgeStyle(
             row.original.action
           )}`}
         >
@@ -127,7 +137,7 @@ export function ActivityTable({ data }: ActivityTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="font-semibold text-xs text-foreground tracking-tight hover:text-primary transition-colors cursor-pointer"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Organization
@@ -144,7 +154,7 @@ export function ActivityTable({ data }: ActivityTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="font-semibold text-xs text-foreground tracking-tight hover:text-primary transition-colors cursor-pointer"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Date
@@ -187,18 +197,19 @@ export function ActivityTable({ data }: ActivityTableProps) {
         <div className="relative min-w-48 max-w-sm flex-1">
           <HugeiconsIcon
             icon={Search01Icon}
-            className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
             placeholder="Search activity by actor, action, or org…"
             value={globalFilter ?? ""}
             onChange={(e) => setGlobalFilter(e.target.value)}
-            className="h-9 pl-9 rounded-xl"
+            className="h-9 rounded-xl pl-9"
           />
         </div>
 
-        <div className="text-muted-foreground text-xs font-medium">
-          Showing {table.getFilteredRowModel().rows.length} of {data.length} activity events
+        <div className="font-medium text-muted-foreground text-xs">
+          Showing {table.getFilteredRowModel().rows.length} of {data.length}{" "}
+          activity events
         </div>
       </div>
 
@@ -265,7 +276,7 @@ export function ActivityTable({ data }: ActivityTableProps) {
           >
             Previous
           </Button>
-          <span className="text-muted-foreground text-xs font-medium px-2">
+          <span className="px-2 font-medium text-muted-foreground text-xs">
             Page {table.getState().pagination.pageIndex + 1} of{" "}
             {table.getPageCount()}
           </span>

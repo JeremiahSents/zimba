@@ -150,7 +150,7 @@ export function PayRunSheet({
               <p className="text-muted-foreground text-xs">
                 {paid ? "Net paid" : "Net to pay"}
               </p>
-              <p className="font-heading font-semibold text-lg tabular-nums">
+              <p className="font-heading text-lg tabular-nums tracking-[-0.03em]">
                 {formatMoney(netOf(run))}
               </p>
             </div>

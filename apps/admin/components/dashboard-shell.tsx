@@ -21,15 +21,15 @@ export function AdminDashboardShell({
   boneName,
 }: AdminDashboardShellProps) {
   const shell = (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-7 sm:py-6 md:gap-8 lg:px-10 lg:py-8">
+    <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-5 px-4 pt-2 pb-6 sm:px-6 md:gap-6 lg:px-8">
       {title ? (
         <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           <div className="min-w-0">
-            <h1 className="font-heading text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-[28px]">
+            <h1 className="font-heading font-medium text-foreground text-xl leading-7">
               {title}
             </h1>
             {description ? (
-              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-0.5 max-w-2xl text-muted-foreground text-sm">
                 {description}
               </p>
             ) : null}

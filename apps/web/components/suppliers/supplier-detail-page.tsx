@@ -87,7 +87,7 @@ export function SupplierDetailPage({
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <h2 className="mt-2 font-heading font-semibold text-xl">
+          <h2 className="mt-2 font-heading font-medium text-xl">
             Supplier profile
           </h2>
           <p className="mt-1 text-muted-foreground text-xs">
@@ -101,11 +101,11 @@ export function SupplierDetailPage({
       <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="border-primary/15 bg-primary/[0.03]">
           <CardContent className="flex flex-wrap items-center gap-4 p-6">
-            <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-primary font-heading font-semibold text-2xl text-primary-foreground">
+            <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-primary font-heading font-medium text-2xl text-primary-foreground">
               {initials}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="font-heading font-semibold text-lg">
+              <p className="font-heading font-medium text-lg">
                 {supplier.name}
               </p>
               <p className="mt-1 text-muted-foreground text-sm">
@@ -314,7 +314,7 @@ function Summary({
   return (
     <div>
       <p className="text-muted-foreground text-xs">{label}</p>
-      <p className="mt-2 font-heading font-semibold text-lg">{value}</p>
+      <p className="mt-2 font-heading font-medium text-lg">{value}</p>
       <p className="mt-1 text-muted-foreground text-xs">{detail}</p>
     </div>
   )
@@ -330,7 +330,7 @@ function Contact({
 }) {
   return (
     <div className="min-w-0">
-      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase tracking-wider">
+      <div className="flex items-center gap-1.5 text-muted-foregroundr text-xs">
         <HugeiconsIcon icon={icon} strokeWidth={1.7} className="size-3.5" />
         {label}
       </div>

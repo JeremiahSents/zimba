@@ -83,7 +83,7 @@ export function ApplicationsTable({ data }: ApplicationsTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Company
@@ -91,7 +91,7 @@ export function ApplicationsTable({ data }: ApplicationsTableProps) {
       ),
       cell: ({ row }) => (
         <div className="flex flex-col">
-          <span className="font-semibold text-foreground text-sm">
+          <span className="font-medium text-foreground text-sm">
             {row.original.companyName}
           </span>
           <span className="text-muted-foreground text-xs">
@@ -105,7 +105,7 @@ export function ApplicationsTable({ data }: ApplicationsTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Applicant
@@ -127,7 +127,7 @@ export function ApplicationsTable({ data }: ApplicationsTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Country
@@ -144,7 +144,7 @@ export function ApplicationsTable({ data }: ApplicationsTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Status
@@ -166,7 +166,7 @@ export function ApplicationsTable({ data }: ApplicationsTableProps) {
       header: ({ column }) => (
         <button
           type="button"
-          className="cursor-pointer font-semibold text-foreground text-xs tracking-tight transition-colors hover:text-primary"
+          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Submitted
@@ -181,7 +181,7 @@ export function ApplicationsTable({ data }: ApplicationsTableProps) {
     {
       id: "actions",
       header: () => (
-        <div className="text-right font-semibold text-xs">Action</div>
+        <div className="text-right font-medium text-xs">Action</div>
       ),
       cell: ({ row }) => (
         <div className="text-right">

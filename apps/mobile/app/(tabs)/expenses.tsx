@@ -110,7 +110,7 @@ export default function Expenses() {
             {compact(t.amount)} <Text style={p.unitCopy}>{t.currency}</Text>
           </Text>
         ))}
-        <Text style={[p.small, { color: unpaid.length ? "#a04f09" : c.green }]}>
+        <Text style={[p.small, { color: unpaid.length ? c.amber : c.muted }]}>
           {unpaid.length
             ? `${unpaid.length} unpaid ${unpaid.length === 1 ? "receipt" : "receipts"} · ${overdue} overdue`
             : "All settled"}

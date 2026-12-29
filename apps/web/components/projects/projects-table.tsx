@@ -76,8 +76,8 @@ export function ProjectsTable({
           <span
             className={
               details[row.original.id]?.status === "At risk"
-                ? "inline-flex rounded-lg bg-red-50 px-1.5 py-0.5 font-medium text-[10px] text-red-600"
-                : "inline-flex rounded-lg bg-green-50 px-1.5 py-0.5 font-medium text-[10px] text-green-600"
+                ? "inline-flex rounded-lg bg-destructive/10 px-1.5 py-0.5 font-medium text-destructive text-xs"
+                : "inline-flex rounded-lg bg-success/10 px-1.5 py-0.5 font-medium text-success text-xs"
             }
           >
             {details[row.original.id]?.status ?? "On track"}
@@ -103,19 +103,19 @@ export function ProjectsTable({
               value={Math.max(100 - row.original.pct, 0)}
               className={`w-20 [&_[data-slot=progress-indicator]]:ml-auto ${
                 row.original.pct >= 80
-                  ? "[&_[data-slot=progress-indicator]]:bg-red-500"
+                  ? "[&_[data-slot=progress-indicator]]:bg-destructive"
                   : row.original.pct >= 60
                     ? "[&_[data-slot=progress-indicator]]:bg-amber-500"
-                    : "[&_[data-slot=progress-indicator]]:bg-green-500"
+                    : "[&_[data-slot=progress-indicator]]:bg-success"
               }`}
             />
             <span
-              className={`rounded-lg px-1.5 py-0.5 font-medium text-[10px] ${
+              className={`rounded-lg px-1.5 py-0.5 font-medium text-xs ${
                 row.original.pct >= 80
-                  ? "bg-red-50 text-red-600"
+                  ? "bg-destructive/10 text-destructive"
                   : row.original.pct >= 60
-                    ? "bg-amber-50 text-amber-600"
-                    : "bg-green-50 text-green-600"
+                    ? "bg-warning/10 text-warning"
+                    : "bg-success/10 text-success"
               }`}
             >
               {formatPercent(row.original.pct)}

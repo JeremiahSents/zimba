@@ -34,7 +34,7 @@ export function ProjectPreviewCard({
       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
       <div className="relative z-10 mt-auto grid gap-3 p-5 text-white">
         <div>
-          <h3 className="font-bold font-heading text-2xl leading-tight drop-shadow-md">
+          <h3 className="font-heading font-medium text-2xl leading-tight drop-shadow-md">
             {name || "New Project"}
           </h3>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-white/90 drop-shadow-md">
@@ -57,22 +57,20 @@ export function ProjectPreviewCard({
         </div>
         <div className="flex flex-wrap gap-2">
           {buildingType && (
-            <span className="inline-flex items-center rounded-full border border-white/30 bg-white/20 px-2.5 py-0.5 font-semibold text-xs drop-shadow-sm backdrop-blur-md">
+            <span className="inline-flex items-center rounded-full border border-white/30 bg-white/20 px-2.5 py-0.5 font-medium text-xs drop-shadow-sm backdrop-blur-md">
               {buildingType}
             </span>
           )}
           {landSize && (
-            <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/90 px-2.5 py-0.5 font-semibold text-primary-foreground text-xs drop-shadow-sm backdrop-blur-md">
+            <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/90 px-2.5 py-0.5 font-medium text-primary-foreground text-xs drop-shadow-sm backdrop-blur-md">
               {landSize}
             </span>
           )}
         </div>
         <div className="mt-2 flex items-end justify-between border-white/20 border-t pt-4">
           <div>
-            <p className="font-medium text-white/70 text-xs uppercase tracking-wider">
-              Total Budget
-            </p>
-            <p className="mt-0.5 font-bold font-heading text-xl tracking-tight">
+            <p className="font-medium text-white/70 text-xsr">Total Budget</p>
+            <p className="mt-0.5 font-heading font-medium text-xl">
               {totalBudget.toLocaleString()} UGX
             </p>
           </div>

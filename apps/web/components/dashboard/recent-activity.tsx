@@ -8,6 +8,7 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table"
+import { Button } from "@workspace/ui/components/button"
 import { DataTable } from "@workspace/ui/components/data-table"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -19,11 +20,7 @@ import {
 } from "@/components/shared/mobile-data-card"
 import { ExpenseStatusBadge } from "@/components/shared/status-badges"
 import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
-import {
-  formatCurrency,
-  formatShortDate,
-  formatTitleCase,
-} from "@/lib/format"
+import { formatCurrency, formatShortDate, formatTitleCase } from "@/lib/format"
 import type { DashboardOverviewData, ExpenseTableRow } from "@/lib/types"
 
 export function RecentActivity({
@@ -148,13 +145,15 @@ export function RecentActivity({
           )
         }}
       />
-      <div className="mt-4 flex justify-center">
-        <Link
-          href={`/${slug}/projects`}
-          className="inline-flex min-h-11 items-center rounded-md border border-border px-4 font-semibold text-foreground text-xs transition-colors hover:bg-muted md:min-h-0 md:py-1.5"
+      <div className="mt-3 flex justify-center">
+        <Button
+          variant="outline"
+          size="sm"
+          nativeButton={false}
+          render={<Link href={`/${slug}/projects`} />}
         >
           View more
-        </Link>
+        </Button>
       </div>
     </section>
   )

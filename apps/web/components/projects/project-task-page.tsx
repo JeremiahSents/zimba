@@ -39,7 +39,7 @@ export function ProjectTaskPage({
         ← <span>Back</span>
       </Link>
       <div className="mb-5">
-        <h2 className="break-words font-heading font-semibold text-2xl tracking-tight">
+        <h2 className="break-words font-heading font-medium text-2xl">
           {formatTitleCase(task.name)}
         </h2>
         <p className="mt-1 text-muted-foreground text-sm">
@@ -49,15 +49,13 @@ export function ProjectTaskPage({
 
       <div className="mb-4 overflow-hidden rounded-2xl border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <p className="font-medium text-[11px] text-muted-foreground uppercase tracking-[0.06em]">
-            Budget
-          </p>
+          <p className="font-medium text-muted-foreground text-xs">Budget</p>
           <Badge variant={over ? "destructive" : "secondary"}>
             {formatPercent(Math.round(usedPct))} used
           </Badge>
         </div>
 
-        <p className="mt-3 font-heading font-semibold text-2xl tabular-nums tracking-tight">
+        <p className="mt-3 font-heading text-2xl tabular-nums tracking-[-0.03em]">
           {formatCurrency(task.spent)}
           <span className="ml-1.5 font-normal text-base text-muted-foreground">
             of {formatCurrency(task.budget)}

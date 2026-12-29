@@ -78,15 +78,13 @@ export function Choice({
                   {
                     maxWidth: "100%",
                     minHeight: 40,
-                    borderWidth: 1,
-                    borderColor: selected ? c.green : c.line,
-                    backgroundColor: selected ? c.mint : "white",
+                    backgroundColor: selected ? c.ink : c.soft,
                   },
                 ]}
               >
                 <Text
                   numberOfLines={1}
-                  style={[a.label, { color: selected ? c.green : c.ink }]}
+                  style={[a.label, { color: selected ? "white" : c.ink }]}
                 >
                   {item.name}
                 </Text>
@@ -105,7 +103,7 @@ export function Choice({
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => toggle(!open)}
-        style={[a.field, p.between, open && { borderColor: c.green }]}
+        style={[a.field, p.between, open && { borderColor: c.ink }]}
       >
         <Text style={[a.copy, { flex: 1, color: value ? c.ink : c.muted }]}>
           {items.find((i) => i.id === value)?.name ??
@@ -165,11 +163,7 @@ export function Due({ row }: { row: Receipt }) {
         {
           fontFamily: "Geist-SemiBold",
           color:
-            text === "Overdue"
-              ? "#ac241c"
-              : text === "Settled"
-                ? c.green
-                : "#a04f09",
+            text === "Overdue" ? c.red : text === "Settled" ? c.green : c.amber,
         },
       ]}
     >

@@ -28,7 +28,7 @@ export function AuthHeader({
         </div>
         <span className="sr-only">Zimba</span>
       </Link>
-      <h1 className="font-bold text-xl">{title}</h1>
+      <h1 className="font-medium text-xl">{title}</h1>
       <FieldDescription>{description}</FieldDescription>
     </div>
   )

@@ -36,7 +36,7 @@ export function ViewTabs<T extends string>({
                   gap: 6,
                   minHeight: 46,
                   borderBottomWidth: 2,
-                  borderColor: selected ? c.green : "transparent",
+                  borderColor: selected ? c.ink : "transparent",
                 },
               ]}
             >
@@ -49,8 +49,8 @@ export function ViewTabs<T extends string>({
                     a.label,
                     {
                       fontSize: 11,
-                      color: "#a04f09",
-                      backgroundColor: "#fcf3e5",
+                      color: c.amber,
+                      backgroundColor: c.amberSoft,
                       borderRadius: 9,
                       overflow: "hidden",
                       paddingHorizontal: 6,

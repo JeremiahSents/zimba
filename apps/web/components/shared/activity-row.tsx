@@ -13,7 +13,7 @@ export function ActivityRow({
         <p className="truncate font-medium">{title}</p>
         <p className="text-muted-foreground text-xs">{detail}</p>
       </div>
-      <p className="shrink-0 font-semibold text-sm">{value}</p>
+      <p className="shrink-0 font-medium text-sm">{value}</p>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import {
   Analytics02Icon,
   DashboardSquare02Icon,
+  File02Icon,
   FolderKanbanIcon,
   HardHatIcon,
   MoneyBag02Icon,
@@ -19,9 +20,19 @@ export const dashboardNavigation: readonly NavSegment[] = [
   { title: "Suppliers", segment: "suppliers", icon: MoneyBag02Icon },
   { title: "Payroll", segment: "payroll", icon: HardHatIcon },
   { title: "Analytics", segment: "analytics", icon: Analytics02Icon },
-  { title: "Reports", segment: "reports", icon: Analytics02Icon },
+  { title: "Reports", segment: "reports", icon: File02Icon },
   { title: "Team", segment: "team", icon: UserGroupIcon },
 ] as const
+
+/** The sidebar's sections. The daily pages come first and need no heading. */
+export const dashboardNavigationGroups: readonly {
+  label?: string
+  items: readonly NavSegment[]
+}[] = [
+  { items: dashboardNavigation.slice(0, 4) },
+  { label: "Insights", items: dashboardNavigation.slice(4, 6) },
+  { label: "Workspace", items: dashboardNavigation.slice(6) },
+]
 
 // Listed explicitly rather than sliced off dashboardNavigation: the mobile bar
 // holds four destinations and Team is one of them, even though it sits last in

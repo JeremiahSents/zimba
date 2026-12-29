@@ -73,7 +73,7 @@ export function AdminTable({
   const showFilters = hasSearch || statusFilter
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className={cn("space-y-3", className)}>
       {showFilters && (
         <div className="flex flex-wrap items-center gap-3">
           {hasSearch && (
@@ -104,7 +104,7 @@ export function AdminTable({
         </div>
       )}
 
-      <div className="rounded-lg border">
+      <div className="overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10">
         <Table>
           <TableHeader>
             <TableRow>
@@ -134,7 +134,9 @@ export function AdminTable({
                     key={row.id}
                     className={row.href ? "cursor-pointer" : undefined}
                     onClick={
-                      row.href ? () => (window.location.href = row.href as string) : undefined
+                      row.href
+                        ? () => (window.location.href = row.href as string)
+                        : undefined
                     }
                   >
                     {columns.map((col) => (

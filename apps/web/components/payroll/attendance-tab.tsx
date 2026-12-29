@@ -137,7 +137,7 @@ export function AttendanceTab({ projectId: filter }: { projectId: string }) {
         <div className="overflow-hidden rounded-xl border bg-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
             <div>
-              <p className="font-heading font-semibold tabular-nums">
+              <p className="font-heading font-medium tabular-nums">
                 {formatMoney(wages)}
               </p>
               <p className="text-muted-foreground text-xs">

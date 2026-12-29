@@ -1,7 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router"
 import { Alert, Linking, Pressable, Text, View } from "react-native"
 import { Due } from "@/components/expenses/fields"
-import { compact, Dashboard, p } from "@/components/projects/project"
+import {
+  BackButton,
+  compact,
+  Dashboard,
+  p,
+} from "@/components/projects/project"
 import { a } from "@/components/shared/controls"
 import { colors as c, Missing } from "@/components/shared/ui"
 import { useWorkspace } from "@/core/workspace/context"
@@ -40,13 +45,7 @@ export default function SupplierDetail() {
       header={
         <>
           <View style={p.between}>
-            <Text
-              accessibilityRole="button"
-              style={[p.title, { padding: 6 }]}
-              onPress={() => router.back()}
-            >
-              ‹
-            </Text>
+            <BackButton onPress={() => router.back()} />
             {data.canRecordExpenses && (
               <Text
                 style={p.link}
@@ -125,9 +124,7 @@ export default function SupplierDetail() {
               <Text style={p.small}>{yearly.length} receipts</Text>
             </View>
           </View>
-          <Text
-            style={[p.small, { color: unpaid.length ? "#a04f09" : c.green }]}
-          >
+          <Text style={[p.small, { color: unpaid.length ? c.amber : c.green }]}>
             {unpaid.length} unpaid receipts ·{" "}
             {unpaid.filter((r) => due(r) === "Overdue").length} overdue
           </Text>

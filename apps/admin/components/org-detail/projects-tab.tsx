@@ -11,7 +11,7 @@ export function OrgDetailProjectsTab({
   return (
     <div className="mt-4 flex flex-col gap-4">
       <section>
-        <p className="mb-2 font-semibold text-[10px] text-primary uppercase tracking-[0.16em]">
+        <p className="mb-2 font-medium text-primary text-xs">
           Organization projects
         </p>
       </section>

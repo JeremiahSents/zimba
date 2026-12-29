@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { Geist, Inter, Public_Sans, Roboto } from "next/font/google"
+import { Geist } from "next/font/google"
 
 import "@workspace/ui/globals.css"
 
@@ -9,29 +9,9 @@ import { TooltipProvider } from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
 import { ThemeProvider } from "@/components/shared/theme-provider"
 import { ThemeShortcut } from "@/components/shared/theme-shortcut"
-import {
-  SITE_DESCRIPTION,
-  SITE_NAME,
-  SITE_TAGLINE,
-  SITE_URL,
-} from "@/lib/site"
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site"
 
-const publicSansHeading = Public_Sans({
-  subsets: ["latin"],
-  variable: "--font-heading",
-})
-
-const roboto = Roboto({ subsets: ["latin"], variable: "--font-sans" })
-
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist",
-})
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-})
+const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
 
 /**
  * `metadataBase` is what makes every relative OG/canonical URL resolve to the
@@ -94,14 +74,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn(
-        "font-sans antialiased",
-        geist.variable,
-        inter.variable,
-        "font-sans",
-        roboto.variable,
-        publicSansHeading.variable
-      )}
+      className={cn("font-sans antialiased", geist.variable)}
     >
       <head>
         <meta name="apple-mobile-web-app-title" content="Zimba" />

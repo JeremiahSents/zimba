@@ -51,7 +51,7 @@ export function ReportSummary({
         {metrics.map((metric) => (
           <div key={metric.label}>
             <dt className="text-muted-foreground text-sm">{metric.label}</dt>
-            <dd className="mt-1 font-heading font-semibold text-xl tabular-nums">
+            <dd className="mt-1 font-heading text-xl tabular-nums tracking-[-0.03em]">
               {metric.value}
             </dd>
             <dd className="mt-1 text-muted-foreground text-xs">

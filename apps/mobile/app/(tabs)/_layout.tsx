@@ -71,7 +71,7 @@ const TabBar = memo(function TabBar({ state, navigateToTab }: TabBarProps) {
         {tabs.map(({ name, title, icon }) => {
           const route = state.routes.find((r) => r.name === name)
           const active = route === state.routes[state.index]
-          const color = active ? c.green : c.muted
+          const color = active ? c.ink : c.muted
           const dot = name === "payroll" && wagesWaiting
           return (
             <Pressable
@@ -91,11 +91,16 @@ const TabBar = memo(function TabBar({ state, navigateToTab }: TabBarProps) {
                 justifyContent: "center",
                 gap: 3,
                 borderRadius: 29,
-                backgroundColor: active ? c.mint : "white",
+                backgroundColor: active ? c.soft : "white",
               }}
             >
               <View>
-                <HugeiconsIcon icon={icon} size={21} color={color} />
+                <HugeiconsIcon
+                  icon={icon}
+                  size={21}
+                  strokeWidth={active ? 2 : 1.5}
+                  color={color}
+                />
                 {dot && (
                   <View
                     style={{
@@ -106,7 +111,7 @@ const TabBar = memo(function TabBar({ state, navigateToTab }: TabBarProps) {
                       height: 10,
                       borderRadius: 5,
                       borderWidth: 2,
-                      borderColor: active ? c.mint : "white",
+                      borderColor: active ? c.soft : "white",
                       backgroundColor: amber,
                     }}
                   />

@@ -22,6 +22,7 @@ import {
 import { useState } from "react"
 import { DashboardShell } from "@/components/shared/dashboard-shell"
 import { ErrorNotice } from "@/components/shared/error-notice"
+import { StatCard } from "@/components/shared/stat-card"
 import { TeamTable } from "@/components/team/team-table"
 import type { PublicError } from "@/core/shared/errors"
 import { inviteMemberAction } from "@/core/team/actions"
@@ -72,22 +73,11 @@ export function TeamPage({
   ]
   return (
     <DashboardShell>
-      <Card className="gap-0 py-0">
-        <div className="grid grid-cols-2 md:grid-cols-3 [&>*:first-child]:col-span-2 md:[&>*:first-child]:col-span-1">
-          {stats.map(([label, value, detail]) => (
-            <div
-              key={label}
-              className="border-t p-4 first:border-t-0 even:border-l md:border-t-0 md:border-l md:p-5 md:first:border-l-0"
-            >
-              <p className="font-medium text-foreground text-xs">{label}</p>
-              <p className="mt-5 font-heading font-semibold text-base text-foreground">
-                {value}
-              </p>
-              <p className="mt-1 text-[10px] text-muted-foreground">{detail}</p>
-            </div>
-          ))}
-        </div>
-      </Card>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 [&>*:first-child]:col-span-2 md:[&>*:first-child]:col-span-1">
+        {stats.map(([label = "", value = "", detail]) => (
+          <StatCard key={label} label={label} value={value} detail={detail} />
+        ))}
+      </div>
       <Card>
         <CardHeader className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-start">
           <div>

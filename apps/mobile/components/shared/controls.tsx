@@ -20,10 +20,10 @@ import { colors as c } from "@/components/shared/ui"
 
 export const a = StyleSheet.create({
   title: {
-    fontFamily: "Geist-Bold",
-    fontSize: 28,
-    lineHeight: 33,
-    letterSpacing: -1,
+    fontFamily: "Geist-SemiBold",
+    fontSize: 26,
+    lineHeight: 32,
+    letterSpacing: -0.9,
     color: c.ink,
   },
   copy: {
@@ -35,7 +35,12 @@ export const a = StyleSheet.create({
   label: { fontFamily: "Geist-SemiBold", fontSize: 14, color: c.ink },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   footer: { marginTop: "auto", paddingTop: 24, gap: 8 },
-  error: { color: "#983621", fontSize: 15, lineHeight: 21 },
+  error: {
+    fontFamily: "Geist-Regular",
+    color: c.red,
+    fontSize: 15,
+    lineHeight: 21,
+  },
   field: {
     borderWidth: 1,
     borderColor: c.line,
@@ -182,7 +187,7 @@ export function Action({
       <Text
         style={[
           a.label,
-          { textAlign: "center", color: quiet ? c.green : "white" },
+          { textAlign: "center", color: quiet ? c.ink : "white" },
         ]}
       >
         {label}
@@ -196,7 +201,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
   return (
     <View style={{ gap: 6 }}>
       <Text style={a.label}>{label}</Text>
-      <View style={[a.field, focused && { borderColor: c.green }]}>
+      <View style={[a.field, focused && { borderColor: c.ink }]}>
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={c.muted}

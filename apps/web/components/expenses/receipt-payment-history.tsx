@@ -59,7 +59,7 @@ export function ReceiptPaymentHistory({
   return (
     <Card>
       <CardContent>
-        <p className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+        <p className="font-medium text-muted-foreground text-xsr">
           Payment history
         </p>
         {payments.length ? (

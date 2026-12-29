@@ -12,13 +12,6 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@workspace/ui/components/chart"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui/components/select"
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
 
 import { formatPercent } from "@/lib/format"
@@ -47,32 +40,13 @@ export function UtilizationAreaChart({
   return (
     <Card size="sm" className="flex h-full flex-col">
       <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <CardTitle className="font-medium text-muted-foreground text-xs">
-            Budget utilization
-          </CardTitle>
-          <Select defaultValue="current">
-            <SelectTrigger className="h-8 w-auto gap-2 border-border font-medium text-[10px]">
-              <SelectValue placeholder="Select range" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="current">Current period</SelectItem>
-              <SelectItem value="quarter">This quarter</SelectItem>
-              <SelectItem value="year">This year</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="mt-2 space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="font-heading font-semibold text-base text-primary">
-              {formatPercent(currentUtilization)}
-            </span>
-          </div>
-          <span className="font-medium text-[10px] text-primary">
-            Average project budget used
-          </span>
-        </div>
-        <div className="mt-4 grid grid-cols-2 divide-x border-y py-3">
+        <CardTitle className="font-normal text-muted-foreground text-xs">
+          Budget utilization
+        </CardTitle>
+        <p className="font-heading text-xl tabular-nums leading-7 tracking-[-0.03em] sm:text-2xl sm:leading-8">
+          {formatPercent(currentUtilization)}
+        </p>
+        <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
           <MicroMetric
             label="Period change"
             value={`+${formatPercent(utilizationChange)}`}
@@ -103,24 +77,23 @@ export function UtilizationAreaChart({
                 <stop
                   offset="5%"
                   stopColor="var(--color-utilization)"
-                  stopOpacity={0.8}
+                  stopOpacity={0.35}
                 />
                 <stop
                   offset="95%"
                   stopColor="var(--color-utilization)"
-                  stopOpacity={0.1}
+                  stopOpacity={0}
                 />
               </linearGradient>
             </defs>
             <Area
               dataKey="utilization"
-              type="linear"
+              type="monotone"
               fill="url(#fillUtilization)"
-              fillOpacity={0.4}
               stroke="var(--color-utilization)"
-              strokeWidth={2}
-              activeDot={{ r: 6 }}
-              dot={{ r: 4, fill: "var(--background)", strokeWidth: 2 }}
+              strokeWidth={1.75}
+              activeDot={{ r: 4 }}
+              dot={false}
             />
           </AreaChart>
         </ChartContainer>
@@ -131,9 +104,9 @@ export function UtilizationAreaChart({
 
 function MicroMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="px-3 first:pl-0 last:pr-0">
-      <p className="font-medium text-[10px] text-muted-foreground">{label}</p>
-      <p className="mt-1 font-semibold text-foreground text-xs">{value}</p>
-    </div>
+    <p className="text-muted-foreground text-xs">
+      {label}{" "}
+      <span className="font-medium text-foreground tabular-nums">{value}</span>
+    </p>
   )
 }

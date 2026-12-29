@@ -1,6 +1,5 @@
 "use client"
 
-import type { AdminProjectReceiptDto } from "@workspace/api"
 import {
   type ColumnDef,
   getCoreRowModel,
@@ -11,6 +10,7 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table"
+import type { AdminProjectReceiptDto } from "@workspace/api"
 import { DataTable } from "@workspace/ui/components/data-table"
 import { type ReactNode, useMemo, useState } from "react"
 import { StatusBadge } from "@/components/status-badge"
@@ -60,14 +60,20 @@ export function ProjectReceiptsTable({
         header: "Total",
         cell: ({ getValue }) =>
           formatCompactCurrency(getValue<number>(), currency),
-        meta: { align: "right", cellClassName: "whitespace-nowrap tabular-nums" },
+        meta: {
+          align: "right",
+          cellClassName: "whitespace-nowrap tabular-nums",
+        },
       },
       {
         accessorKey: "paidCents",
         header: "Paid",
         cell: ({ getValue }) =>
           formatCompactCurrency(getValue<number>(), currency),
-        meta: { align: "right", cellClassName: "whitespace-nowrap tabular-nums" },
+        meta: {
+          align: "right",
+          cellClassName: "whitespace-nowrap tabular-nums",
+        },
       },
       {
         accessorKey: "date",

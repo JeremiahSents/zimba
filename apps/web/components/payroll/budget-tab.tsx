@@ -40,7 +40,7 @@ export function BudgetTab({
             className="grid content-start gap-4 rounded-xl border bg-card p-5 shadow-xs"
           >
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-heading font-semibold">{project.name}</h2>
+              <h2 className="font-heading font-medium">{project.name}</h2>
               {over ? <Badge variant="destructive">Over budget</Badge> : null}
             </div>
             {line ? (

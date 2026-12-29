@@ -4,6 +4,7 @@ import {
   BookDemo,
   Footer,
   Hero,
+  MarketingShell,
   Offerings,
   StructuredData,
   TrustedBy,
@@ -18,13 +19,15 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <main className="min-h-svh bg-background text-foreground">
-      <StructuredData />
-      <Hero />
-      <TrustedBy />
-      <Offerings />
-      <BookDemo />
-      <Footer />
-    </main>
+    <MarketingShell>
+      <main className="min-h-svh bg-background text-foreground">
+        <StructuredData />
+        <Hero />
+        <TrustedBy />
+        <Offerings />
+        <BookDemo />
+        <Footer />
+      </main>
+    </MarketingShell>
   )
 }
