@@ -32,18 +32,16 @@ import { Picker } from "@/components/shared/picker"
 
 export function WorkerForm({
   worker,
-  projectId: initialProject,
   onClose,
 }: {
   worker?: PayrollWorker
-  projectId?: string
   onClose: () => void
 }) {
   const { projects, today } = usePayroll()
   const { pending, send } = usePayrollChange()
   const active = projects.filter((p) => p.status === "active")
   const [projectId, setProjectId] = useState(
-    worker?.projectId ?? initialProject ?? active[0]?.id ?? ""
+    worker?.projectId ?? active[0]?.id ?? ""
   )
   const [chosenLine, setChosenLine] = useState(worker?.budgetItemId ?? null)
   const [name, setName] = useState(worker?.name ?? "")

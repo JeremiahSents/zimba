@@ -1,22 +1,18 @@
 "use client"
 
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type PaginationState,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import type { AdminProjectSummaryDto } from "@workspace/api"
-import { DataTable } from "@workspace/ui/components/data-table"
+import {
+  DataTable,
+  type DataTableFilter,
+  useDataTable,
+} from "@workspace/ui/components/data-table"
 import { Progress } from "@workspace/ui/components/progress"
 import Link from "next/link"
-import { type ReactNode, useMemo, useState } from "react"
+import { type ReactNode, useMemo } from "react"
 import { StatusBadge } from "@/components/status-badge"
 import { formatCompactCurrency } from "@/lib/format-currency"
+import { toLabel } from "@/lib/to-label"
 
 function formatShortDate(dateInput: Date | string) {
   return new Date(dateInput).toLocaleDateString("en-US", {
@@ -34,6 +30,10 @@ function toTitleCase(value: string) {
     .replace(/\b\p{L}/gu, (match) => match.toUpperCase())
 }
 
+const FILTERS: DataTableFilter[] = [
+  { columnId: "status", allLabel: "All statuses", formatOption: toLabel },
+]
+
 export function ProjectsTable({
   organizationId,
   projects,
@@ -43,13 +43,6 @@ export function ProjectsTable({
   projects: AdminProjectSummaryDto[]
   title?: ReactNode
 }) {
-  const [globalFilter, setGlobalFilter] = useState("")
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 8,
-  })
-
   const columns = useMemo<ColumnDef<AdminProjectSummaryDto>[]>(
     () => [
       {
@@ -128,36 +121,15 @@ export function ProjectsTable({
     [organizationId]
   )
 
-  const table = useReactTable({
-    data: projects,
-    columns,
-    state: { globalFilter, sorting, pagination },
-    onGlobalFilterChange: setGlobalFilter,
-    onSortingChange: setSorting,
-    onPaginationChange: setPagination,
-    autoResetPageIndex: false,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-  })
-
-  const totalRows = table.getFilteredRowModel().rows.length
+  const table = useDataTable({ data: projects, columns })
 
   return (
     <DataTable
       table={table}
       title={title}
-      rowNumbers
-      pagination="always"
-      search={{
-        value: globalFilter,
-        onChange: setGlobalFilter,
-        placeholder: "Search projects...",
-        label: "Search projects",
-      }}
+      searchPlaceholder="Search projects..."
+      filters={FILTERS}
       emptyMessage="No projects created yet."
-      footerNote={`${totalRows} ${totalRows === 1 ? "project" : "projects"}`}
     />
   )
 }

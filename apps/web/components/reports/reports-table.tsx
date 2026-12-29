@@ -1,19 +1,11 @@
 "use client"
 
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import { buttonVariants } from "@workspace/ui/components/button"
-import { DataTable } from "@workspace/ui/components/data-table"
+import { DataTable, useDataTable } from "@workspace/ui/components/data-table"
 import { Progress } from "@workspace/ui/components/progress"
 import Link from "next/link"
-import { type ReactNode, useMemo, useState } from "react"
+import { type ReactNode, useMemo } from "react"
 import {
   MobileDataCard,
   MobileDataMeta,
@@ -30,9 +22,6 @@ export function ReportsTable({
   selectedId: string
   title?: ReactNode
 }) {
-  const [filter, setFilter] = useState("")
-  const [sorting, setSorting] = useState<SortingState>([])
-
   const columns = useMemo<ColumnDef<ProjectDashboardResponse>[]>(
     () => [
       {
@@ -55,13 +44,19 @@ export function ReportsTable({
         accessorKey: "budget",
         header: "Budget",
         cell: ({ getValue }) => formatCurrency(getValue<number>()),
-        meta: { cellClassName: "tabular-nums whitespace-nowrap" },
+        meta: {
+          align: "right",
+          cellClassName: "tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "remaining",
         header: "Remaining",
         cell: ({ getValue }) => formatCurrency(getValue<number>()),
-        meta: { cellClassName: "tabular-nums whitespace-nowrap" },
+        meta: {
+          align: "right",
+          cellClassName: "tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "pct",
@@ -90,39 +85,14 @@ export function ReportsTable({
     [selectedId]
   )
 
-  const table = useReactTable({
-    data: projects,
-    columns,
-    state: { globalFilter: filter, sorting },
-    onGlobalFilterChange: setFilter,
-    onSortingChange: setSorting,
-    // Choosing a project reloads the rows and shouldn't lose the reader's page.
-    autoResetPageIndex: false,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: { pagination: { pageSize: 10 } },
-  })
-
-  const totalRows = table.getFilteredRowModel().rows.length
+  const table = useDataTable({ data: projects, columns })
 
   return (
     <DataTable
       table={table}
       title={title}
-      rowNumbers
-      search={{
-        value: filter,
-        onChange: (value) => {
-          setFilter(value)
-          table.setPageIndex(0)
-        },
-        placeholder: "Search reports...",
-        label: "Search project reports",
-      }}
+      searchPlaceholder="Search reports..."
       emptyMessage="No project reports match your search."
-      footerNote={`Showing ${totalRows} of ${projects.length} project reports`}
       renderMobileRow={(row) => {
         const project = row.original
         return (

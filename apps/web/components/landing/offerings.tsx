@@ -4,8 +4,8 @@ import {
   Invoice01Icon,
   SmartPhone01Icon,
 } from "@hugeicons/core-free-icons"
-import { PlusCard } from "@workspace/ui/components/ruixen-bento-cards"
 import type { HugeiconsIcon } from "@hugeicons/react"
+import { PlusCard } from "@workspace/ui/components/ruixen-bento-cards"
 import type { ComponentProps } from "react"
 
 type Card = {

@@ -94,7 +94,7 @@ function CornerPlusIcons({ className }: { className?: string }) {
       <PlusMark className={cn("-top-3 -left-3", className)} />
       <PlusMark className={cn("-top-3 -right-3", className)} />
       <PlusMark className={cn("-bottom-3 -left-3", className)} />
-      <PlusMark className={cn("-bottom-3 -right-3", className)} />
+      <PlusMark className={cn("-right-3 -bottom-3", className)} />
     </>
   )
 }
@@ -133,7 +133,7 @@ export default function RuixenBentoCards({
           ))}
         </div>
 
-        <div className="ml-auto mt-6 max-w-2xl px-4 text-right lg:-mt-20">
+        <div className="mt-6 ml-auto max-w-2xl px-4 text-right lg:-mt-20">
           <h2 className="mb-4 font-bold text-4xl text-foreground md:text-6xl">
             {heading}
           </h2>

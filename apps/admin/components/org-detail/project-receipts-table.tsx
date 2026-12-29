@@ -1,18 +1,9 @@
 "use client"
 
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type PaginationState,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import type { AdminProjectReceiptDto } from "@workspace/api"
-import { DataTable } from "@workspace/ui/components/data-table"
-import { type ReactNode, useMemo, useState } from "react"
+import { DataTable, useDataTable } from "@workspace/ui/components/data-table"
+import { type ReactNode, useMemo } from "react"
 import { StatusBadge } from "@/components/status-badge"
 import { formatCompactCurrency } from "@/lib/format-currency"
 
@@ -33,13 +24,6 @@ export function ProjectReceiptsTable({
   currency: string
   title?: ReactNode
 }) {
-  const [globalFilter, setGlobalFilter] = useState("")
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 8,
-  })
-
   const columns = useMemo<ColumnDef<AdminProjectReceiptDto>[]>(
     () => [
       {
@@ -86,40 +70,18 @@ export function ProjectReceiptsTable({
     [currency]
   )
 
-  const table = useReactTable({
-    data: receipts,
-    columns,
-    state: { globalFilter, sorting, pagination },
-    onGlobalFilterChange: setGlobalFilter,
-    onSortingChange: setSorting,
-    onPaginationChange: setPagination,
-    autoResetPageIndex: false,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-  })
-
-  const totalRows = table.getFilteredRowModel().rows.length
+  const table = useDataTable({ data: receipts, columns })
 
   return (
     <DataTable
       table={table}
       title={title}
-      rowNumbers
-      pagination="always"
       onRowClick={(row) => {
         const url = row.original.receiptFileUrl
         if (url) window.open(url, "_blank", "noopener,noreferrer")
       }}
-      search={{
-        value: globalFilter,
-        onChange: setGlobalFilter,
-        placeholder: "Search receipts...",
-        label: "Search receipts",
-      }}
+      searchPlaceholder="Search receipts..."
       emptyMessage="No receipts logged yet."
-      footerNote={`${totalRows} ${totalRows === 1 ? "receipt" : "receipts"}`}
     />
   )
 }

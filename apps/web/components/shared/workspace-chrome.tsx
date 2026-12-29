@@ -12,8 +12,9 @@ import {
   SheetTrigger,
 } from "@workspace/ui/components/sheet"
 import { SidebarInset, useSidebar } from "@workspace/ui/components/sidebar"
+import { SignOutButton } from "@workspace/ui/components/sign-out-button"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { type ReactNode, useEffect, useState } from "react"
 import { dashboardNavigation } from "@/components/shared/dashboard-navigation"
 import { MobileDashboardNav } from "@/components/shared/mobile-dashboard-nav"
@@ -21,6 +22,7 @@ import {
   DashboardSidebar,
   DashboardSidebarToggle,
 } from "@/components/shared/sidebar"
+import { authClient } from "@/lib/auth-client"
 
 /**
  * The persistent workspace frame: sidebar, topbar, footer and mobile nav.
@@ -48,7 +50,7 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
         <footer
           className={`mt-auto px-4 text-center text-muted-foreground text-xs sm:px-6 lg:px-8 ${focusedTask ? "py-4" : "pt-4 pb-[calc(var(--mobile-bottom-space)+2rem)] md:py-4"}`}
         >
-          Built by Zimba Group Ltd.
+          Zimba is a product of Sents Holding Company
         </footer>
       </SidebarInset>
       {!focusedTask ? <MobileDashboardNav /> : null}
@@ -78,7 +80,6 @@ function isFocusedTaskRoute(pathname: string) {
 const EXTRA_TITLES: Record<string, string> = {
   expenses: "Expenses",
   budget: "Budget",
-  settings: "Settings",
 }
 
 const FOCUSED_TITLES: Array<[RegExp, string]> = [
@@ -102,6 +103,7 @@ function getPageTitle(pathname: string): string {
 }
 
 function WorkspaceTopbar() {
+  const router = useRouter()
   const pathname = usePathname()
   const { state } = useSidebar()
   const [notificationsOpen, setNotificationsOpen] = useState(false)
@@ -115,6 +117,12 @@ function WorkspaceTopbar() {
     return () =>
       window.removeEventListener("zimba:open-notifications", openNotifications)
   }, [])
+
+  async function handleSignOut() {
+    await authClient.signOut().catch(console.error)
+    router.push("/login")
+    router.refresh()
+  }
 
   // A location strip, not a header: it answers "where am I" in a quiet voice
   // and leaves "what is this" to the page's own h1. No bottom border — the
@@ -137,7 +145,7 @@ function WorkspaceTopbar() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
         <Sheet open={notificationsOpen} onOpenChange={setNotificationsOpen}>
           <SheetTrigger
             render={
@@ -173,6 +181,7 @@ function WorkspaceTopbar() {
             </div>
           </SheetContent>
         </Sheet>
+        <SignOutButton onSignOut={handleSignOut} />
       </div>
     </header>
   )

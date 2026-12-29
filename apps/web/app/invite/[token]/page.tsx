@@ -1,7 +1,3 @@
-import type { Metadata } from "next"
-import { headers } from "next/headers"
-import Image from "next/image"
-import Link from "next/link"
 import { Button } from "@workspace/ui/components/button"
 import {
   Card,
@@ -10,6 +6,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
+import type { Metadata } from "next"
+import { headers } from "next/headers"
+import Image from "next/image"
+import Link from "next/link"
 import { LoginForm } from "@/components/auth/login-form"
 import { auth } from "@/core/auth/auth"
 import { getInvitationPreview } from "@/core/team/service"
@@ -61,7 +61,7 @@ function ErrorCard({
           <CardDescription>{message}</CardDescription>
         </CardHeader>
         <CardContent>
-          <Button variant="secondary" size="lg" className="h-11 w-full" asChild>
+          <Button variant="secondary" className="w-full" asChild>
             <Link href="/">Back to home</Link>
           </Button>
         </CardContent>
@@ -163,7 +163,7 @@ export default async function InvitePage({
         <CardContent>
           <form action={acceptInvitationAction}>
             <input type="hidden" name="token" value={token} />
-            <Button type="submit" size="lg" className="h-11 w-full">
+            <Button type="submit" className="w-full">
               Accept invitation
             </Button>
           </form>

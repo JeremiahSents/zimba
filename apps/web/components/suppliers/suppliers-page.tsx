@@ -21,6 +21,7 @@ import { StatCard } from "@/components/shared/stat-card"
 import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
 import { getSupplierListItems } from "@/components/suppliers/supplier-data"
 import { formatCurrency } from "@/lib/format"
+import { spendByMonth } from "@/lib/project-insights"
 import type { DashboardOverviewData } from "@/lib/types"
 
 export function SuppliersPage({ data }: { data: DashboardOverviewData }) {
@@ -67,6 +68,9 @@ export function SuppliersPage({ data }: { data: DashboardOverviewData }) {
       label: "Receipt value",
       value: formatCurrency(totalReceiptValue),
       icon: MoneyBag02Icon,
+      series: spendByMonth(data.expenses, new Date()).map(
+        (month) => month.spent
+      ),
     },
     {
       label: "Paid to suppliers",
@@ -110,7 +114,7 @@ export function SuppliersPage({ data }: { data: DashboardOverviewData }) {
               <Link
                 key={id ?? supplier.name}
                 href={`/${slug}/suppliers/${id ?? supplier.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-                className="rounded-xl bg-card p-4 shadow-xs outline-none ring-1 ring-foreground/10 transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-xl bg-card p-4 shadow-xs outline-none ring-1 ring-border transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

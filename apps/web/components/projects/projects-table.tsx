@@ -1,228 +1,122 @@
 "use client"
 
-import { Sorting05Icon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
+import type { ColumnDef } from "@tanstack/react-table"
+import { Badge } from "@workspace/ui/components/badge"
 import {
-  type ColumnDef,
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
-import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
+  DataTable,
+  type DataTableFilter,
+  useDataTable,
+} from "@workspace/ui/components/data-table"
 import { Progress } from "@workspace/ui/components/progress"
+import { useRouter } from "next/navigation"
+import type { ReactNode } from "react"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@workspace/ui/components/table"
-import Link from "next/link"
-import { useMemo, useState } from "react"
+  budgetTones,
+  ProjectRow,
+} from "@/components/dashboard/projects-section"
 import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
-import { formatCurrency, formatPercent } from "@/lib/format"
+import { formatCurrency, formatShortDate, formatTitleCase } from "@/lib/format"
+import { getProjectHealth } from "@/lib/project-insights"
 import type { ProjectDashboardResponse } from "@/lib/types"
 
-type Details = Record<
-  string,
-  { client: string; timeline: string; status: "On track" | "At risk" }
->
+const FILTERS: DataTableFilter[] = [
+  { columnId: "health", allLabel: "All statuses" },
+  {
+    columnId: "location",
+    allLabel: "All locations",
+    formatOption: formatTitleCase,
+  },
+]
+
+const COLUMNS: ColumnDef<ProjectDashboardResponse>[] = [
+  {
+    accessorKey: "name",
+    header: "Project",
+    cell: ({ row }) => (
+      <span className="font-medium">{formatTitleCase(row.original.name)}</span>
+    ),
+    meta: { truncate: true },
+  },
+  {
+    accessorKey: "location",
+    header: "Location",
+    cell: ({ row }) => formatTitleCase(row.original.location),
+  },
+  {
+    id: "health",
+    accessorFn: (project) => budgetTones[getProjectHealth(project.pct)].label,
+    header: "Status",
+    cell: ({ row }) => {
+      const tone = budgetTones[getProjectHealth(row.original.pct)]
+      return <Badge variant={tone.badge}>{tone.label}</Badge>
+    },
+  },
+  {
+    accessorKey: "pct",
+    header: "Budget used",
+    cell: ({ row }) => {
+      const { pct, name } = row.original
+      return (
+        <div className="flex items-center gap-2.5">
+          <Progress
+            value={Math.min(Math.max(pct, 0), 100)}
+            aria-label={`${formatTitleCase(name)} budget used`}
+            className={`w-20 ${budgetTones[getProjectHealth(pct)].progress}`}
+          />
+          <span className="tabular-nums">{pct}%</span>
+        </div>
+      )
+    },
+  },
+  {
+    id: "target_end_date",
+    accessorFn: (project) => project.target_end_date ?? undefined,
+    header: "Finish",
+    sortUndefined: "last",
+    cell: ({ row }) =>
+      row.original.target_end_date
+        ? formatShortDate(row.original.target_end_date)
+        : "Not set",
+    meta: { cellClassName: "tabular-nums" },
+  },
+  {
+    accessorKey: "spent",
+    header: "Spent",
+    cell: ({ row }) => formatCurrency(row.original.spent),
+    meta: { align: "right", cellClassName: "tabular-nums" },
+  },
+  {
+    accessorKey: "budget",
+    header: "Budget",
+    cell: ({ row }) => formatCurrency(row.original.budget),
+    meta: { align: "right", cellClassName: "tabular-nums" },
+  },
+]
 
 export function ProjectsTable({
   projects,
-  details,
+  action,
 }: {
   projects: ProjectDashboardResponse[]
-  details: Details
+  action: ReactNode
 }) {
   const slug = useWorkspaceSlug()
-  const [filter, setFilter] = useState("")
-  const [sorting, setSorting] = useState<SortingState>([])
-  const columns = useMemo<ColumnDef<ProjectDashboardResponse>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        header: "Project",
-        cell: ({ row }) => (
-          <div>
-            <Link
-              href={`/${slug}/projects/${row.original.id}`}
-              className="font-medium hover:text-primary hover:underline"
-            >
-              {row.original.name}
-            </Link>
-            <p className="text-muted-foreground text-xs">
-              {row.original.location}
-            </p>
-          </div>
-        ),
-      },
-      {
-        id: "client",
-        header: "Client",
-        accessorFn: (row) => details[row.id]?.client ?? "Private client",
-      },
-      {
-        id: "status",
-        header: "Status",
-        accessorFn: (row) => details[row.id]?.status ?? "On track",
-        cell: ({ row }) => (
-          <span
-            className={
-              details[row.original.id]?.status === "At risk"
-                ? "inline-flex rounded-lg bg-destructive/10 px-1.5 py-0.5 font-medium text-destructive text-xs"
-                : "inline-flex rounded-lg bg-success/10 px-1.5 py-0.5 font-medium text-success text-xs"
-            }
-          >
-            {details[row.original.id]?.status ?? "On track"}
-          </span>
-        ),
-      },
-      {
-        id: "timeline",
-        header: "Timeline",
-        accessorFn: (row) => details[row.id]?.timeline ?? "Timeline pending",
-      },
-      {
-        accessorKey: "budget",
-        header: "Budget",
-        cell: ({ getValue }) => formatCurrency(getValue<number>()),
-      },
-      {
-        accessorKey: "pct",
-        header: "Spend",
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            <Progress
-              value={Math.max(100 - row.original.pct, 0)}
-              className={`w-20 [&_[data-slot=progress-indicator]]:ml-auto ${
-                row.original.pct >= 80
-                  ? "[&_[data-slot=progress-indicator]]:bg-destructive"
-                  : row.original.pct >= 60
-                    ? "[&_[data-slot=progress-indicator]]:bg-amber-500"
-                    : "[&_[data-slot=progress-indicator]]:bg-success"
-              }`}
-            />
-            <span
-              className={`rounded-lg px-1.5 py-0.5 font-medium text-xs ${
-                row.original.pct >= 80
-                  ? "bg-destructive/10 text-destructive"
-                  : row.original.pct >= 60
-                    ? "bg-warning/10 text-warning"
-                    : "bg-success/10 text-success"
-              }`}
-            >
-              {formatPercent(row.original.pct)}
-            </span>
-          </div>
-        ),
-      },
-    ],
-    [details, slug]
-  )
-  const table = useReactTable({
-    data: projects,
-    columns,
-    state: { globalFilter: filter, sorting },
-    onGlobalFilterChange: setFilter,
-    onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: { pagination: { pageSize: 5 } },
-  })
+  const router = useRouter()
+  const table = useDataTable({ data: projects, columns: COLUMNS })
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <Input
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder="Search projects..."
-          className="max-w-xs"
-        />
-        <span className="text-muted-foreground text-xs">
-          {table.getFilteredRowModel().rows.length} projects
-        </span>
-      </div>
-      <Table>
-        <TableHeader>
-          {table.getHeaderGroups().map((group) => (
-            <TableRow key={group.id}>
-              {group.headers.map((header) => (
-                <TableHead
-                  key={header.id}
-                  className={header.id === "name" ? undefined : "border-l"}
-                >
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    className="px-0 text-inherit"
-                    onClick={header.column.getToggleSortingHandler()}
-                    disabled={!header.column.getCanSort()}
-                  >
-                    {flexRender(
-                      header.column.columnDef.header,
-                      header.getContext()
-                    )}
-                    {header.column.getCanSort() && (
-                      <HugeiconsIcon
-                        icon={Sorting05Icon}
-                        strokeWidth={1.5}
-                        className="size-3.5"
-                      />
-                    )}
-                  </Button>
-                </TableHead>
-              ))}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id}>
-              {row.getVisibleCells().map((cell) => (
-                <TableCell
-                  key={cell.id}
-                  className={cell.column.id === "name" ? undefined : "border-l"}
-                >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      <div className="flex items-center justify-between border-t pt-3">
-        <span className="text-muted-foreground text-xs">
-          Page {table.getState().pagination.pageIndex + 1} of{" "}
-          {Math.max(table.getPageCount(), 1)}
-        </span>
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-          >
-            Next
-          </Button>
+    <DataTable
+      table={table}
+      title="All projects"
+      action={action}
+      searchPlaceholder="Search projects..."
+      filters={FILTERS}
+      onRowClick={(row) => router.push(`/${slug}/projects/${row.original.id}`)}
+      renderMobileRow={(row) => (
+        <div className="overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-border">
+          <ProjectRow project={row.original} />
         </div>
-      </div>
-    </div>
+      )}
+    />
   )
 }

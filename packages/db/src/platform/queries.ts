@@ -4,6 +4,7 @@ import { file } from "../files/schema"
 import { member, organization } from "../organizations/schema"
 import { budgetItem, project } from "../projects/schema"
 import { expense, expenseLine, payable, payment } from "../receipts/schema"
+import { billingMonth } from "../shared/billing-month"
 import type { DatabaseExecutor } from "../shared/executor"
 import { supplier } from "../suppliers/schema"
 import {
@@ -46,6 +47,7 @@ export async function readPlatformStats(executor: DatabaseExecutor) {
     suspended,
     users,
     projects,
+    activeProjects,
     receipts,
     payments,
     failed,
@@ -61,6 +63,10 @@ export async function readPlatformStats(executor: DatabaseExecutor) {
       .where(eq(organization.status, "suspended")),
     executor.select({ count: count() }).from(user),
     executor.select({ count: count() }).from(project),
+    executor
+      .select({ count: count() })
+      .from(project)
+      .where(isNull(project.archivedAt)),
     executor.select({ count: count() }).from(expense),
     executor.select({ count: count() }).from(payment),
     executor
@@ -74,10 +80,65 @@ export async function readPlatformStats(executor: DatabaseExecutor) {
     suspendedOrganizations: suspended[0]?.count ?? 0,
     totalUsers: users[0]?.count ?? 0,
     totalProjects: projects[0]?.count ?? 0,
+    activeProjects: activeProjects[0]?.count ?? 0,
     totalReceipts: receipts[0]?.count ?? 0,
     totalPayments: payments[0]?.count ?? 0,
     failedPayments: failed[0]?.count ?? 0,
   }
+}
+
+function countCreatedByMonth(
+  executor: DatabaseExecutor,
+  table: typeof project | typeof organization,
+  since: Date
+) {
+  const month = billingMonth(table.createdAt)
+  return executor
+    .select({ month, count: count() })
+    .from(table)
+    .where(gte(table.createdAt, since))
+    .groupBy(month)
+}
+
+/** What every organization together spent in each month that had any. */
+export function sumSpendingByMonth(executor: DatabaseExecutor, since: Date) {
+  const spentAt = sql`coalesce(${expense.expenseDate}, ${expense.createdAt})`
+  const month = billingMonth(spentAt)
+  return executor
+    .select({
+      month,
+      amountCents: sql<number>`sum(${expenseLine.amountCents})`.mapWith(Number),
+    })
+    .from(expenseLine)
+    .innerJoin(expense, eq(expense.id, expenseLine.expenseId))
+    .where(sql`${spentAt} >= ${sql.param(since, expense.createdAt)}`)
+    .groupBy(month)
+}
+
+/** Every project's budget added up, one row per currency, largest first. */
+export function sumProjectBudgets(executor: DatabaseExecutor) {
+  const budgetCents = sql<number>`sum(${budgetItem.budgetCents})`.mapWith(
+    Number
+  )
+  return executor
+    .select({ currency: project.currency, budgetCents })
+    .from(budgetItem)
+    .innerJoin(project, eq(project.id, budgetItem.projectId))
+    .groupBy(project.currency)
+    .orderBy(desc(budgetCents))
+}
+
+/** New projects in each month that had any. */
+export function countProjectsByMonth(executor: DatabaseExecutor, since: Date) {
+  return countCreatedByMonth(executor, project, since)
+}
+
+/** New organizations in each month that had any. */
+export function countOrganizationsByMonth(
+  executor: DatabaseExecutor,
+  since: Date
+) {
+  return countCreatedByMonth(executor, organization, since)
 }
 
 export function listPlatformUserRows(executor: DatabaseExecutor) {

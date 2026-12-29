@@ -4,14 +4,14 @@ import { DashboardShell } from "@/components/shared/dashboard-shell"
 import { ExpenseTable } from "@/components/shared/expense-table"
 import { StatCard } from "@/components/shared/stat-card"
 import { formatCurrency } from "@/lib/format"
+import { spendByMonth } from "@/lib/project-insights"
 import type { DashboardOverviewData } from "@/lib/types"
 
 const expenseFilters = ["All expenses", "This week", "Labour", "Materials"]
 
 export function ExpensesPage({ data }: { data: DashboardOverviewData }) {
-  const totalSpent = data.expenses.reduce(
-    (total, expense) => total + expense.amount,
-    0
+  const months = spendByMonth(data.expenses, new Date()).map(
+    (month) => month.spent
   )
   const largestExpense = Math.max(
     0,
@@ -45,7 +45,8 @@ export function ExpensesPage({ data }: { data: DashboardOverviewData }) {
         <StatCard
           detail="Current period"
           label="This month"
-          value={formatCurrency(totalSpent)}
+          value={formatCurrency(months.at(-1) ?? 0)}
+          series={months}
         />
         <StatCard
           detail="Needs attention"

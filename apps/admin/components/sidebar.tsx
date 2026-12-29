@@ -2,7 +2,7 @@
 
 import { LayoutAlignLeftIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { AccountMenu } from "@workspace/ui/components/account-menu"
+import { AccountRow } from "@workspace/ui/components/account-row"
 import { Button } from "@workspace/ui/components/button"
 import {
   Sidebar,
@@ -19,7 +19,7 @@ import {
 } from "@workspace/ui/components/sidebar"
 import Image from "next/image"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import {
   type AdminNavItem,
   isAdminRouteActive,
@@ -27,10 +27,12 @@ import {
   platformNav,
   settingsNavItem,
 } from "@/components/admin-navigation"
-import { authClient } from "@/lib/auth-client"
 
 const navGroups: readonly { label?: string; items: readonly AdminNavItem[] }[] =
-  [{ items: mainNav }, { label: "Platform", items: platformNav }]
+  [
+    { items: mainNav },
+    { label: "Platform", items: [...platformNav, settingsNavItem] },
+  ]
 
 export type AdminSidebarUser = {
   name: string
@@ -109,26 +111,12 @@ export function SuperAdminSidebar({ user }: { user: AdminSidebarUser }) {
 }
 
 function UserAccount({ user }: { user: AdminSidebarUser }) {
-  const router = useRouter()
-
-  async function handleSignOut() {
-    try {
-      await authClient.signOut()
-    } catch (err) {
-      console.error("Sign out error:", err)
-    }
-    router.push("/login")
-    router.refresh()
-  }
-
   return (
-    <AccountMenu
+    <AccountRow
       name={user.name}
       image={user.image}
       initials={getInitials(user.name)}
       detail={formatPlatformRole(user.platformRole)}
-      settingsLink={<Link href={settingsNavItem.href} />}
-      onSignOut={handleSignOut}
     />
   )
 }

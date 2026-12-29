@@ -26,7 +26,7 @@ export function Hero() {
                   size="lg"
                   nativeButton={false}
                   render={<Link href="#book-demo" />}
-                  className="px-6 rounded-md"
+                  className="rounded-md px-6"
                 >
                   Book a Demo
                 </Button>

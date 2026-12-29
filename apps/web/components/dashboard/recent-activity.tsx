@@ -1,18 +1,18 @@
 "use client"
 
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
+import type { ColumnDef } from "@tanstack/react-table"
 import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getSortedRowModel,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
-import { Button } from "@workspace/ui/components/button"
-import { DataTable } from "@workspace/ui/components/data-table"
+  DataTable,
+  type DataTableFilter,
+  timeFilter,
+  useDataTable,
+  withinDays,
+} from "@workspace/ui/components/data-table"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 
 import {
   MobileDataCard,
@@ -23,6 +23,17 @@ import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
 import { formatCurrency, formatShortDate, formatTitleCase } from "@/lib/format"
 import type { DashboardOverviewData, ExpenseTableRow } from "@/lib/types"
 
+const FILTERS: DataTableFilter[] = [
+  {
+    columnId: "project_name",
+    allLabel: "All projects",
+    formatOption: formatTitleCase,
+  },
+  { columnId: "task_name", allLabel: "All categories" },
+  { columnId: "status", allLabel: "All statuses" },
+  timeFilter("date"),
+]
+
 export function RecentActivity({
   expenses,
 }: {
@@ -30,8 +41,6 @@ export function RecentActivity({
 }) {
   const slug = useWorkspaceSlug()
   const router = useRouter()
-  const [globalFilter, setGlobalFilter] = useState("")
-  const [sorting, setSorting] = useState<SortingState>([])
 
   const columns = useMemo<ColumnDef<ExpenseTableRow>[]>(
     () => [
@@ -48,6 +57,7 @@ export function RecentActivity({
         accessorKey: "item_description",
         header: "Expense",
         cell: ({ getValue }) => formatTitleCase(getValue<string>()),
+        meta: { truncate: true },
       },
       {
         accessorKey: "supplier_name",
@@ -61,6 +71,7 @@ export function RecentActivity({
       },
       {
         accessorKey: "date",
+        filterFn: withinDays,
         header: "Date",
         cell: ({ getValue }) => formatShortDate(getValue<string>()),
         meta: { cellClassName: "tabular-nums whitespace-nowrap" },
@@ -74,87 +85,76 @@ export function RecentActivity({
         accessorKey: "amount",
         header: "Amount",
         cell: ({ getValue }) => formatCurrency(getValue<number>()),
-        meta: { cellClassName: "tabular-nums whitespace-nowrap" },
+        meta: {
+          align: "right",
+          cellClassName: "tabular-nums whitespace-nowrap",
+        },
       },
     ],
     []
   )
 
-  const table = useReactTable({
-    data: expenses,
-    columns,
-    state: { globalFilter, sorting },
-    onGlobalFilterChange: setGlobalFilter,
-    onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-  })
+  const table = useDataTable({ data: expenses, columns })
 
   return (
-    <section>
-      <DataTable
-        table={table}
-        title="Recent expenses"
-        rowNumbers
-        search={{
-          value: globalFilter,
-          onChange: setGlobalFilter,
-          placeholder: "Search expenses...",
-          label: "Search recent expenses",
-        }}
-        onRowClick={(row) =>
-          router.push(
-            `/${slug}/expenses/receipts/${row.original.receipt_id ?? row.original.id}`
-          )
-        }
-        emptyMessage="No expenses yet."
-        pagination="never"
-        renderMobileRow={(row) => {
-          const expense = row.original
-          return (
-            <Link
-              href={`/${slug}/expenses/receipts/${expense.receipt_id ?? expense.id}`}
-              className="block transition-transform active:scale-[0.99]"
-            >
-              <MobileDataCard
-                eyebrow={formatTitleCase(expense.project_name)}
-                title={
-                  <span className="font-medium text-primary">
-                    {formatTitleCase(expense.item_description)}
-                  </span>
-                }
-                value={formatCurrency(expense.amount)}
-                status={<ExpenseStatusBadge status={expense.status} />}
-              >
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-                  <MobileDataMeta label="Supplier">
-                    {formatTitleCase(expense.supplier_name)}
-                  </MobileDataMeta>
-                  <MobileDataMeta label="Date">
-                    {formatShortDate(expense.date)}
-                  </MobileDataMeta>
-                  <div className="col-span-2">
-                    <MobileDataMeta label="Category">
-                      {expense.task_name}
-                    </MobileDataMeta>
-                  </div>
-                </dl>
-              </MobileDataCard>
-            </Link>
-          )
-        }}
-      />
-      <div className="mt-3 flex justify-center">
-        <Button
-          variant="outline"
-          size="sm"
-          nativeButton={false}
-          render={<Link href={`/${slug}/projects`} />}
+    <DataTable
+      table={table}
+      title="Recent expenses"
+      action={
+        <Link
+          href={`/${slug}/expenses`}
+          className="inline-flex items-center gap-1 text-primary text-xs hover:underline"
         >
-          View more
-        </Button>
-      </div>
-    </section>
+          View all
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            strokeWidth={1.8}
+            className="size-3.5"
+          />
+        </Link>
+      }
+      searchPlaceholder="Search expenses..."
+      filters={FILTERS}
+      onRowClick={(row) =>
+        router.push(
+          `/${slug}/expenses/receipts/${row.original.receipt_id ?? row.original.id}`
+        )
+      }
+      emptyMessage="No expenses yet."
+      renderMobileRow={(row) => {
+        const expense = row.original
+        return (
+          <Link
+            href={`/${slug}/expenses/receipts/${expense.receipt_id ?? expense.id}`}
+            className="block transition-transform active:scale-[0.99]"
+          >
+            <MobileDataCard
+              eyebrow={formatTitleCase(expense.project_name)}
+              title={
+                <span className="font-medium text-primary">
+                  {formatTitleCase(expense.item_description)}
+                </span>
+              }
+              value={formatCurrency(expense.amount)}
+              status={<ExpenseStatusBadge status={expense.status} />}
+            >
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+                <MobileDataMeta label="Supplier">
+                  {formatTitleCase(expense.supplier_name)}
+                </MobileDataMeta>
+                <MobileDataMeta label="Date">
+                  {formatShortDate(expense.date)}
+                </MobileDataMeta>
+                <div className="col-span-2">
+                  <MobileDataMeta label="Category">
+                    {expense.task_name}
+                  </MobileDataMeta>
+                </div>
+              </dl>
+            </MobileDataCard>
+          </Link>
+        )
+      }}
+    />
   )
 }

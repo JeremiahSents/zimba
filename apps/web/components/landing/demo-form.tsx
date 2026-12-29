@@ -105,7 +105,6 @@ export function DemoForm() {
 
         <Button
           type="submit"
-          size="lg"
           disabled={isPending}
           className="mt-1 w-full rounded-md"
         >

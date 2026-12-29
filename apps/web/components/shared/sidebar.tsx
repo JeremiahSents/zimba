@@ -5,7 +5,7 @@ import {
   LayoutAlignRightIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { AccountMenu } from "@workspace/ui/components/account-menu"
+import { AccountRow } from "@workspace/ui/components/account-row"
 import { Button } from "@workspace/ui/components/button"
 import {
   Sidebar,
@@ -21,7 +21,7 @@ import {
   useSidebar,
 } from "@workspace/ui/components/sidebar"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import type { ComponentProps } from "react"
 import {
   buildWorkspaceHref,
@@ -31,12 +31,12 @@ import {
 } from "@/components/shared/dashboard-navigation"
 import { GrantBanner } from "@/components/shared/grant-banner"
 import {
+  formatDaysLeft,
   formatRole,
   getInitials,
   useWorkspace,
 } from "@/components/shared/workspace-context"
 import { WorkspaceSwitcher } from "@/components/shared/workspace-switcher"
-import { authClient } from "@/lib/auth-client"
 
 export function DashboardSidebar() {
   const pathname = usePathname()
@@ -97,34 +97,25 @@ export function DashboardSidebar() {
 
       <SidebarFooter className="p-2 pt-1">
         <GrantBanner />
-        <UserAccount slug={slug} />
+        <UserAccount />
       </SidebarFooter>
     </Sidebar>
   )
 }
 
-function UserAccount({ slug }: { slug: string }) {
-  const router = useRouter()
+function UserAccount() {
   const user = useWorkspace()
 
-  async function handleSignOut() {
-    try {
-      await authClient.signOut()
-    } catch (err) {
-      console.error("Sign out error:", err)
-    }
-    router.push("/login")
-    router.refresh()
-  }
-
   return (
-    <AccountMenu
+    <AccountRow
       name={user.name}
       image={user.image ?? null}
       initials={getInitials(user.name)}
-      detail={`${formatRole(user.role)} · ${user.organizationName}`}
-      settingsLink={<Link href={buildWorkspaceHref(slug, "settings")} />}
-      onSignOut={handleSignOut}
+      detail={
+        user.planDaysLeft === null
+          ? formatRole(user.role)
+          : formatDaysLeft(user.planDaysLeft)
+      }
     />
   )
 }

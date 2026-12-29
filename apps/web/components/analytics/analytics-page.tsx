@@ -9,6 +9,7 @@ import { DashboardShell } from "@/components/shared/dashboard-shell"
 import { ExpenseTable } from "@/components/shared/expense-table"
 import { StatCard } from "@/components/shared/stat-card"
 import { formatCurrency, formatPercent } from "@/lib/format"
+import { spendByMonth } from "@/lib/project-insights"
 import type { DashboardOverviewData } from "@/lib/types"
 
 export function AnalyticsPage({ data }: { data: DashboardOverviewData }) {
@@ -49,7 +50,13 @@ export function AnalyticsPage({ data }: { data: DashboardOverviewData }) {
           label="Portfolio budget"
           value={formatCurrency(totalBudget)}
         />
-        <StatCard label="Spent to date" value={formatCurrency(totalSpent)} />
+        <StatCard
+          label="Spent to date"
+          value={formatCurrency(totalSpent)}
+          series={spendByMonth(data.expenses, new Date()).map(
+            (month) => month.spent
+          )}
+        />
         <StatCard label="Budget used" value={formatPercent(utilization)} />
       </div>
 

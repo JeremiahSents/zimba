@@ -2,27 +2,33 @@
 
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getSortedRowModel,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import type {
   SupplierListItem,
   SupplierReceiptRow,
   SupplierReceiptStatus,
 } from "@workspace/api"
-import { DataTable } from "@workspace/ui/components/data-table"
+import {
+  DataTable,
+  type DataTableFilter,
+  timeFilter,
+  useDataTable,
+  withinDays,
+} from "@workspace/ui/components/data-table"
 import { useRouter } from "next/navigation"
 import { type ReactNode, useMemo, useState } from "react"
 import { SupplierReceiptStatusBadge } from "@/components/shared/status-badges"
 import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
-import { SupplierReceiptMobileList } from "@/components/suppliers/supplier-receipt-mobile-list"
+import { SupplierReceiptCard } from "@/components/suppliers/supplier-receipt-card"
 import { SupplierSummaryDialog } from "@/components/suppliers/supplier-summary-dialog"
 import { formatCurrency, formatShortDate } from "@/lib/format"
+
+const NEWEST_FIRST = [{ id: "date", desc: true }]
+
+const FILTERS: DataTableFilter[] = [
+  { columnId: "status", allLabel: "All statuses" },
+  timeFilter("date"),
+]
 
 export function SupplierTable({
   receipts,
@@ -35,22 +41,7 @@ export function SupplierTable({
 }) {
   const slug = useWorkspaceSlug()
   const router = useRouter()
-  const [globalFilter, setGlobalFilter] = useState("")
-  const [statusFilter, setStatusFilter] = useState<
-    SupplierReceiptStatus | "all"
-  >("all")
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: "date", desc: true },
-  ])
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierListItem>()
-
-  const data = useMemo(
-    () =>
-      statusFilter === "all"
-        ? receipts
-        : receipts.filter((receipt) => receipt.status === statusFilter),
-    [receipts, statusFilter]
-  )
 
   const columns = useMemo<ColumnDef<SupplierReceiptRow>[]>(
     () => [
@@ -61,7 +52,7 @@ export function SupplierTable({
           <div>
             <button
               type="button"
-              className="text-left"
+              className="block max-w-full truncate text-left"
               onClick={(event) => {
                 event.stopPropagation()
                 setSelectedSupplier(
@@ -75,17 +66,21 @@ export function SupplierTable({
             >
               {row.original.supplierName}
             </button>
-            <p className="mt-1 text-muted-foreground text-xs">
+            <p className="mt-1 truncate text-muted-foreground text-xs">
               {row.original.item} · {row.original.project}
             </p>
           </div>
         ),
+        meta: { truncate: true },
       },
       {
         accessorKey: "value",
         header: "Receipt value",
         cell: ({ getValue }) => formatCurrency(getValue<number>()),
-        meta: { cellClassName: "tabular-nums whitespace-nowrap" },
+        meta: {
+          align: "right",
+          cellClassName: "tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "status",
@@ -98,6 +93,7 @@ export function SupplierTable({
       },
       {
         accessorKey: "date",
+        filterFn: withinDays,
         header: "Date & time",
         cell: ({ row }) => (
           <div>
@@ -127,65 +123,26 @@ export function SupplierTable({
     [suppliers]
   )
 
-  const table = useReactTable({
-    data,
+  const table = useDataTable({
+    data: receipts,
     columns,
-    state: { globalFilter, sorting },
-    onGlobalFilterChange: setGlobalFilter,
-    onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
+    initialSorting: NEWEST_FIRST,
   })
-
-  const rows = table.getRowModel().rows
 
   return (
     <>
       <DataTable
         table={table}
         title={title}
-        rowNumbers
-        pagination="never"
-        search={{
-          value: globalFilter,
-          onChange: setGlobalFilter,
-          placeholder: "Search suppliers or receipts...",
-          label: "Search suppliers or receipts",
-        }}
-        toolbar={
-          <>
-            <select
-              value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(
-                  event.target.value as SupplierReceiptStatus | "all"
-                )
-              }
-              aria-label="Filter by status"
-              className="h-9 rounded-lg border bg-background px-3 text-sm"
-            >
-              <option value="all">All statuses</option>
-              <option>New</option>
-              <option>Pending</option>
-              <option>Partial</option>
-              <option>Paid in full</option>
-            </select>
-            <span className="text-muted-foreground text-xs">
-              {rows.length} {rows.length === 1 ? "receipt" : "receipts"}
-            </span>
-          </>
-        }
+        searchPlaceholder="Search suppliers or receipts..."
+        filters={FILTERS}
         emptyMessage="No receipts match your search."
         onRowClick={(row) =>
           router.push(`/${slug}/expenses/receipts/${row.original.id}`)
         }
-        mobile={
-          <SupplierReceiptMobileList
-            receipts={rows.map((row) => row.original)}
-            slug={slug}
-          />
-        }
+        renderMobileRow={(row) => (
+          <SupplierReceiptCard receipt={row.original} slug={slug} />
+        )}
       />
       <SupplierSummaryDialog
         supplier={selectedSupplier}

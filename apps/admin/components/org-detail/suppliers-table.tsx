@@ -1,19 +1,10 @@
 "use client"
 
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type PaginationState,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import type { AdminSupplierWithStatsDto } from "@workspace/api"
-import { DataTable } from "@workspace/ui/components/data-table"
+import { DataTable, useDataTable } from "@workspace/ui/components/data-table"
 import { useRouter } from "next/navigation"
-import { type ReactNode, useMemo, useState } from "react"
+import { type ReactNode, useMemo } from "react"
 import { StatusBadge } from "@/components/status-badge"
 import { formatCompactCurrency } from "@/lib/format-currency"
 
@@ -45,12 +36,6 @@ export function SuppliersTable({
   title?: ReactNode
 }) {
   const router = useRouter()
-  const [globalFilter, setGlobalFilter] = useState("")
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 8,
-  })
 
   const columns = useMemo<ColumnDef<AdminSupplierWithStatsDto>[]>(
     () => [
@@ -112,41 +97,19 @@ export function SuppliersTable({
     [currency]
   )
 
-  const table = useReactTable({
-    data: suppliers,
-    columns,
-    state: { globalFilter, sorting, pagination },
-    onGlobalFilterChange: setGlobalFilter,
-    onSortingChange: setSorting,
-    onPaginationChange: setPagination,
-    autoResetPageIndex: false,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-  })
-
-  const totalRows = table.getFilteredRowModel().rows.length
+  const table = useDataTable({ data: suppliers, columns })
 
   return (
     <DataTable
       table={table}
       title={title}
-      rowNumbers
-      pagination="always"
       onRowClick={(row) =>
         router.push(
           `/organizations/${organizationId}/suppliers/${row.original.id}`
         )
       }
-      search={{
-        value: globalFilter,
-        onChange: setGlobalFilter,
-        placeholder: "Search suppliers...",
-        label: "Search suppliers",
-      }}
+      searchPlaceholder="Search suppliers..."
       emptyMessage="No suppliers registered yet."
-      footerNote={`${totalRows} ${totalRows === 1 ? "supplier" : "suppliers"}`}
     />
   )
 }

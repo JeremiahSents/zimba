@@ -21,7 +21,7 @@ export function TrustedBy() {
       </p>
 
       <div className="relative mt-8 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-        <div className="flex w-max animate-marquee gap-14 pr-14 hover:[animation-play-state:paused] motion-reduce:animate-none">
+        <div className="flex w-max animate-marquee gap-14 pr-14 motion-reduce:animate-none hover:[animation-play-state:paused]">
           {/* Rendered twice so the track can loop without a visible seam. */}
           {[...trustedBy, ...trustedBy].map((name, index) => (
             <span

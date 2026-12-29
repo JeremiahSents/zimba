@@ -21,6 +21,7 @@ import { StatCard } from "@/components/shared/stat-card"
 import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
 import { useWorkspace } from "@/components/shared/workspace-context"
 import { formatCurrency } from "@/lib/format"
+import { spendByMonth } from "@/lib/project-insights"
 import type { DashboardOverviewData } from "@/lib/types"
 
 function getGreeting() {
@@ -46,6 +47,9 @@ export function DashboardPage({ data }: { data: DashboardOverviewData }) {
 
   const totalBudget = projects.reduce((sum, project) => sum + project.budget, 0)
   const totalSpent = projects.reduce((sum, project) => sum + project.spent, 0)
+  const spentByMonth = spendByMonth(data.expenses, new Date()).map(
+    (month) => month.spent
+  )
   const stats = [
     {
       label: "Active projects",
@@ -61,13 +65,14 @@ export function DashboardPage({ data }: { data: DashboardOverviewData }) {
       label: "Total spent",
       value: formatCurrency(totalSpent),
       icon: MoneyBag02Icon,
+      series: spentByMonth,
     },
   ]
 
   return (
     <DashboardShell
       title="Command Center"
-      description={`${getGreeting()}${firstName ? `, ${firstName}` : ""} — what's on budget, what's drifting, and where the money went.`}
+      description={`${getGreeting()}${firstName ? `, ${firstName}` : ""} `}
       action={
         <Button
           size="sm"
@@ -90,7 +95,7 @@ export function DashboardPage({ data }: { data: DashboardOverviewData }) {
       </div>
 
       <ProjectsSection projects={projects} />
-      <RecentActivity expenses={data.expenses.slice(0, 4)} />
+      <RecentActivity expenses={data.expenses} />
     </DashboardShell>
   )
 }

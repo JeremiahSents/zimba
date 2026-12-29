@@ -213,12 +213,7 @@ export function LoginForm({
               required
             />
           </Field>
-          <Button
-            type="submit"
-            size="lg"
-            className="h-11 w-full"
-            disabled={isPending}
-          >
+          <Button type="submit" className="w-full" disabled={isPending}>
             {isPending
               ? mode === "signin"
                 ? "Signing in…"
@@ -255,8 +250,7 @@ export function LoginForm({
           <Button
             variant="secondary"
             type="button"
-            size="lg"
-            className="h-11 w-full"
+            className="w-full"
             disabled={isPending}
             onClick={continueWithGoogle}
           >

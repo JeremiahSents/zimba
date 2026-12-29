@@ -4,6 +4,7 @@ import {
   listUserWorkspacesUseCase,
   type ResolvedWorkspaceContext,
   readPaywallUseCase,
+  readPlanDaysLeftUseCase,
 } from "@workspace/api"
 import { SidebarProvider } from "@workspace/ui/components/sidebar"
 import { cookies } from "next/headers"
@@ -88,17 +89,19 @@ export default async function WorkspaceLayout({
   // of another, and the banner belongs only on the granted one.
   const viaGrant = Boolean(workspace.viaGrantId)
 
+  const [planDaysLeft, { workspaces, canCreateWorkspace }] = await Promise.all([
+    readPlanDaysLeftUseCase(workspace.organizationId),
+    listUserWorkspacesUseCase(session.user.id),
+  ])
+
   const user = {
     image: session.user.image ?? null,
     name: session.user.name,
     organizationName: workspace.organizationName,
     role: workspace.role as string,
+    planDaysLeft,
     viaGrant,
   }
-
-  const { workspaces, canCreateWorkspace } = await listUserWorkspacesUseCase(
-    session.user.id
-  )
 
   return (
     <WorkspaceProvider

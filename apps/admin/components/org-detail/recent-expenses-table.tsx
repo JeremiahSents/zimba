@@ -1,20 +1,18 @@
 "use client"
 
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type PaginationState,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import type { AdminRecentExpenseDto } from "@workspace/api"
-import { DataTable } from "@workspace/ui/components/data-table"
-import { type ReactNode, useEffect, useMemo, useState } from "react"
+import {
+  DataTable,
+  type DataTableFilter,
+  timeFilter,
+  useDataTable,
+  withinDays,
+} from "@workspace/ui/components/data-table"
+import { type ReactNode, useMemo } from "react"
 import { StatusBadge } from "@/components/status-badge"
 import { formatCompactCurrency } from "@/lib/format-currency"
+import { toLabel } from "@/lib/to-label"
 
 function formatShortDate(dateInput: Date | string) {
   return new Date(dateInput).toLocaleDateString("en-US", {
@@ -32,6 +30,16 @@ function toTitleCase(value: string) {
     .replace(/\b\p{L}/gu, (match) => match.toUpperCase())
 }
 
+const FILTERS: DataTableFilter[] = [
+  {
+    columnId: "projectName",
+    allLabel: "All projects",
+    formatOption: toTitleCase,
+  },
+  { columnId: "status", allLabel: "All statuses", formatOption: toLabel },
+  timeFilter("date"),
+]
+
 export function RecentExpensesTable({
   expenses,
   currency,
@@ -41,23 +49,11 @@ export function RecentExpensesTable({
   currency: string
   title?: ReactNode
 }) {
-  const [globalFilter, setGlobalFilter] = useState("")
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 8,
-  })
-
-  useEffect(() => {
-    setPagination((current) =>
-      current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }
-    )
-  }, [globalFilter])
-
   const columns = useMemo<ColumnDef<AdminRecentExpenseDto>[]>(
     () => [
       {
         accessorKey: "date",
+        filterFn: withinDays,
         header: "Date",
         accessorFn: (row) => row.expenseDate ?? row.createdAt,
         cell: ({ getValue }) => formatShortDate(getValue<Date>()),
@@ -98,42 +94,24 @@ export function RecentExpensesTable({
         header: "Amount",
         cell: ({ getValue }) =>
           formatCompactCurrency(getValue<number>(), currency),
-        meta: { cellClassName: "whitespace-nowrap tabular-nums" },
+        meta: {
+          align: "right",
+          cellClassName: "whitespace-nowrap tabular-nums",
+        },
       },
     ],
     [currency]
   )
 
-  const table = useReactTable({
-    data: expenses,
-    columns,
-    state: { globalFilter, sorting, pagination },
-    onGlobalFilterChange: setGlobalFilter,
-    onSortingChange: setSorting,
-    onPaginationChange: setPagination,
-    autoResetPageIndex: false,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-  })
-
-  const totalRows = table.getFilteredRowModel().rows.length
+  const table = useDataTable({ data: expenses, columns })
 
   return (
     <DataTable
       table={table}
       title={title}
-      rowNumbers
-      pagination="always"
-      search={{
-        value: globalFilter,
-        onChange: setGlobalFilter,
-        placeholder: "Search expenses...",
-        label: "Search expenses",
-      }}
+      searchPlaceholder="Search expenses..."
+      filters={FILTERS}
       emptyMessage="No expenses match your search."
-      footerNote={`${totalRows} ${totalRows === 1 ? "expense" : "expenses"}`}
     />
   )
 }

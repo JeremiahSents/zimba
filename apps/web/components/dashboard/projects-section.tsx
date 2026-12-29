@@ -11,6 +11,7 @@ import { Progress } from "@workspace/ui/components/progress"
 import Link from "next/link"
 import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
 import { formatCurrency, formatTitleCase } from "@/lib/format"
+import { getProjectHealth } from "@/lib/project-insights"
 import type { ProjectDashboardResponse } from "@/lib/types"
 
 export function ProjectsSection({
@@ -40,15 +41,7 @@ export function ProjectsSection({
   )
 }
 
-export function ProjectsList({
-  projects,
-  emptyTitle = "No projects yet",
-  emptyDescription = "Create your first project to start tracking its budget.",
-}: {
-  projects: ProjectDashboardResponse[]
-  emptyTitle?: string
-  emptyDescription?: string
-}) {
+function ProjectsList({ projects }: { projects: ProjectDashboardResponse[] }) {
   return projects.length ? (
     <Card className="gap-0 divide-y divide-border/60 py-0">
       {projects.map((project) => (
@@ -57,8 +50,8 @@ export function ProjectsList({
     </Card>
   ) : (
     <EmptyState
-      title={emptyTitle}
-      description={emptyDescription}
+      title="No projects yet"
+      description="Create your first project to start tracking its budget."
       preview={<EmptyStateRows />}
       className="min-h-[18rem] sm:min-h-[20rem]"
     />
@@ -68,8 +61,7 @@ export function ProjectsList({
 export function ProjectRow({ project }: { project: ProjectDashboardResponse }) {
   const slug = useWorkspaceSlug()
   const utilizationPercent = Math.min(Math.max(project.pct, 0), 100)
-  const tone =
-    project.pct >= 80 ? "critical" : project.pct >= 60 ? "watch" : "healthy"
+  const tone = getProjectHealth(project.pct)
 
   return (
     <div className="relative grid gap-x-6 gap-y-3 px-4 py-3 transition-colors hover:bg-muted/40 lg:grid-cols-[minmax(12rem,1fr)_8rem_minmax(16rem,1.4fr)] lg:items-center">
@@ -116,7 +108,7 @@ export function ProjectRow({ project }: { project: ProjectDashboardResponse }) {
   )
 }
 
-const budgetTones = {
+export const budgetTones = {
   critical: {
     label: "Critical",
     badge: "destructive",

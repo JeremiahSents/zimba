@@ -5,6 +5,7 @@ import {
   FolderKanbanIcon,
   HardHatIcon,
   MoneyBag02Icon,
+  Settings02Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
 
@@ -22,6 +23,7 @@ export const dashboardNavigation: readonly NavSegment[] = [
   { title: "Analytics", segment: "analytics", icon: Analytics02Icon },
   { title: "Reports", segment: "reports", icon: File02Icon },
   { title: "Team", segment: "team", icon: UserGroupIcon },
+  { title: "Settings", segment: "settings", icon: Settings02Icon },
 ] as const
 
 /** The sidebar's sections. The daily pages come first and need no heading. */
@@ -35,8 +37,8 @@ export const dashboardNavigationGroups: readonly {
 ]
 
 // Listed explicitly rather than sliced off dashboardNavigation: the mobile bar
-// holds four destinations and Team is one of them, even though it sits last in
-// the sidebar.
+// holds four destinations and Team is one of them, even though it sits near
+// the end of the sidebar.
 export const mobilePrimaryNavigation: readonly NavSegment[] = [
   "home",
   "projects",

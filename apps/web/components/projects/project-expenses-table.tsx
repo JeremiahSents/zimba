@@ -1,18 +1,16 @@
 "use client"
 
+import type { ColumnDef } from "@tanstack/react-table"
 import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
-import { DataTable } from "@workspace/ui/components/data-table"
+  DataTable,
+  type DataTableFilter,
+  timeFilter,
+  useDataTable,
+  withinDays,
+} from "@workspace/ui/components/data-table"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { type ReactNode, useMemo, useState } from "react"
+import { type ReactNode, useMemo } from "react"
 
 import {
   MobileDataCard,
@@ -20,16 +18,23 @@ import {
 } from "@/components/shared/mobile-data-card"
 import { ExpenseStatusBadge } from "@/components/shared/status-badges"
 import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
-import {
-  formatCurrency,
-  formatShortDate,
-  formatTitleCase,
-} from "@/lib/format"
+import { formatCurrency, formatShortDate, formatTitleCase } from "@/lib/format"
 import type { ExpenseResponse, ExpenseStatus } from "@/lib/types"
 
 function statusLabel(status: ExpenseStatus) {
   return status === "Full" ? "Paid in full" : status
 }
+
+const FILTERS: DataTableFilter[] = [
+  { columnId: "task_name", allLabel: "All categories" },
+  { columnId: "supplier_name", allLabel: "All suppliers" },
+  {
+    columnId: "status",
+    allLabel: "All statuses",
+    formatOption: (status) => statusLabel(status as ExpenseStatus),
+  },
+  timeFilter("date"),
+]
 
 export function ProjectExpensesTable({
   expenses,
@@ -40,8 +45,6 @@ export function ProjectExpensesTable({
 }) {
   const slug = useWorkspaceSlug()
   const router = useRouter()
-  const [globalFilter, setGlobalFilter] = useState("")
-  const [sorting, setSorting] = useState<SortingState>([])
 
   const columns = useMemo<ColumnDef<ExpenseResponse>[]>(
     () => [
@@ -49,6 +52,7 @@ export function ProjectExpensesTable({
         accessorKey: "item_description",
         header: "Item",
         cell: ({ getValue }) => formatTitleCase(getValue<string>()),
+        meta: { truncate: true },
       },
       {
         accessorKey: "task_name",
@@ -62,10 +66,14 @@ export function ProjectExpensesTable({
         accessorKey: "amount",
         header: "Amount",
         cell: ({ getValue }) => formatCurrency(getValue<number>()),
-        meta: { cellClassName: "tabular-nums whitespace-nowrap" },
+        meta: {
+          align: "right",
+          cellClassName: "tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "date",
+        filterFn: withinDays,
         header: "Date",
         cell: ({ getValue }) => formatShortDate(getValue<string>()),
         meta: { cellClassName: "tabular-nums whitespace-nowrap" },
@@ -85,39 +93,20 @@ export function ProjectExpensesTable({
     []
   )
 
-  const table = useReactTable({
-    data: expenses,
-    columns,
-    state: { globalFilter, sorting },
-    onGlobalFilterChange: setGlobalFilter,
-    onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: { pagination: { pageSize: 10 } },
-  })
-
-  const totalRows = table.getFilteredRowModel().rows.length
+  const table = useDataTable({ data: expenses, columns })
 
   return (
     <DataTable
       table={table}
       title={title}
-      rowNumbers
-      search={{
-        value: globalFilter,
-        onChange: setGlobalFilter,
-        placeholder: "Search expenses...",
-        label: "Search project expenses",
-      }}
+      searchPlaceholder="Search expenses..."
+      filters={FILTERS}
       onRowClick={(row) =>
         router.push(
           `/${slug}/expenses/receipts/${row.original.receipt_id ?? row.original.id}`
         )
       }
       emptyMessage="No expenses match your search."
-      footerNote={`${totalRows} ${totalRows === 1 ? "expense" : "expenses"}`}
       renderMobileRow={(row) => {
         const expense = row.original
         const status = expense.status ?? "Full"

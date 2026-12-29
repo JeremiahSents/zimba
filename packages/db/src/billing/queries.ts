@@ -17,6 +17,7 @@ import { auditLog } from "../audit/schema"
 import { user } from "../auth/schema"
 import { member, organization } from "../organizations/schema"
 import { project } from "../projects/schema"
+import { billingMonth } from "../shared/billing-month"
 import type { DatabaseExecutor } from "../shared/executor"
 import {
   subscription,
@@ -200,6 +201,25 @@ export function listDueInvoices(
     .orderBy(asc(subscriptionInvoice.periodEnd))
 }
 
+/** The day the oldest unpaid invoice locks the workspace, due yet or not. */
+export async function findNextDueDate(
+  executor: DatabaseExecutor,
+  organizationId: string
+) {
+  const [row] = await executor
+    .select({ dueDate: subscriptionInvoice.dueDate })
+    .from(subscriptionInvoice)
+    .where(
+      and(
+        eq(subscriptionInvoice.organizationId, organizationId),
+        eq(subscriptionInvoice.status, "open")
+      )
+    )
+    .orderBy(asc(subscriptionInvoice.dueDate))
+    .limit(1)
+  return row?.dueDate ?? null
+}
+
 export function listInvoices(
   executor: DatabaseExecutor,
   organizationId: string
@@ -370,6 +390,26 @@ export async function readCollectedTotals(
     outstandingCents: outstanding?.cents ?? 0,
     outstandingCount: outstanding?.count ?? 0,
   }
+}
+
+/** Money received in each month that had any. */
+export function listCollectedByMonth(executor: DatabaseExecutor, since: Date) {
+  const month = billingMonth(subscriptionPayment.settledAt)
+  return executor
+    .select({
+      month,
+      amountCents: sql<number>`sum(${subscriptionPayment.amountCents})`.mapWith(
+        Number
+      ),
+    })
+    .from(subscriptionPayment)
+    .where(
+      and(
+        eq(subscriptionPayment.status, "succeeded"),
+        gte(subscriptionPayment.settledAt, since)
+      )
+    )
+    .groupBy(month)
 }
 
 export function listOrganizationsWithSubscription(executor: DatabaseExecutor) {

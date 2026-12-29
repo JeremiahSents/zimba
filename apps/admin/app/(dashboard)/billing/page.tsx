@@ -1,28 +1,10 @@
 import { readBillingOverviewUseCase } from "@workspace/api"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@workspace/ui/components/table"
-import Link from "next/link"
 import { SubscriptionPaymentsTable } from "@/components/billing/payments-table"
+import { PlansTable } from "@/components/billing/plans-table"
 import { BreadcrumbSetter } from "@/components/breadcrumb-context"
 import { AdminDashboardShell } from "@/components/dashboard-shell"
 import { StatCard } from "@/components/stat-card"
-import {
-  describePlan,
-  formatBillAmount,
-  formatBillingDay,
-} from "@/lib/billing-format"
+import { formatBillAmount } from "@/lib/billing-format"
 
 export default async function BillingPage() {
   const { totals, organizations, payments } = await readBillingOverviewUseCase()
@@ -56,66 +38,12 @@ export default async function BillingPage() {
             description={`${totals.outstandingCount} open ${totals.outstandingCount === 1 ? "invoice" : "invoices"}`}
           />
         </div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Plans</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Organization</TableHead>
-                  <TableHead>Plan</TableHead>
-                  <TableHead>Next bill</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {organizations.map((org) => (
-                  <TableRow key={org.organizationId}>
-                    <TableCell>
-                      <Link
-                        href={`/organizations/${org.organizationId}?tab=billing`}
-                        className="font-medium hover:underline"
-                      >
-                        {org.organizationName}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      {org.pricingModel &&
-                      org.amountCents !== null &&
-                      org.currency &&
-                      org.billingInterval ? (
-                        describePlan({
-                          pricingModel: org.pricingModel,
-                          amountCents: org.amountCents,
-                          currency: org.currency,
-                          billingInterval: org.billingInterval,
-                        })
-                      ) : (
-                        <span className="text-warning">
-                          No plan, not billed
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {org.nextBillingDate
-                        ? formatBillingDay(org.nextBillingDate)
-                        : "—"}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Latest payments</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SubscriptionPaymentsTable payments={payments} showOrganization />
-          </CardContent>
-        </Card>
+        <PlansTable organizations={organizations} />
+        <SubscriptionPaymentsTable
+          title="Latest payments"
+          payments={payments}
+          showOrganization
+        />
       </AdminDashboardShell>
     </>
   )

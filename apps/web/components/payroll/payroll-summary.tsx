@@ -15,7 +15,7 @@ import {
 } from "@workspace/api/schemas"
 import { usePayroll } from "@/components/payroll/payroll-context"
 import { StatCard } from "@/components/shared/stat-card"
-import { formatMoney, formatPercent } from "@/lib/format"
+import { formatCurrency, formatPercent } from "@/lib/format"
 
 export function PayrollSummary({ periods }: { periods: WagePeriod[] }) {
   const { payroll, projects, today } = usePayroll()
@@ -31,9 +31,9 @@ export function PayrollSummary({ periods }: { periods: WagePeriod[] }) {
   const owed = (type: PeriodType) => {
     const missed = total("missed", type)
     return {
-      value: formatMoney(total("due", type)),
+      value: formatCurrency(total("due", type)),
       detail: missed
-        ? `Plus ${formatMoney(missed)} missed earlier`
+        ? `Plus ${formatCurrency(missed)} missed earlier`
         : periodName(payPeriodOf(type, today)),
     }
   }
@@ -51,7 +51,7 @@ export function PayrollSummary({ periods }: { periods: WagePeriod[] }) {
       icon: Wallet02Icon,
       value: budget ? formatPercent((spent / budget) * 100) : "—",
       detail: budget
-        ? `${formatMoney(spent)} of ${formatMoney(budget)}`
+        ? `${formatCurrency(spent)} of ${formatCurrency(budget)}`
         : "No labour budget lines yet",
     },
   ]

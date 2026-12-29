@@ -1,19 +1,14 @@
 "use client"
 
-import { Menu } from "@base-ui/react/menu"
-import { LayoutAlignRightIcon, Logout03Icon } from "@hugeicons/core-free-icons"
+import { LayoutAlignRightIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@workspace/ui/components/avatar"
 import { Button } from "@workspace/ui/components/button"
 import {
   SidebarInset,
   SidebarProvider,
   useSidebar,
 } from "@workspace/ui/components/sidebar"
+import { SignOutButton } from "@workspace/ui/components/sign-out-button"
 import { usePathname, useRouter } from "next/navigation"
 import type { ReactNode } from "react"
 import {
@@ -48,7 +43,7 @@ export function AdminChrome({
         <BreadcrumbProvider>
           <SuperAdminSidebar user={user} />
           <SidebarInset className="flex w-full min-w-0 flex-col overflow-clip bg-background pb-[calc(var(--mobile-bottom-space)+1rem)] md:pb-0">
-            <AdminTopbar userName={user.name} userImage={user.image} />
+            <AdminTopbar />
             {children}
           </SidebarInset>
           <MobileAdminNav />
@@ -56,16 +51,6 @@ export function AdminChrome({
       </SidebarProvider>
     </div>
   )
-}
-
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase()
 }
 
 function getPageTitle(pathname: string): string {
@@ -98,21 +83,14 @@ function getPageTitle(pathname: string): string {
   }
 }
 
-function AdminTopbar({
-  userName,
-  userImage,
-}: {
-  userName: string
-  userImage: string | null
-}) {
+function AdminTopbar() {
   const { state, toggleSidebar } = useSidebar()
   const router = useRouter()
   const pathname = usePathname()
-  const initials = getInitials(userName)
   const title = getPageTitle(pathname)
 
   async function handleSignOut() {
-    await authClient.signOut()
+    await authClient.signOut().catch(console.error)
     router.push("/login")
     router.refresh()
   }
@@ -140,55 +118,7 @@ function AdminTopbar({
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        {/* The sidebar footer owns the account menu on md+. The sidebar sheet
-            is unreachable below md (its toggle is desktop-only), so the topbar
-            keeps an avatar there to preserve access to sign out. */}
-        <Menu.Root>
-          <Menu.Trigger
-            aria-label={`Open account menu for ${userName}`}
-            className="rounded-full outline-none ring-offset-background transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:hidden"
-          >
-            <Avatar className="size-8">
-              {userImage ? (
-                <AvatarImage src={userImage} alt={userName} />
-              ) : null}
-              <AvatarFallback className="bg-primary font-medium text-primary-foreground text-xs">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-          </Menu.Trigger>
-          <Menu.Portal>
-            <Menu.Positioner
-              align="end"
-              side="bottom"
-              sideOffset={8}
-              className="isolate z-50 outline-none"
-            >
-              <Menu.Popup className="min-w-44 origin-(--transform-origin) rounded-lg border bg-popover p-1 text-popover-foreground shadow-md outline-none transition data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0">
-                <div className="border-b px-2.5 py-2">
-                  <p className="font-medium text-sm">{userName}</p>
-                  <p className="text-muted-foreground text-xs">
-                    Admin Dashboard
-                  </p>
-                </div>
-                <Menu.Item
-                  closeOnClick
-                  onClick={handleSignOut}
-                  className="mt-1 flex cursor-default items-center gap-2 rounded-md px-2.5 py-2 font-medium text-xs outline-none transition-colors data-highlighted:bg-accent data-highlighted:text-accent-foreground"
-                >
-                  <HugeiconsIcon
-                    icon={Logout03Icon}
-                    strokeWidth={1.8}
-                    className="size-4"
-                  />
-                  Sign out
-                </Menu.Item>
-              </Menu.Popup>
-            </Menu.Positioner>
-          </Menu.Portal>
-        </Menu.Root>
-      </div>
+      <SignOutButton onSignOut={handleSignOut} />
     </header>
   )
 }

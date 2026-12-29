@@ -1,14 +1,9 @@
 "use client"
 
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  useReactTable,
-} from "@tanstack/react-table"
-import { DataTable } from "@workspace/ui/components/data-table"
+import type { ColumnDef } from "@tanstack/react-table"
+import { DataTable, useDataTable } from "@workspace/ui/components/data-table"
 import { Progress } from "@workspace/ui/components/progress"
-import { type ReactNode, useMemo, useState } from "react"
+import { type ReactNode, useMemo } from "react"
 
 import {
   MobileDataCard,
@@ -24,11 +19,9 @@ export function ProjectBudgetTable({
 }: {
   projects: ProjectDashboardResponse[]
   title?: ReactNode
-  /** Rendered at the end of the toolbar, after the search field. */
+  /** Rendered at the right of the heading. */
   action?: ReactNode
 }) {
-  const [filter, setFilter] = useState("")
-
   const columns = useMemo<ColumnDef<ProjectDashboardResponse>[]>(
     () => [
       {
@@ -47,19 +40,28 @@ export function ProjectBudgetTable({
         accessorKey: "budget",
         header: "Allocated",
         cell: ({ getValue }) => formatCurrency(getValue<number>()),
-        meta: { cellClassName: "tabular-nums whitespace-nowrap" },
+        meta: {
+          align: "right",
+          cellClassName: "tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "spent",
         header: "Spent",
         cell: ({ getValue }) => formatCurrency(getValue<number>()),
-        meta: { cellClassName: "tabular-nums whitespace-nowrap" },
+        meta: {
+          align: "right",
+          cellClassName: "tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "remaining",
         header: "Remaining",
         cell: ({ getValue }) => formatCurrency(getValue<number>()),
-        meta: { cellClassName: "tabular-nums whitespace-nowrap" },
+        meta: {
+          align: "right",
+          cellClassName: "tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "pct",
@@ -77,28 +79,14 @@ export function ProjectBudgetTable({
     []
   )
 
-  const table = useReactTable({
-    data: projects,
-    columns,
-    state: { globalFilter: filter },
-    onGlobalFilterChange: setFilter,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-  })
+  const table = useDataTable({ data: projects, columns })
 
   return (
     <DataTable
       table={table}
       title={title}
-      rowNumbers
-      pagination="never"
-      toolbar={action}
-      search={{
-        value: filter,
-        onChange: setFilter,
-        placeholder: "Search project budgets...",
-        label: "Search project budgets",
-      }}
+      action={action}
+      searchPlaceholder="Search project budgets..."
       emptyMessage="No project budgets match your search."
       renderMobileRow={(row) => {
         const project = row.original

@@ -2,22 +2,25 @@
 
 import {
   ArchiveRestoreIcon,
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
   Delete02Icon,
   FolderKanbanIcon,
   MoneyBag02Icon,
+  PiggyBankIcon,
   PlusSignIcon,
-  Search01Icon,
-  TaskDone01Icon,
+  Wallet02Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
+import {
+  EmptyState,
+  EmptyStateRows,
+} from "@workspace/ui/components/empty-state"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
-import { ProjectsList } from "@/components/dashboard/projects-section"
+import { ProjectCharts } from "@/components/projects/project-charts"
+import { ProjectInsightsRow } from "@/components/projects/project-insights-row"
+import { ProjectsTable } from "@/components/projects/projects-table"
 import { DashboardShell } from "@/components/shared/dashboard-shell"
 import { StatCard } from "@/components/shared/stat-card"
 import { useWorkspaceSlug } from "@/components/shared/use-workspace-slug"
@@ -25,13 +28,12 @@ import {
   deleteProjectAction,
   restoreProjectAction,
 } from "@/core/projects/actions"
-import { formatCurrency } from "@/lib/format"
+import { formatCurrency, formatPercent } from "@/lib/format"
+import { getProjectHealth, spendByMonth } from "@/lib/project-insights"
 import type {
   DashboardOverviewData,
   ProjectDashboardResponse,
 } from "@/lib/types"
-
-const PAGE_SIZE = 5
 
 export function ProjectsPage({
   data,
@@ -40,142 +42,88 @@ export function ProjectsPage({
   data: DashboardOverviewData
   archivedProjects: ProjectDashboardResponse[]
 }) {
-  const projects = data.projects
+  const { projects } = data
   const slug = useWorkspaceSlug()
-  const [search, setSearch] = useState("")
-  const [pageIndex, setPageIndex] = useState(0)
+  const now = new Date()
 
-  const totalValue = projects.reduce((sum, project) => sum + project.budget, 0)
-  const onTrack = projects.filter(
-    (project) => project.status === "on_track" || !project.status
-  ).length
-  const normalizedSearch = search.trim().toLowerCase()
-  const filteredProjects = projects.filter((project) => {
-    return [
-      project.name,
-      project.location,
-      project.land_size,
-      project.client_name,
-      project.status,
-      project.building_type,
-    ].some((value) => value?.toLowerCase().includes(normalizedSearch))
-  })
-  const pageCount = Math.max(Math.ceil(filteredProjects.length / PAGE_SIZE), 1)
-  const safePageIndex = Math.min(pageIndex, pageCount - 1)
-  const visibleProjects = filteredProjects.slice(
-    safePageIndex * PAGE_SIZE,
-    (safePageIndex + 1) * PAGE_SIZE
+  // Spending on archived projects is not part of the budgets shown here.
+  const activeIds = new Set(projects.map((project) => project.id))
+  const expenses = data.expenses.filter((expense) =>
+    activeIds.has(expense.project_id ?? "")
   )
+
+  const months = spendByMonth(expenses, now)
+
+  const budget = projects.reduce((sum, project) => sum + project.budget, 0)
+  const spent = projects.reduce((sum, project) => sum + project.spent, 0)
+  const onTrack = projects.filter(
+    (project) => getProjectHealth(project.pct) === "healthy"
+  ).length
   const stats = [
     {
-      label: "Total projects",
+      label: "Active projects",
       value: String(projects.length),
+      detail: `${onTrack} on track`,
       icon: FolderKanbanIcon,
     },
     {
-      label: "On track",
-      value: String(onTrack),
-      icon: TaskDone01Icon,
+      label: "Total budget",
+      value: formatCurrency(budget),
+      detail: "Across active projects",
+      icon: Wallet02Icon,
     },
     {
-      label: "Portfolio value",
-      value: formatCurrency(totalValue),
+      label: "Total spent",
+      value: formatCurrency(spent),
+      detail: `${formatPercent((spent / Math.max(budget, 1)) * 100)} of budget`,
       icon: MoneyBag02Icon,
+      series: months.map((month) => month.spent),
+    },
+    {
+      label: spent > budget ? "Over budget" : "Left to spend",
+      value: formatCurrency(Math.abs(budget - spent)),
+      detail: "Budget less spending",
+      icon: PiggyBankIcon,
     },
   ]
 
-  return (
-    <DashboardShell
-      title="Projects"
-      description="Delivery status and financial progress across the portfolio."
-      action={
-        <Button
-          size="sm"
-          nativeButton={false}
-          render={<Link href={`/${slug}/projects/new`} />}
-        >
-          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} />
-          New project
-        </Button>
-      }
+  const newProject = (
+    <Button
+      size="sm"
+      nativeButton={false}
+      render={<Link href={`/${slug}/projects/new`} />}
     >
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {stats.map((stat, index) => (
-          <StatCard
-            key={stat.label}
-            {...stat}
-            className={index === 0 ? "col-span-2 lg:col-span-1" : undefined}
+      <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} />
+      New project
+    </Button>
+  )
+
+  return (
+    <DashboardShell>
+      {projects.length > 0 ? (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {stats.map((stat) => (
+              <StatCard key={stat.label} {...stat} />
+            ))}
+          </div>
+          <ProjectCharts expenses={expenses} months={months} />
+          <ProjectInsightsRow
+            projects={projects}
+            expenses={expenses}
+            now={now}
           />
-        ))}
-      </div>
-
-      <section>
-        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="font-heading font-medium text-foreground text-sm">
-            All projects{" "}
-            <span className="font-normal text-muted-foreground tabular-nums">
-              {filteredProjects.length}
-            </span>
-          </h2>
-          <div className="relative w-full sm:max-w-56">
-            <HugeiconsIcon
-              icon={Search01Icon}
-              strokeWidth={1.5}
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value)
-                setPageIndex(0)
-              }}
-              placeholder="Search projects..."
-              aria-label="Search projects"
-              className="h-8 pl-9"
-            />
-          </div>
-        </div>
-
-        <ProjectsList
-          projects={visibleProjects}
-          emptyTitle="No matching projects"
-          emptyDescription="Try a different project name, location, or client."
+          <ProjectsTable projects={projects} action={newProject} />
+        </>
+      ) : (
+        <EmptyState
+          title="No projects yet"
+          description="Create your first project to start tracking its budget."
+          preview={<EmptyStateRows />}
+          action={newProject}
+          className="min-h-[18rem] sm:min-h-[20rem]"
         />
-
-        {pageCount > 1 ? (
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-muted-foreground text-xs">
-              Page {safePageIndex + 1} of {pageCount}
-            </p>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  setPageIndex((current) => Math.max(current - 1, 0))
-                }
-                disabled={safePageIndex === 0}
-              >
-                <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={1.5} />
-                Previous
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  setPageIndex((current) =>
-                    Math.min(current + 1, pageCount - 1)
-                  )
-                }
-                disabled={safePageIndex >= pageCount - 1}
-              >
-                Next
-                <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.5} />
-              </Button>
-            </div>
-          </div>
-        ) : null}
-      </section>
+      )}
 
       <ArchivedProjectsSection projects={archivedProjects} />
     </DashboardShell>
@@ -245,7 +193,7 @@ function ArchivedProjectsSection({
           {error}
         </p>
       )}
-      <div className="divide-y divide-border/60 rounded-xl bg-card shadow-xs ring-1 ring-foreground/10">
+      <div className="divide-y divide-border/60 rounded-xl bg-card shadow-xs ring-1 ring-border">
         {projects.map((project) => {
           const disabled = isPending && pendingId === project.id
           return (

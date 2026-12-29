@@ -113,8 +113,7 @@ export function ResetPasswordForm({
             </Field>
             <Button
               type="submit"
-              size="lg"
-              className="h-11 w-full"
+              className="w-full"
               disabled={isPending || isDone}
             >
               {isPending ? "Saving password…" : "Save new password"}
@@ -122,8 +121,7 @@ export function ResetPasswordForm({
           </form>
         ) : (
           <Button
-            size="lg"
-            className="h-11 w-full"
+            className="w-full"
             nativeButton={false}
             render={<Link href="/forgot-password" />}
           >

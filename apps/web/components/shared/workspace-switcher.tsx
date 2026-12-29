@@ -84,7 +84,7 @@ export function WorkspaceSwitcher() {
             sideOffset={6}
             className="isolate z-50 outline-none"
           >
-            <Menu.Popup className="max-h-[min(28rem,var(--available-height))] w-64 origin-(--transform-origin) overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-lg outline-none ring-1 ring-foreground/10 transition data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0">
+            <Menu.Popup className="max-h-[min(28rem,var(--available-height))] w-64 origin-(--transform-origin) overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-lg outline-none ring-1 ring-border transition data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0">
               <p className="px-2 pt-1.5 pb-1 text-muted-foreground text-xs">
                 Workspaces
               </p>

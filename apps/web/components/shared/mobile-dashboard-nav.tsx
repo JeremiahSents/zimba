@@ -17,7 +17,7 @@ export function MobileDashboardNav() {
   return (
     <nav
       aria-label="Dashboard navigation"
-      className="fixed right-2 bottom-[var(--navbar-offset)] left-2 z-40 mx-auto h-[var(--navbar-height)] max-w-[440px] rounded-[22px] bg-card/95 p-2 shadow-lg ring-1 ring-foreground/10 backdrop-blur-xl sm:right-3 sm:left-3 md:hidden"
+      className="fixed right-2 bottom-[var(--navbar-offset)] left-2 z-40 mx-auto h-[var(--navbar-height)] max-w-[440px] rounded-[22px] bg-card/95 p-2 shadow-lg ring-1 ring-border backdrop-blur-xl sm:right-3 sm:left-3 md:hidden"
     >
       <div className="grid h-full grid-cols-4 gap-1">
         {mobilePrimaryNavigation.map((item) => {

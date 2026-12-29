@@ -19,6 +19,7 @@ import { ProjectBudgetTable } from "@/components/budget/project-budget-table"
 import { DashboardShell } from "@/components/shared/dashboard-shell"
 import { StatCard } from "@/components/shared/stat-card"
 import { formatCurrency, formatPercent } from "@/lib/format"
+import { spendByMonth } from "@/lib/project-insights"
 import type { DashboardOverviewData } from "@/lib/types"
 
 export function BudgetPage({ data }: { data: DashboardOverviewData }) {
@@ -45,6 +46,9 @@ export function BudgetPage({ data }: { data: DashboardOverviewData }) {
       value: formatCurrency(totalSpent),
       detail: `${formatPercent(utilization)} of the total allocation`,
       icon: AnalyticsUpIcon,
+      series: spendByMonth(data.expenses, new Date()).map(
+        (month) => month.spent
+      ),
     },
     {
       label: "Available balance",

@@ -2,18 +2,14 @@
 
 import { Delete02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import { DataTable } from "@workspace/ui/components/data-table"
+import {
+  DataTable,
+  type DataTableFilter,
+  useDataTable,
+} from "@workspace/ui/components/data-table"
 import { type ReactNode, useMemo, useState, useTransition } from "react"
 import { ErrorNotice } from "@/components/shared/error-notice"
 import {
@@ -23,6 +19,8 @@ import {
 import type { PublicError } from "@/core/shared/errors"
 import { removeMemberAction } from "@/core/team/actions"
 import type { TeamMember } from "@/lib/types"
+
+const FILTERS: DataTableFilter[] = [{ columnId: "role", allLabel: "All roles" }]
 
 function canRemoveMember(
   member: TeamMember,
@@ -81,8 +79,6 @@ export function TeamTable({
   canRemove: boolean
   currentUserId: string
 }) {
-  const [filter, setFilter] = useState("")
-  const [sorting, setSorting] = useState<SortingState>([])
   const [error, setError] = useState<PublicError | null>(null)
 
   const columns = useMemo<ColumnDef<TeamMember>[]>(() => {
@@ -95,7 +91,11 @@ export function TeamTable({
         ),
       },
       { accessorKey: "role", header: "Role" },
-      { accessorKey: "responsibility", header: "Responsibility" },
+      {
+        accessorKey: "responsibility",
+        header: "Responsibility",
+        meta: { truncate: true },
+      },
       {
         id: "access",
         header: "Access",
@@ -120,20 +120,7 @@ export function TeamTable({
     ]
   }, [canRemove, currentUserId])
 
-  const table = useReactTable({
-    data: members,
-    columns,
-    state: { globalFilter: filter, sorting },
-    onGlobalFilterChange: setFilter,
-    onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: { pagination: { pageSize: 5 } },
-  })
-
-  const totalRows = table.getFilteredRowModel().rows.length
+  const table = useDataTable({ data: members, columns })
 
   return (
     <>
@@ -141,15 +128,9 @@ export function TeamTable({
       <DataTable
         table={table}
         title={title}
-        rowNumbers
-        search={{
-          value: filter,
-          onChange: setFilter,
-          placeholder: "Search team...",
-          label: "Search team members",
-        }}
+        searchPlaceholder="Search team..."
+        filters={FILTERS}
         emptyMessage="No team members yet. Invite a member to give them access to this workspace."
-        footerNote={`${totalRows} ${totalRows === 1 ? "member" : "members"}`}
         renderMobileRow={(row) => {
           const member = row.original
           return (

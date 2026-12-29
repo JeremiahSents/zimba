@@ -4,7 +4,8 @@
  * should ever index.
  */
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "https://zimba.digital"
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ??
+  "https://zimba.digital"
 
 export const SITE_NAME = "Zimba"
 

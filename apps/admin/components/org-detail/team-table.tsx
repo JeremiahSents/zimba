@@ -2,16 +2,7 @@
 
 import { Delete02Icon, Message01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type PaginationState,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import {
   Avatar,
   AvatarFallback,
@@ -19,7 +10,11 @@ import {
 } from "@workspace/ui/components/avatar"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import { DataTable } from "@workspace/ui/components/data-table"
+import {
+  DataTable,
+  type DataTableFilter,
+  useDataTable,
+} from "@workspace/ui/components/data-table"
 import {
   Dialog,
   DialogClose,
@@ -32,6 +27,7 @@ import {
 import { toast } from "@workspace/ui/components/sonner"
 import { type ReactNode, useMemo, useState, useTransition } from "react"
 import { deactivateUserAccountAction } from "@/core/users/actions"
+import { toLabel } from "@/lib/to-label"
 
 type Member = {
   id: string
@@ -59,6 +55,10 @@ function formatShortDate(dateInput: Date | string) {
   })
 }
 
+const FILTERS: DataTableFilter[] = [
+  { columnId: "role", allLabel: "All roles", formatOption: toLabel },
+]
+
 export function TeamTable({
   members,
   title,
@@ -66,12 +66,6 @@ export function TeamTable({
   members: Member[]
   title?: ReactNode
 }) {
-  const [globalFilter, setGlobalFilter] = useState("")
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 8,
-  })
   const [pendingDeactivate, setPendingDeactivate] = useState<Member | null>(
     null
   )
@@ -201,37 +195,16 @@ export function TeamTable({
     []
   )
 
-  const table = useReactTable({
-    data: members,
-    columns,
-    state: { globalFilter, sorting, pagination },
-    onGlobalFilterChange: setGlobalFilter,
-    onSortingChange: setSorting,
-    onPaginationChange: setPagination,
-    autoResetPageIndex: false,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-  })
-
-  const totalRows = table.getFilteredRowModel().rows.length
+  const table = useDataTable({ data: members, columns })
 
   return (
     <>
       <DataTable
         table={table}
         title={title}
-        rowNumbers
-        pagination="always"
-        search={{
-          value: globalFilter,
-          onChange: setGlobalFilter,
-          placeholder: "Search members...",
-          label: "Search members",
-        }}
+        searchPlaceholder="Search members..."
+        filters={FILTERS}
         emptyMessage="No members assigned."
-        footerNote={`${totalRows} ${totalRows === 1 ? "member" : "members"}`}
       />
 
       <Dialog

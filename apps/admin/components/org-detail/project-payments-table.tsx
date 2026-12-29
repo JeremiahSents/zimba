@@ -1,20 +1,18 @@
 "use client"
 
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type PaginationState,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import type { AdminProjectPaymentDto } from "@workspace/api"
-import { DataTable } from "@workspace/ui/components/data-table"
+import {
+  DataTable,
+  type DataTableFilter,
+  timeFilter,
+  useDataTable,
+  withinDays,
+} from "@workspace/ui/components/data-table"
 import { useRouter } from "next/navigation"
-import { type ReactNode, useMemo, useState } from "react"
+import { type ReactNode, useMemo } from "react"
 import { formatCompactCurrency } from "@/lib/format-currency"
+import { toLabel } from "@/lib/to-label"
 
 function formatShortDate(dateInput: Date | string) {
   return new Date(dateInput).toLocaleDateString("en-US", {
@@ -23,6 +21,11 @@ function formatShortDate(dateInput: Date | string) {
     year: "numeric",
   })
 }
+
+const FILTERS: DataTableFilter[] = [
+  { columnId: "method", allLabel: "All methods", formatOption: toLabel },
+  timeFilter("date"),
+]
 
 export function ProjectPaymentsTable({
   payments,
@@ -34,12 +37,6 @@ export function ProjectPaymentsTable({
   title?: ReactNode
 }) {
   const router = useRouter()
-  const [globalFilter, setGlobalFilter] = useState("")
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 8,
-  })
 
   const columns = useMemo<ColumnDef<AdminProjectPaymentDto>[]>(
     () => [
@@ -79,6 +76,7 @@ export function ProjectPaymentsTable({
       },
       {
         accessorKey: "date",
+        filterFn: withinDays,
         header: "Date",
         accessorFn: (row) => row.paymentDate ?? row.createdAt,
         cell: ({ getValue }) => formatShortDate(getValue<Date>()),
@@ -88,41 +86,20 @@ export function ProjectPaymentsTable({
     []
   )
 
-  const table = useReactTable({
-    data: payments,
-    columns,
-    state: { globalFilter, sorting, pagination },
-    onGlobalFilterChange: setGlobalFilter,
-    onSortingChange: setSorting,
-    onPaginationChange: setPagination,
-    autoResetPageIndex: false,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-  })
-
-  const totalRows = table.getFilteredRowModel().rows.length
+  const table = useDataTable({ data: payments, columns })
 
   return (
     <DataTable
       table={table}
       title={title}
-      rowNumbers
-      pagination="always"
       onRowClick={(row) =>
         router.push(
           `/organizations/${organizationId}/payments/${row.original.id}`
         )
       }
-      search={{
-        value: globalFilter,
-        onChange: setGlobalFilter,
-        placeholder: "Search payments...",
-        label: "Search payments",
-      }}
+      searchPlaceholder="Search payments..."
+      filters={FILTERS}
       emptyMessage="No payments recorded yet."
-      footerNote={`${totalRows} ${totalRows === 1 ? "payment" : "payments"}`}
     />
   )
 }

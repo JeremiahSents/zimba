@@ -7,6 +7,8 @@ export type WorkspaceUser = {
   image: string | null
   organizationName: string
   role: string
+  /** Null when the workspace is not billed. */
+  planDaysLeft: number | null
   viaGrant?: boolean
 }
 
@@ -38,6 +40,7 @@ const FALLBACK_USER: WorkspaceUser = {
   image: null,
   organizationName: "Workspace",
   role: "member",
+  planDaysLeft: null,
 }
 
 export function useWorkspace(): WorkspaceUser {
@@ -61,6 +64,11 @@ export function getInitials(name: string): string {
   const first = parts[0]?.[0] ?? ""
   const last = parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : ""
   return `${first}${last}`.toUpperCase() || "?"
+}
+
+export function formatDaysLeft(days: number): string {
+  if (days === 0) return "Plan ends today"
+  return `${days} ${days === 1 ? "day" : "days"} left`
 }
 
 export function formatRole(role: string): string {

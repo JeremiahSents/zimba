@@ -29,7 +29,7 @@ const marks = [
 ]
 const keyOf = (date: string, workerId: string) => `${date}:${workerId}`
 
-export function AttendanceTab({ projectId: filter }: { projectId: string }) {
+export function AttendanceTab() {
   const { payroll, projects, today, canEdit } = usePayroll()
   const { pending, send } = usePayrollChange()
   const active = projects.filter((p) => p.status === "active")
@@ -37,7 +37,7 @@ export function AttendanceTab({ projectId: filter }: { projectId: string }) {
   const [date, setDate] = useState(today)
   // Marks not saved yet, kept while moving between days and projects.
   const [edits, setEdits] = useState<Record<string, number>>({})
-  const projectId = filter === "all" ? chosen || active[0]?.id : filter
+  const projectId = chosen || active[0]?.id
   const crew = payroll.workers.filter(
     (w) => !w.archived && w.projectId === projectId && w.startDate <= date
   )
@@ -94,15 +94,13 @@ export function AttendanceTab({ projectId: filter }: { projectId: string }) {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        {filter === "all" ? (
-          <Picker
-            label="Project"
-            className="w-56"
-            value={projectId}
-            options={active.map((p) => ({ value: p.id, label: p.name }))}
-            onChange={setChosen}
-          />
-        ) : null}
+        <Picker
+          label="Project"
+          className="w-56"
+          value={projectId}
+          options={active.map((p) => ({ value: p.id, label: p.name }))}
+          onChange={setChosen}
+        />
         <Input
           type="date"
           aria-label="Day"

@@ -1,332 +1,126 @@
 "use client"
 
-import { EyeIcon, Search01Icon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
+import type { ColumnDef } from "@tanstack/react-table"
+import type { OrganizationOverview } from "@workspace/api"
 import {
-  type ColumnDef,
-  type ColumnFiltersState,
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
-import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui/components/select"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@workspace/ui/components/table"
-import Link from "next/link"
-import { useState } from "react"
+  DataTable,
+  type DataTableFilter,
+  timeFilter,
+  useDataTable,
+  withinDays,
+} from "@workspace/ui/components/data-table"
+import { cn } from "@workspace/ui/lib/utils"
+import { useRouter } from "next/navigation"
 import { StatusBadge } from "@/components/status-badge"
+import { formatChange } from "@/lib/format-change"
+import { formatCompactCurrency } from "@/lib/format-currency"
+import { toLabel } from "@/lib/to-label"
 
-export type OrganizationItem = {
-  id: string
-  name: string
-  status: string
-  userCount: number
-  projectCount: number
-  createdAt: Date | string
-}
+const FILTERS: DataTableFilter[] = [
+  { columnId: "status", allLabel: "All statuses", formatOption: toLabel },
+  { columnId: "plan", allLabel: "All plans" },
+  timeFilter("lastExpenseAt"),
+]
 
-function getOrdinalSuffix(day: number): string {
-  if (day > 3 && day < 21) return "th"
-  switch (day % 10) {
-    case 1:
-      return "st"
-    case 2:
-      return "nd"
-    case 3:
-      return "rd"
-    default:
-      return "th"
-  }
-}
-
-function formatCreatedDate(dateInput: Date | string) {
-  const d = new Date(dateInput)
-  const day = d.getUTCDate()
-  const month = d.toLocaleDateString("en-US", {
-    month: "long",
-    timeZone: "UTC",
+function formatDay(date: Date) {
+  return new Date(date).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
   })
-  const year = d.getUTCFullYear()
-
-  return `${day}${getOrdinalSuffix(day)} ${month}, ${year}`
 }
 
-interface OrganizationsTableProps {
-  data: OrganizationItem[]
-}
+const NUMBER = { align: "right", cellClassName: "tabular-nums" } as const
 
-export function OrganizationsTable({ data }: OrganizationsTableProps) {
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
-  const [globalFilter, setGlobalFilter] = useState("")
+const COLUMNS: ColumnDef<OrganizationOverview>[] = [
+  {
+    accessorKey: "name",
+    header: "Organization",
+    cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+    meta: { truncate: true },
+  },
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
+  },
+  {
+    id: "plan",
+    accessorFn: (row) => (row.onPlan ? "Paid plan" : "No plan"),
+    header: "Plan",
+    cell: ({ row }) => (
+      <span
+        className={row.original.onPlan ? undefined : "text-muted-foreground"}
+      >
+        {row.original.onPlan ? "Paid plan" : "No plan"}
+      </span>
+    ),
+  },
+  { accessorKey: "userCount", header: "Users", meta: NUMBER },
+  { accessorKey: "projectCount", header: "Projects", meta: NUMBER },
+  {
+    accessorKey: "spentCents",
+    header: "Spent, 30 days",
+    cell: ({ row }) => (
+      <span className="font-medium">
+        {formatCompactCurrency(row.original.spentCents)}
+      </span>
+    ),
+    meta: NUMBER,
+  },
+  {
+    id: "change",
+    accessorFn: (row) => row.change ?? undefined,
+    header: "Change",
+    sortUndefined: "last",
+    cell: ({ row }) => {
+      const change = formatChange(row.original.change)
+      return (
+        <span
+          className={cn(
+            change?.direction === "up" && "text-success",
+            change?.direction === "down" && "text-destructive",
+            !change && "text-muted-foreground"
+          )}
+        >
+          {change?.label ?? "–"}
+        </span>
+      )
+    },
+    meta: NUMBER,
+  },
+  {
+    id: "lastExpenseAt",
+    accessorFn: (row) => row.lastExpenseAt ?? undefined,
+    filterFn: withinDays,
+    header: "Last expense",
+    sortUndefined: "last",
+    cell: ({ row }) =>
+      row.original.lastExpenseAt ? (
+        formatDay(row.original.lastExpenseAt)
+      ) : (
+        <span className="text-muted-foreground">Never</span>
+      ),
+    meta: NUMBER,
+  },
+]
 
-  const columns: ColumnDef<OrganizationItem>[] = [
-    {
-      accessorKey: "name",
-      header: ({ column }) => (
-        <button
-          type="button"
-          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Organization
-        </button>
-      ),
-      cell: ({ row }) => (
-        <span className="font-medium text-foreground text-sm">
-          {row.original.name}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "status",
-      header: ({ column }) => (
-        <button
-          type="button"
-          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Status
-        </button>
-      ),
-      cell: ({ row }) => <StatusBadge status={row.original.status} />,
-    },
-    {
-      accessorKey: "userCount",
-      header: ({ column }) => (
-        <button
-          type="button"
-          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Users
-        </button>
-      ),
-      cell: ({ row }) => (
-        <span className="font-medium text-sm tabular-nums">
-          {row.original.userCount}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "projectCount",
-      header: ({ column }) => (
-        <button
-          type="button"
-          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Projects
-        </button>
-      ),
-      cell: ({ row }) => (
-        <span className="font-medium text-sm tabular-nums">
-          {row.original.projectCount}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "createdAt",
-      header: ({ column }) => (
-        <button
-          type="button"
-          className="cursor-pointer font-medium text-foreground text-xs tracking-tight transition-colors hover:text-primary"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Created
-        </button>
-      ),
-      cell: ({ row }) => (
-        <span className="font-medium text-foreground text-xs sm:text-sm">
-          {formatCreatedDate(row.original.createdAt)}
-        </span>
-      ),
-    },
-    {
-      id: "actions",
-      header: () => (
-        <div className="text-right font-medium text-xs">Action</div>
-      ),
-      cell: ({ row }) => (
-        <div className="text-right">
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            render={<Link href={`/organizations/${row.original.id}`} />}
-            className="h-8 gap-1.5 rounded-lg px-2.5"
-          >
-            <HugeiconsIcon icon={EyeIcon} className="size-3.5 text-primary" />
-            <span>View</span>
-          </Button>
-        </div>
-      ),
-    },
-  ]
-
-  const table = useReactTable({
+export function OrganizationsTable({ data }: { data: OrganizationOverview[] }) {
+  const router = useRouter()
+  const table = useDataTable({
     data,
-    columns,
-    state: {
-      sorting,
-      columnFilters,
-      globalFilter,
-    },
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    onGlobalFilterChange: setGlobalFilter,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: {
-      pagination: {
-        pageSize: 10,
-      },
-    },
+    columns: COLUMNS,
+    initialSorting: [{ id: "spentCents", desc: true }],
   })
-
-  const statusFilterValue =
-    (table.getColumn("status")?.getFilterValue() as string) ?? "all"
 
   return (
-    <div className="space-y-4">
-      {/* Search & Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-1 flex-wrap items-center gap-3">
-          <div className="relative min-w-48 max-w-sm flex-1">
-            <HugeiconsIcon
-              icon={Search01Icon}
-              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              placeholder="Search organizations…"
-              value={globalFilter ?? ""}
-              onChange={(e) => setGlobalFilter(e.target.value)}
-              className="h-9 rounded-xl pl-9"
-            />
-          </div>
-          <Select
-            value={statusFilterValue}
-            onValueChange={(value) => {
-              table
-                .getColumn("status")
-                ?.setFilterValue(value === "all" ? undefined : value)
-            }}
-          >
-            <SelectTrigger size="sm" className="h-9 w-40 rounded-xl">
-              <SelectValue placeholder="All Statuses" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="suspended">Suspended</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="font-medium text-muted-foreground text-xs">
-          Showing {table.getFilteredRowModel().rows.length} of {data.length}{" "}
-          organizations
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-        <Table>
-          <TableHeader className="bg-muted/30">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} className="py-2.5">
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
-                  className="transition-colors hover:bg-muted/40"
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className="py-3">
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-32 text-center text-muted-foreground"
-                >
-                  No organizations found matching your criteria.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Pagination */}
-      {table.getPageCount() > 1 && (
-        <div className="flex items-center justify-end gap-2 pt-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-            className="h-8 rounded-lg text-xs"
-          >
-            Previous
-          </Button>
-          <span className="px-2 font-medium text-muted-foreground text-xs">
-            Page {table.getState().pagination.pageIndex + 1} of{" "}
-            {table.getPageCount()}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-            className="h-8 rounded-lg text-xs"
-          >
-            Next
-          </Button>
-        </div>
-      )}
-    </div>
+    <DataTable
+      table={table}
+      title="All organizations"
+      onRowClick={(row) => router.push(`/organizations/${row.original.id}`)}
+      searchPlaceholder="Search organizations"
+      filters={FILTERS}
+      emptyMessage="No organizations yet."
+    />
   )
 }

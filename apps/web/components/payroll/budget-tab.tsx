@@ -8,17 +8,9 @@ import { CreateLabourLine } from "@/components/payroll/budget-line-picker"
 import { usePayroll } from "@/components/payroll/payroll-context"
 
 /** Each project's labour line: spent so far, plus wages logged but not paid. */
-export function BudgetTab({
-  projectId,
-  periods,
-}: {
-  projectId: string
-  periods: WagePeriod[]
-}) {
+export function BudgetTab({ periods }: { periods: WagePeriod[] }) {
   const { payroll, projects } = usePayroll()
-  const shown = projects.filter(
-    (p) => p.status === "active" && (projectId === "all" || p.id === projectId)
-  )
+  const shown = projects.filter((p) => p.status === "active")
   if (!shown.length)
     return (
       <EmptyState

@@ -1,20 +1,11 @@
 "use client"
 
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type PaginationState,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import type { AdminBudgetItemDto } from "@workspace/api"
-import { DataTable } from "@workspace/ui/components/data-table"
+import { DataTable, useDataTable } from "@workspace/ui/components/data-table"
 import { Progress } from "@workspace/ui/components/progress"
 import { useRouter } from "next/navigation"
-import { type ReactNode, useMemo, useState } from "react"
+import { type ReactNode, useMemo } from "react"
 import { formatCompactCurrency } from "@/lib/format-currency"
 
 export function BudgetItemsTable({
@@ -31,12 +22,6 @@ export function BudgetItemsTable({
   title?: ReactNode
 }) {
   const router = useRouter()
-  const [globalFilter, setGlobalFilter] = useState("")
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 8,
-  })
 
   const columns = useMemo<ColumnDef<AdminBudgetItemDto>[]>(
     () => [
@@ -105,41 +90,19 @@ export function BudgetItemsTable({
     [currency]
   )
 
-  const table = useReactTable({
-    data: items,
-    columns,
-    state: { globalFilter, sorting, pagination },
-    onGlobalFilterChange: setGlobalFilter,
-    onSortingChange: setSorting,
-    onPaginationChange: setPagination,
-    autoResetPageIndex: false,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-  })
-
-  const totalRows = table.getFilteredRowModel().rows.length
+  const table = useDataTable({ data: items, columns })
 
   return (
     <DataTable
       table={table}
       title={title}
-      rowNumbers
-      pagination="always"
       onRowClick={(row) =>
         router.push(
           `/organizations/${organizationId}/projects/${projectId}/budget-items/${row.original.id}`
         )
       }
-      search={{
-        value: globalFilter,
-        onChange: setGlobalFilter,
-        placeholder: "Search budget items...",
-        label: "Search budget items",
-      }}
+      searchPlaceholder="Search budget items..."
       emptyMessage="No budget items allocated yet."
-      footerNote={`${totalRows} ${totalRows === 1 ? "item" : "items"}`}
     />
   )
 }

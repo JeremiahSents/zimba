@@ -28,6 +28,10 @@ export function addDays(day: string, days: number) {
     .slice(0, 10)
 }
 
+export function daysBetween(from: string, to: string) {
+  return (Date.parse(to) - Date.parse(from)) / DAY_MS
+}
+
 /** `billingDay` may not exist in the target month, so it stops at the last day. */
 function addMonths(day: string, months: number, billingDay: number) {
   const [year = 0, month = 1] = day.split("-").map(Number)
@@ -37,6 +41,14 @@ function addMonths(day: string, months: number, billingDay: number) {
   )
     .toISOString()
     .slice(0, 10)
+}
+
+/** The last `count` months as YYYY-MM, oldest first and ending with this one. */
+export function recentMonths(count: number, now = new Date()) {
+  const thisMonth = `${billingToday(now).slice(0, 7)}-01`
+  return Array.from({ length: count }, (_, index) =>
+    addMonths(thisMonth, index - count + 1, 1).slice(0, 7)
+  )
 }
 
 type Cycle = { billingInterval: string; billingDay: number }

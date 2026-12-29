@@ -5,6 +5,7 @@ import {
   eq,
   gt,
   isNotNull,
+  max,
   ne,
   notExists,
   sql,
@@ -178,32 +179,59 @@ export async function updateOrganizationStatus(
   return updated ?? null
 }
 
-export async function listOrganizationsWithStats(executor: DatabaseExecutor) {
-  const orgs = await executor.query.organization.findMany({
-    orderBy: [desc(organization.createdAt)],
-    with: {
-      members: { columns: { id: true } },
-      projects: { columns: { id: true } },
-    },
-  })
-  const expenseStats = await executor
-    .select({
-      organizationId: expense.organizationId,
-      expenseCount: count(),
-      totalSpendCents: sql<number>`coalesce(sum(${expenseLine.amountCents}), 0)`,
-    })
-    .from(expense)
-    .leftJoin(expenseLine, eq(expense.id, expenseLine.expenseId))
-    .groupBy(expense.organizationId)
-  const statsMap = new Map(expenseStats.map((row) => [row.organizationId, row]))
-  return orgs.map((org) => {
-    const stats = statsMap.get(org.id)
+/**
+ * Every organization with what it spent since `since`, and in the period of
+ * the same length that ended there (from `previousSince`).
+ */
+export async function listOrganizationsWithActivity(
+  executor: DatabaseExecutor,
+  { since, previousSince }: { since: Date; previousSince: Date }
+) {
+  const spentAt = sql`coalesce(${expense.expenseDate}, ${expense.createdAt})`
+  const from = sql.param(since, expense.createdAt)
+  const previousFrom = sql.param(previousSince, expense.createdAt)
+  const [organizations, activity] = await Promise.all([
+    executor
+      .select({
+        id: organization.id,
+        name: organization.name,
+        status: organization.status,
+        createdAt: organization.createdAt,
+        userCount: executor.$count(
+          member,
+          eq(member.organizationId, organization.id)
+        ),
+        projectCount: executor.$count(
+          project,
+          eq(project.organizationId, organization.id)
+        ),
+      })
+      .from(organization),
+    executor
+      .select({
+        organizationId: expense.organizationId,
+        spentCents:
+          sql<number>`coalesce(sum(${expenseLine.amountCents}) filter (where ${spentAt} >= ${from}), 0)`.mapWith(
+            Number
+          ),
+        previousSpentCents:
+          sql<number>`coalesce(sum(${expenseLine.amountCents}) filter (where ${spentAt} >= ${previousFrom} and ${spentAt} < ${from}), 0)`.mapWith(
+            Number
+          ),
+        lastExpenseAt: max(expense.createdAt),
+      })
+      .from(expense)
+      .leftJoin(expenseLine, eq(expense.id, expenseLine.expenseId))
+      .groupBy(expense.organizationId),
+  ])
+  const byId = new Map(activity.map((row) => [row.organizationId, row]))
+  return organizations.map((row) => {
+    const active = byId.get(row.id)
     return {
-      ...org,
-      userCount: org.members.length,
-      projectCount: org.projects.length,
-      expenseCount: stats?.expenseCount ?? 0,
-      totalSpendCents: stats?.totalSpendCents ?? 0,
+      ...row,
+      spentCents: active?.spentCents ?? 0,
+      previousSpentCents: active?.previousSpentCents ?? 0,
+      lastExpenseAt: active?.lastExpenseAt ?? null,
     }
   })
 }

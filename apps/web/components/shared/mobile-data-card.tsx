@@ -21,7 +21,7 @@ export function MobileDataCard({
   return (
     <article
       className={cn(
-        "overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10",
+        "overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-border",
         className
       )}
     >
