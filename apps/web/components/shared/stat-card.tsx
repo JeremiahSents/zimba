@@ -20,17 +20,15 @@ export function StatCard({
   className?: string
 }) {
   return (
-    <Card data-stat className={cn("gap-0 py-0", className)}>
+    <Card className={cn("gap-0 py-0", className)}>
       <div className="p-4">
         <div className="flex items-center gap-2 text-muted-foreground">
           {icon ? (
-            <span className="grid size-6 shrink-0 place-items-center rounded-md bg-(--tone)/12 text-(--tone)">
-              <HugeiconsIcon
-                icon={icon}
-                strokeWidth={1.7}
-                className="size-3.5"
-              />
-            </span>
+            <HugeiconsIcon
+              icon={icon}
+              strokeWidth={1.7}
+              className="size-3.5 shrink-0"
+            />
           ) : null}
           <p className="truncate text-xs">{label}</p>
         </div>
@@ -39,10 +37,7 @@ export function StatCard({
             {value}
           </p>
           {series ? (
-            <Sparkline
-              values={series}
-              className="text-(--tone) max-sm:hidden"
-            />
+            <Sparkline values={series} className="text-chart-1 max-sm:hidden" />
           ) : null}
         </div>
         <p className="mt-0.5 min-h-4 text-muted-foreground text-xs">{detail}</p>

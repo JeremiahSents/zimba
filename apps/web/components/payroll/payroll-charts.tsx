@@ -3,8 +3,8 @@
 import type { WagePeriod } from "@workspace/api/schemas"
 import {
   ChartCard,
+  Donut,
   MonthlyTrend,
-  RankedBars,
 } from "@workspace/ui/components/insight-charts"
 import { usePayroll } from "@/components/payroll/payroll-context"
 import { formatCurrency, formatTitleCase } from "@/lib/format"
@@ -21,14 +21,10 @@ export function PayrollCharts({ periods }: { periods: WagePeriod[] }) {
     (period) =>
       period.status === "paid" && months.includes(period.periodEnd.slice(0, 7))
   )
-  const byProject = projects
-    .map((project) => ({
-      name: formatTitleCase(project.name),
-      value: sum(paid.filter((period) => period.projectId === project.id)),
-    }))
-    .filter((row) => row.value > 0)
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 6)
+  const byProject = projects.map((project) => ({
+    name: formatTitleCase(project.name),
+    value: sum(paid.filter((period) => period.projectId === project.id)),
+  }))
   const empty =
     paid.length === 0 && "Wages show up here once you pay your first run."
 
@@ -55,9 +51,9 @@ export function PayrollCharts({ periods }: { periods: WagePeriod[] }) {
         description="Paid in the last 12 months"
         empty={empty}
       >
-        <RankedBars
-          label="Paid"
+        <Donut
           items={byProject}
+          totalLabel="Paid"
           formatValue={formatCurrency}
         />
       </ChartCard>

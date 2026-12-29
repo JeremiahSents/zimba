@@ -62,16 +62,12 @@ export function CrewTab() {
   )
 
   return (
-    <div className="grid gap-4">
+    <>
       {crew.length ? (
-        <CrewTable
-          crew={crew}
-          title={showArchived ? "Archived workers" : "Crew"}
-          action={actions}
-          onView={setViewingId}
-        />
+        <CrewTable crew={crew} action={actions} onView={setViewingId} />
       ) : (
         <EmptyState
+          className="md:m-3"
           title="No workers here yet"
           description="Add the people on this site with their rate, then log the days they work."
           preview={<EmptyStateRows />}
@@ -94,18 +90,16 @@ export function CrewTab() {
           onClose={() => setEditing(null)}
         />
       ) : null}
-    </div>
+    </>
   )
 }
 
 function CrewTable({
   crew,
-  title,
   action,
   onView,
 }: {
   crew: PayrollWorker[]
-  title: string
   action: ReactNode
   onView: (workerId: string) => void
 }) {
@@ -167,7 +161,7 @@ function CrewTable({
   return (
     <DataTable
       table={table}
-      title={title}
+      embedded
       action={action}
       searchPlaceholder="Search workers"
       filters={FILTERS}

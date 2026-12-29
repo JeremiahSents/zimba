@@ -30,14 +30,10 @@ export function StatCard({
   className,
 }: StatCardProps) {
   return (
-    <Card data-stat className={cn("gap-0 py-0", className)}>
+    <Card className={cn("gap-0 py-0", className)}>
       <CardContent className="p-4">
         <div className="flex items-center gap-2 text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0">
-          {icon ? (
-            <span className="grid size-6 shrink-0 place-items-center rounded-md bg-(--tone)/12 text-(--tone)">
-              {icon}
-            </span>
-          ) : null}
+          {icon}
           <p className="truncate text-xs">{title}</p>
         </div>
         <div className="mt-2 flex items-end justify-between gap-2">
@@ -45,10 +41,7 @@ export function StatCard({
             {typeof value === "number" ? value.toLocaleString() : value}
           </p>
           {series ? (
-            <Sparkline
-              values={series}
-              className="text-(--tone) max-sm:hidden"
-            />
+            <Sparkline values={series} className="text-chart-1 max-sm:hidden" />
           ) : null}
         </div>
         <div className="mt-1 flex min-h-5 flex-wrap items-center gap-2">

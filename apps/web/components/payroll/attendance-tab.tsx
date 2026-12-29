@@ -87,52 +87,55 @@ export function AttendanceTab() {
   if (!projectId)
     return (
       <EmptyState
+        className="md:m-3"
         title="No active projects"
         description="Create a project, then add its crew to log the days they work."
       />
     )
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Picker
-          label="Project"
-          className="w-56"
-          value={projectId}
-          options={active.map((p) => ({ value: p.id, label: p.name }))}
-          onChange={setChosen}
-        />
-        <Input
-          type="date"
-          aria-label="Day"
-          className="w-44"
-          value={date}
+    <div className="grid gap-4 md:gap-0">
+      <div className="grid gap-4 md:p-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Picker
+            label="Project"
+            className="w-56"
+            value={projectId}
+            options={active.map((p) => ({ value: p.id, label: p.name }))}
+            onChange={setChosen}
+          />
+          <Input
+            type="date"
+            aria-label="Day"
+            className="w-44"
+            value={date}
+            min={payroll.since}
+            max={today}
+            onChange={(e) => {
+              const next = e.target.value
+              if (next >= payroll.since && next <= today) setDate(next)
+            }}
+          />
+        </div>
+        <WeekStrip
+          date={date}
           min={payroll.since}
           max={today}
-          onChange={(e) => {
-            const next = e.target.value
-            if (next >= payroll.since && next <= today) setDate(next)
+          onChange={setDate}
+          state={(day) =>
+            crew.some((w) => isUnsaved(day, w.id))
+              ? "unsaved"
+              : crew.some((w) => saved.has(keyOf(day, w.id)))
+                ? "saved"
+                : "empty"
+          }
+          onWeek={(weeks) => {
+            const next = addDays(week, weeks * 7)
+            setDate(next < payroll.since ? payroll.since : next)
           }}
         />
       </div>
-      <WeekStrip
-        date={date}
-        min={payroll.since}
-        max={today}
-        onChange={setDate}
-        state={(day) =>
-          crew.some((w) => isUnsaved(day, w.id))
-            ? "unsaved"
-            : crew.some((w) => saved.has(keyOf(day, w.id)))
-              ? "saved"
-              : "empty"
-        }
-        onWeek={(weeks) => {
-          const next = addDays(week, weeks * 7)
-          setDate(next < payroll.since ? payroll.since : next)
-        }}
-      />
       {rows.length ? (
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="overflow-hidden max-md:rounded-xl max-md:border max-md:bg-card md:border-t">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
             <div>
               <p className="font-heading font-medium tabular-nums">
@@ -232,6 +235,7 @@ export function AttendanceTab() {
         </div>
       ) : (
         <EmptyState
+          className="md:m-3"
           title="No crew on this project"
           description="Add workers in the Crew tab, then log the days they work here."
         />

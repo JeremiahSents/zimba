@@ -176,6 +176,11 @@ export type DataTableProps<TData> = {
   renderMobileRow?: (row: Row<TData>) => ReactNode
   /** Makes rows clickable, with matching keyboard activation. */
   onRowClick?: (row: Row<TData>) => void
+  /**
+   * Leaves out the card, for a table inside one that is already there. The
+   * action then sits beside the filters.
+   */
+  embedded?: boolean
   className?: string
 }
 
@@ -188,6 +193,7 @@ export function DataTable<TData>({
   emptyMessage = "No results found.",
   renderMobileRow,
   onRowClick,
+  embedded = false,
   className,
 }: DataTableProps<TData>) {
   const rows = table.getRowModel().rows
@@ -204,7 +210,7 @@ export function DataTable<TData>({
 
   return (
     <section className={cn("flex min-w-0 flex-col gap-3", className)}>
-      {title || action ? (
+      {!embedded && (title || action) ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {title ? (
             <h2 className="font-heading font-medium text-foreground text-sm leading-6">
@@ -217,9 +223,11 @@ export function DataTable<TData>({
 
       <div
         className={
-          cards
-            ? "md:overflow-hidden md:rounded-xl md:bg-card md:shadow-xs md:ring-1 md:ring-border"
-            : "overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-border"
+          embedded
+            ? undefined
+            : cards
+              ? "md:overflow-hidden md:rounded-xl md:bg-card md:shadow-xs md:ring-1 md:ring-border"
+              : "overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-border"
         }
       >
         <div
@@ -247,6 +255,7 @@ export function DataTable<TData>({
           {filters.map((filter) => (
             <FilterMenu key={filter.columnId} table={table} filter={filter} />
           ))}
+          {embedded ? action : null}
         </div>
 
         {renderMobileRow ? (

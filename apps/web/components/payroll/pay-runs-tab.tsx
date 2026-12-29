@@ -62,7 +62,7 @@ export function PayRunsTab({ periods }: { periods: WagePeriod[] }) {
     ) : null
 
   return (
-    <div className="grid gap-6">
+    <>
       {periods.length ? (
         <PayRunsTable
           periods={periods}
@@ -71,6 +71,7 @@ export function PayRunsTab({ periods }: { periods: WagePeriod[] }) {
         />
       ) : (
         <EmptyState
+          className="md:m-3"
           title="No pay runs yet"
           description="Log days in the Attendance tab and each week or month with wages shows up here, ready to pay. Salaries you record show here too."
           preview={<EmptyStateRows />}
@@ -89,6 +90,6 @@ export function PayRunsTab({ periods }: { periods: WagePeriod[] }) {
           onClose={() => setOpen(null)}
         />
       ) : null}
-    </div>
+    </>
   )
 }

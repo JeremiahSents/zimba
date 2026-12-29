@@ -95,7 +95,7 @@ export function PayRunsTable({
   return (
     <DataTable
       table={table}
-      title="Pay runs"
+      embedded
       action={action}
       searchPlaceholder="Search pay runs"
       filters={FILTERS}

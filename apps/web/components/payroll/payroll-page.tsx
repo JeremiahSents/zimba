@@ -31,14 +31,19 @@ export function PayrollPage({ data }: { data: PayrollPageData }) {
       <DashboardShell>
         <PayrollSummary periods={periods} />
         <PayrollCharts periods={periods} />
-        <Tabs defaultValue="crew" className="gap-5">
-          <TabsList>
-            {tabs.map((tab) => (
-              <TabsTrigger key={tab.key} value={tab.key}>
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <Tabs
+          defaultValue="crew"
+          className="gap-3 md:gap-0 md:overflow-hidden md:rounded-xl md:bg-card md:shadow-xs md:ring-1 md:ring-border"
+        >
+          <div className="md:border-border/60 md:border-b md:p-3">
+            <TabsList>
+              {tabs.map((tab) => (
+                <TabsTrigger key={tab.key} value={tab.key}>
+                  {tab.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
           {tabs.map(({ key, Content }) => (
             <TabsContent key={key} value={key} keepMounted>
               <Content periods={periods} />

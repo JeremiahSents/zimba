@@ -16,26 +16,26 @@
   --primary-foreground: oklch(0.979 0.021 166.113);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.968 0.007 165);
+  --muted: oklch(0.963 0.002 197.1);
   --muted-foreground: oklch(0.52 0.018 200);
-  --accent: oklch(0.968 0.007 165);
+  --accent: oklch(0.963 0.002 197.1);
   --accent-foreground: oklch(0.218 0.008 223.9);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.932 0.008 165);
-  --input: oklch(0.915 0.008 165);
+  --border: oklch(0.935 0.004 214.3);
+  --input: oklch(0.925 0.005 214.3);
   --ring: oklch(0.723 0.014 214.4);
-  --chart-1: oklch(0.6 0.1 165);
-  --chart-2: oklch(0.62 0.1 255);
-  --chart-3: oklch(0.64 0.1 70);
-  --chart-4: oklch(0.62 0.1 30);
-  --chart-5: oklch(0.6 0.09 310);
-  --sidebar: oklch(0.976 0.007 165);
+  --chart-1: oklch(0.596 0.12 163);
+  --chart-2: oklch(0.4 0.075 165);
+  --chart-3: oklch(0.76 0.1 163);
+  --chart-4: oklch(0.5 0.1 164);
+  --chart-5: oklch(0.87 0.055 164);
+  --sidebar: oklch(0.978 0.003 180);
   --sidebar-foreground: oklch(0.148 0.004 228.8);
   --sidebar-primary: oklch(0.596 0.145 163.225);
   --sidebar-primary-foreground: oklch(0.979 0.021 166.113);
-  --sidebar-accent: oklch(0.955 0.012 165);
+  --sidebar-accent: oklch(0.963 0.002 197.1);
   --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
-  --sidebar-border: oklch(0.932 0.008 165);
+  --sidebar-border: oklch(0.935 0.004 214.3);
   --sidebar-ring: oklch(0.723 0.014 214.4);
   --destructive-foreground: oklch(1 0 0);
   --warning: oklch(0.555 0.146 49);
@@ -52,7 +52,7 @@
   );
   --ease-out-ui: cubic-bezier(0.23, 1, 0.32, 1);
   /* Off-white, so white cards read as surfaces without needing a heavy shadow. */
-  --background: oklch(0.986 0.004 165);
+  --background: oklch(0.99 0.0015 180);
   --foreground: oklch(0.148 0.004 228.8);
 }
 
@@ -210,11 +210,11 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.56 0.021 213.5);
-  --chart-1: oklch(0.68 0.11 165);
-  --chart-2: oklch(0.7 0.1 255);
-  --chart-3: oklch(0.74 0.1 75);
-  --chart-4: oklch(0.7 0.1 30);
-  --chart-5: oklch(0.7 0.09 310);
+  --chart-1: oklch(0.68 0.13 163);
+  --chart-2: oklch(0.87 0.07 164);
+  --chart-3: oklch(0.5 0.095 164);
+  --chart-4: oklch(0.77 0.11 163);
+  --chart-5: oklch(0.4 0.07 165);
   --sidebar: oklch(0.218 0.008 223.9);
   --sidebar-foreground: oklch(0.987 0.002 197.1);
   --sidebar-primary: oklch(0.696 0.17 162.48);
@@ -223,22 +223,4 @@
   --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.56 0.021 213.5);
-}
-
-/*
- * Stat cards take a soft tone from their place in the row, so every page that
- * lays some out gets the same soft colour without choosing one.
- */
-[data-stat] {
-  --tone: var(--chart-1);
-  background: color-mix(in oklab, var(--tone) 4%, var(--card));
-}
-[data-stat]:nth-child(4n + 2) {
-  --tone: var(--chart-2);
-}
-[data-stat]:nth-child(4n + 3) {
-  --tone: var(--chart-3);
-}
-[data-stat]:nth-child(4n + 4) {
-  --tone: var(--chart-5);
 }
