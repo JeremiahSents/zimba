@@ -158,7 +158,7 @@ export default function QuickExpense() {
           ]}
         >
           {amount.toLocaleString("en-US")}
-          <Text style={[p.small, { fontSize: 14, letterSpacing: 0 }]}>
+          <Text style={[p.unit, { fontSize: 14, letterSpacing: 0 }]}>
             {" "}
             {project?.currency ?? "UGX"}
           </Text>
